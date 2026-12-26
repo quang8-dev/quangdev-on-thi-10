@@ -627,7 +627,7 @@ function renderAI(){
  '<p class="mut">Tự nhập API key Gemini của bạn để sinh câu hỏi mới theo chuyên đề. Key lưu <b>mã hoá AES-GCM trên máy này</b>, không hiện lại, không gửi đi nơi khác ngoài Google Gemini. Câu sinh ra phải xem trước và duyệt mới lưu vào ngân hàng cá nhân. Cần đăng nhập quản trị.</p>'+
  '<p>Trạng thái key: <b>'+(boot.gemini_set?'Đã nhập key':'Chưa nhập key')+'</b> · model: '+esc(boot.gemini_model)+'</p>'+
  '<label>API key Gemini (để trống + bấm Lưu = xoá key)</label><input id="gemKey" type="password" placeholder="Dán API key tại đây" autocomplete="off">'+
- '<label>Model</label><input id="gemModel" value="'+esc(boot.gemini_model)+'">'+
+ '<label>Model (mặc định gemini-3.8-flash, chọn gợi ý hoặc gõ tay)</label><input id="gemModel" list="gemModels" value="'+esc(boot.gemini_model)+'"><datalist id="gemModels">'+(boot.gemini_models||[]).map(function(m){return '<option value="'+esc(m)+'">'}).join('')+'</datalist>'+
  '<p><button class="btn" onclick="saveGeminiKey()">Lưu key (mã hoá)</button></p></div>'+
  '<div class="card"><h2>Sinh câu hỏi bằng Gemini</h2>'+
  '<label>Chuyên đề</label><select id="aiTopic">'+topicOptions('')+'</select>'+

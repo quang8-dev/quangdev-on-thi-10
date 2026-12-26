@@ -282,7 +282,7 @@ func TestEssaySpeakingAPIAndBackup(t *testing.T) {
 	}
 	// Health version 0.6 + số câu mẫu.
 	_, raw = getTok(t, srv.URL+"/api/health", "")
-	if !strings.Contains(string(raw), `"version":"0.6.0"`) || !strings.Contains(string(raw), `"speaking_items"`) {
+	if !strings.Contains(string(raw), `"version":"0.6.1"`) || !strings.Contains(string(raw), `"speaking_items"`) {
 		t.Fatalf("health v0.6 sai: %s", raw)
 	}
 }
@@ -292,4 +292,36 @@ func min(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// v0.6.1: model mặc định gemini-3.8-flash, gợi ý đứng đầu, dữ liệu cũ
+// lưu mặc định cũ được chuyển sang mặc định mới, model tự chọn giữ
+// nguyên, và generationConfig của model 3.x không kèm temperature.
+func TestGeminiDefaultModelV061(t *testing.T) {
+	if defaultGeminiModel != "gemini-3.8-flash" {
+		t.Fatalf("model mặc định sai: %s", defaultGeminiModel)
+	}
+	if len(geminiModelSuggestions) == 0 || geminiModelSuggestions[0] != defaultGeminiModel {
+		t.Fatalf("gợi ý model phải có mặc định đứng đầu: %v", geminiModelSuggestions)
+	}
+	if got := geminiModelOf(Store{}); got != "gemini-3.8-flash" {
+		t.Fatalf("store trống phải dùng mặc định mới: %s", got)
+	}
+	if got := geminiModelOf(Store{GeminiModel: "gemini-2.0-flash"}); got != "gemini-3.8-flash" {
+		t.Fatalf("mặc định cũ phải chuyển sang mặc định mới: %s", got)
+	}
+	if got := geminiModelOf(Store{GeminiModel: "gemini-2.5-flash"}); got != "gemini-2.5-flash" {
+		t.Fatalf("model tự chọn phải giữ nguyên: %s", got)
+	}
+	cfg3 := geminiGenerationConfig("gemini-3.8-flash", 0.4)
+	if _, ok := cfg3["temperature"]; ok {
+		t.Fatal("model 3.x không được gửi temperature")
+	}
+	if cfg3["responseMimeType"] != "application/json" {
+		t.Fatal("model 3.x vẫn phải giữ responseMimeType JSON")
+	}
+	cfg2 := geminiGenerationConfig("gemini-2.5-flash", 0.4)
+	if cfg2["temperature"] != 0.4 {
+		t.Fatal("model 2.x vẫn giữ temperature")
+	}
 }

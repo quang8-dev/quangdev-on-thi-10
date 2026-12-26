@@ -1,4 +1,6 @@
-# QuangDev Ôn Thi 10 — Android v0.6
+# QuangDev Ôn Thi 10 — Android v0.6.1
+
+v0.6.1: model Gemini mặc định **gemini-3.8-flash** (chọn model khác trong màn hình chấm văn), app không nhúng sẵn API key — tự nhập key trong app, lưu mã hoá trên máy.
 
 App học sinh độc lập, offline: kiến thức/công thức theo chuyên đề (Toán/Văn/Anh),
 luyện theo chuyên đề chấm ngay + giải thích, test nhanh 15 phút, thi thử bấm giờ
@@ -26,7 +28,7 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
   để chấm. Lịch sử luyện nói lưu tiến độ.
 - Xuất/nhập JSON kèm `essay_log`/`speaking_log` (map theo học sinh như
   Windows khi xuất; nhập chấp nhận cả map lẫn mảng), tiến độ cũ giữ
-  nguyên. versionName 0.6, versionCode 6.
+  nguyên. versionName 0.6.1, versionCode 7.
 
 ## Tính năng v0.5
 
@@ -106,7 +108,7 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
 - Đồng bộ JSON xuất/nhập kèm lịch ôn (`review` + `next_review`/`review_stage`
   trong `wrong_book`); nhập gộp giữ lịch đến hạn sớm hơn.
 
-- Package: `com.quangdev.onthi10`, versionName 0.6, versionCode 6, minSdk 26, targetSdk 34.
+- Package: `com.quangdev.onthi10`, versionName 0.6.1, versionCode 7, minSdk 26, targetSdk 34.
 - Kotlin thuần, không AndroidX/thư viện ngoài; dữ liệu nhúng từ `../data/topics.json`
   + `../data/questions.json` (cùng schema bản Windows) vào assets lúc build.
 - Đồng bộ Windows: xuất/nhập JSON (sao chép, chia sẻ, lưu/chọn file) dùng đúng
@@ -118,7 +120,7 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
 
 ```bash
 bash build-manual.sh   # aapt2 + kotlinc + d8 + apksigner, ký debug
-# -> ~/workspace/your_files/QuangDevOnThi10-v0.6.apk
+# -> ~/workspace/your_files/QuangDevOnThi10-v0.6.1.apk
 ```
 
 Dùng toolchain tại `~/workspace/quangdev-kids-apk-build/toolchain/` (JDK 17, SDK 34),

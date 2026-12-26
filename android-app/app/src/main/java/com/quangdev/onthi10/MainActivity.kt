@@ -2726,6 +2726,15 @@ class MainActivity : Activity() {
         return total to sb.toString()
     }
 
+    // v0.6.1: model mặc định gemini-3.8-flash; app không nhúng sẵn API
+    // key — người dùng tự nhập key trong app, lưu mã hoá như trước.
+    private val geminiModelsKt = listOf("gemini-3.8-flash", "gemini-3-flash-preview",
+        "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash")
+    private fun geminiModelKt(): String {
+        val saved = getSharedPreferences("onthi10", MODE_PRIVATE).getString("gemini_model", null)
+        return if (saved.isNullOrBlank() || saved == "gemini-2.0-flash") "gemini-3.8-flash" else saved
+    }
+
     private fun essayGeminiPromptKt(kind: String, prompt: String, essay: String): String {
         val kindName = when (kind) {
             "nghi-luan-van-hoc" -> "Nghị luận văn học"
@@ -2758,10 +2767,15 @@ class MainActivity : Activity() {
                 val body = JSONObject()
                     .put("contents", JSONArray().put(JSONObject().put("parts",
                         JSONArray().put(JSONObject().put("text", essayGeminiPromptKt(kind, prompt, essay))))))
-                    .put("generationConfig", JSONObject().put("temperature", 0.4)
-                        .put("responseMimeType", "application/json"))
+                    // Model Gemini 3.x: bỏ temperature (tham số sampling
+                    // bị bỏ qua/không khuyến nghị), chỉ giữ responseMimeType.
+                    .put("generationConfig", JSONObject()
+                        .put("responseMimeType", "application/json").also {
+                            if (!geminiModelKt().startsWith("gemini-3")) it.put("temperature", 0.4)
+                        })
                 val conn = java.net.URL(
-                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent")
+                    "https://generativelanguage.googleapis.com/v1beta/models/" +
+                        geminiModelKt() + ":generateContent")
                     .openConnection() as java.net.HttpURLConnection
                 conn.requestMethod = "POST"; conn.connectTimeout = 30000; conn.readTimeout = 90000
                 conn.setRequestProperty("Content-Type", "application/json")
@@ -2855,6 +2869,16 @@ class MainActivity : Activity() {
                         Toast.makeText(this, "Không lưu được key: ${e.message}", Toast.LENGTH_LONG).show()
                     }
                     showEssayHome()
+                }.setNegativeButton("Hủy", null).show()
+        })
+        keyCard.addView(space(6))
+        keyCard.addView(tv("Model Gemini: ${geminiModelKt()} (mặc định gemini-3.8-flash)", 15f, navy, true))
+        keyCard.addView(btn("🤖 Chọn model Gemini", false) {
+            val items = geminiModelsKt.toTypedArray()
+            AlertDialog.Builder(this).setTitle("Model Gemini")
+                .setSingleChoiceItems(items, geminiModelsKt.indexOf(geminiModelKt())) { d, which ->
+                    getSharedPreferences("onthi10", MODE_PRIVATE).edit().putString("gemini_model", items[which]).apply()
+                    d.dismiss(); showEssayHome()
                 }.setNegativeButton("Hủy", null).show()
         })
         root.addView(keyCard)

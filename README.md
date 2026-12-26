@@ -12,6 +12,7 @@ chuẩn, không phụ thuộc ngoài (thư viện QR nội bộ trong `internal/
   chọn 1 trong 10 đề mẫu tự biên soạn hoặc tự nhập đề; chấm thang 10 theo
   5 tiêu chí **nội dung (3) / cấu trúc (2) / dẫn chứng (2) / diễn đạt (2) /
   chính tả (1)**. Có **API key Gemini tự nhập** (Windows: lưu mã hoá
+Model Gemini mặc định từ v0.6.1: **gemini-3.8-flash** (chọn model khác trong danh sách gợi ý hoặc gõ tay ở mục Trợ lý AI / màn hình chấm văn). App không nhúng sẵn API key — mỗi người tự nhập key của mình trong app, lưu mã hoá trên máy.
   AES-GCM sẵn có ở mục Trợ lý AI; Android: nhập trong app, lưu mã hoá
   AES-GCM bằng AndroidKeyStore) + mạng thì Gemini chấm điểm từng tiêu
   chí + nhận xét + điểm mạnh/cần sửa + gợi ý sửa từng đoạn + bài mẫu cải
@@ -38,8 +39,8 @@ chuẩn, không phụ thuộc ngoài (thư viện QR nội bộ trong `internal/
   và từ thừa. Không hỗ trợ nhận dạng thì hiện hướng dẫn + luyện đọc theo
   TTS và tự gõ câu đã đọc để chấm. Lịch sử luyện nói lưu tiến độ
   (tối đa 200 lượt/em), kèm sao lưu.
-- Tiến độ cũ giữ nguyên khi nâng cấp từ v0.5; version 0.6.0, Android
-  versionName 0.6 / versionCode 6. Đây là giai đoạn cuối của lộ trình
+- Tiến độ cũ giữ nguyên khi nâng cấp từ v0.5; version 0.6.1, Android
+  versionName 0.6.1 / versionCode 7. Đây là giai đoạn cuối của lộ trình
   "làm hết" v0.2–v0.6 (xem các mục dưới).
 
 ## Tính năng v0.5 (giai đoạn 3 lộ trình "làm hết")
@@ -176,7 +177,7 @@ Cần Go (máy này: `~/workspace/tools/go/bin`).
 export PATH="$HOME/workspace/tools/go/bin:$PATH"
 go vet ./... && go test ./...
 GOOS=windows GOARCH=amd64 go vet ./...
-VERSION=0.6 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.6.exe
+VERSION=0.6.1 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.6.1.exe
 ```
 
 Chạy thử trên Linux: `QUANGDEV_ON_THI_10_NO_BROWSER=1 go run .`

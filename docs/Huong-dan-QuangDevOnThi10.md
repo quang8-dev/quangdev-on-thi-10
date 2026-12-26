@@ -8,7 +8,7 @@ máy tính Windows, mở bằng trình duyệt; điện thoại cùng Wi-Fi cũn
 
 ## 1. Cài đặt
 
-1. Chạy file `QuangDevOnThi10-Setup-v0.6.exe`.
+1. Chạy file `QuangDevOnThi10-Setup-v0.6.1.exe`.
 2. Chọn **1. Cài đặt / nâng cấp** (không cần quyền admin).
 3. Cài xong, bấm shortcut **QuangDev Ôn Thi 10** trên Desktop hoặc Start Menu.
 4. Trình duyệt tự mở trang của phần mềm (địa chỉ `http://127.0.0.1:8796/`).
@@ -44,6 +44,7 @@ Chọn **3** trong Setup để tạo lại shortcut nếu bị mất.
 - **Offline**: bấm "Thơm AI giải thích" ở bất kỳ câu nào để xem lời giải,
   lý thuyết và mẹo của chuyên đề, không cần mạng.
 - **Gemini (tuỳ chọn)**: quản trị viên nhập API key Gemini của mình trong
+Model Gemini mặc định từ v0.6.1: **gemini-3.8-flash** (chọn model khác trong danh sách gợi ý hoặc gõ tay ở mục Trợ lý AI / màn hình chấm văn). App không nhúng sẵn API key — mỗi người tự nhập key của mình trong app, lưu mã hoá trên máy.
   mục Trợ lý AI để sinh câu hỏi mới theo chuyên đề. Key lưu **mã hoá
   AES-GCM trên máy này**, không hiện lại. Câu sinh ra hiện để xem trước,
   tick chọn rồi mới lưu vào ngân hàng cá nhân. Cần mạng khi sinh câu;

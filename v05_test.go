@@ -389,7 +389,7 @@ func TestHotSeatAndOldDataKept(t *testing.T) {
 	}
 	// Tiến độ cũ + điểm thưởng cùng tồn tại; sao lưu kèm điểm thưởng.
 	_, raw := getTok(t, srv.URL+"/api/bootstrap", "")
-	if !strings.Contains(string(raw), "Học Sinh Cũ") || !strings.Contains(string(raw), `"version":"0.6.0"`) {
+	if !strings.Contains(string(raw), "Học Sinh Cũ") || !strings.Contains(string(raw), `"version":"0.6.1"`) {
 		t.Fatal("tiến độ cũ/version sai sau nâng cấp")
 	}
 	_, raw = getTok(t, srv.URL+"/api/backup/export", tok)

@@ -21,7 +21,31 @@ import (
 	"time"
 )
 
-const defaultGeminiModel = "gemini-2.0-flash"
+// v0.6.1: model mặc định gemini-3.8-flash theo yêu cầu của Phùng
+// (2026-12-27). App KHÔNG nhúng sẵn API key nào — người dùng tự nhập
+// key của mình trong app, lưu mã hoá local như trước.
+const defaultGeminiModel = "gemini-3.8-flash"
+
+// geminiModelSuggestions: danh sách model gợi ý trong giao diện,
+// mặc định đứng đầu; người dùng vẫn gõ tay model khác được.
+var geminiModelSuggestions = []string{
+	"gemini-3.8-flash",
+	"gemini-3-flash-preview",
+	"gemini-2.5-flash",
+	"gemini-2.5-flash-lite",
+	"gemini-2.0-flash",
+}
+
+// geminiGenerationConfig: model Gemini 3.x bỏ qua/không khuyến nghị
+// tham số sampling (temperature...) — gửi kèm có thể bị từ chối hoặc
+// làm giảm chất lượng, nên chỉ giữ responseMimeType cho 3.x trở lên.
+func geminiGenerationConfig(model string, temperature float64) map[string]any {
+	cfg := map[string]any{"responseMimeType": "application/json"}
+	if !strings.HasPrefix(model, "gemini-3") {
+		cfg["temperature"] = temperature
+	}
+	return cfg
+}
 
 // geminiBaseURL đổi được khi kiểm thử.
 var geminiBaseURL = "https://generativelanguage.googleapis.com"
@@ -102,7 +126,7 @@ func geminiCallText(apiKey, model, prompt string, temperature float64) (string, 
 	}
 	body, _ := json.Marshal(map[string]any{
 		"contents":         []any{map[string]any{"parts": []any{map[string]any{"text": prompt}}}},
-		"generationConfig": map[string]any{"temperature": temperature, "responseMimeType": "application/json"},
+		"generationConfig": geminiGenerationConfig(model, temperature),
 	})
 	url := geminiBaseURL + "/v1beta/models/" + model + ":generateContent"
 	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))

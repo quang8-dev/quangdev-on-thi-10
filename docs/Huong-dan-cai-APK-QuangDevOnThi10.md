@@ -1,6 +1,6 @@
 # Hướng dẫn cài QuangDev Ôn Thi 10 trên điện thoại Android (v0.6)
 
-File cài: **QuangDevOnThi10-v0.6.apk** — app ôn thi vào lớp 10 (Toán / Ngữ văn /
+File cài: **QuangDevOnThi10-v0.6.1.apk** — app ôn thi vào lớp 10 (Toán / Ngữ văn /
 Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, không cần mạng.
 
 ## Yêu cầu
@@ -10,7 +10,7 @@ Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, khô
 
 ## Cách cài (5 phút)
 
-1. Chép file `QuangDevOnThi10-v0.6.apk` vào điện thoại (qua Zalo, email, cáp USB,
+1. Chép file `QuangDevOnThi10-v0.6.1.apk` vào điện thoại (qua Zalo, email, cáp USB,
    Google Drive…), rồi mở file đó trong ứng dụng **Tệp / Files** hoặc ngay trong
    Zalo/email.
 2. Nếu máy báo **"Vì lý do bảo mật, điện thoại không được phép cài ứng dụng
@@ -64,6 +64,7 @@ Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, khô
 - **Chấm bài văn theo tiêu chí (v0.6)**: chọn đề mẫu hoặc tự nhập đề,
   viết/dán bài, tick rubric tự chấm. **Chấm offline** không cần
   key/mạng; **chấm bằng Gemini AI** cần nhập API key của bạn trong app
+Model Gemini mặc định từ v0.6.1: **gemini-3.8-flash** (chọn model khác trong danh sách gợi ý hoặc gõ tay ở mục Trợ lý AI / màn hình chấm văn). App không nhúng sẵn API key — mỗi người tự nhập key của mình trong app, lưu mã hoá trên máy.
   (lưu mã hoá trên điện thoại, không hiện lại) và có mạng — bài làm gửi
   tới Google Gemini để chấm điểm từng tiêu chí + gợi ý sửa từng đoạn +
   bài mẫu cải thiện. Chia sẻ bài + kết quả qua Zalo/email được.

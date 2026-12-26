@@ -260,13 +260,16 @@ func (a *App) bootstrap(w http.ResponseWriter, r *http.Request) {
 		"students": a.store.Students, "license": a.licenseStatus(time.Now()),
 		"plans": a.store.licensePlans(), "purchase_info": a.store.purchaseInfo(),
 		"gemini_set": a.store.GeminiKeyEnc != "", "gemini_model": geminiModelOf(a.store),
+		"gemini_models":       geminiModelSuggestions,
 		"is_default_password": a.store.AdminHash == hashSecret(defaultAdminPassword),
 		"machine_id":          machineID(),
 	})
 }
 
 func geminiModelOf(s Store) string {
-	if s.GeminiModel != "" {
+	// v0.6.1: dữ liệu cũ lưu model mặc định cũ gemini-2.0-flash thì
+	// chuyển sang mặc định mới; model người dùng tự chọn khác giữ nguyên.
+	if s.GeminiModel != "" && s.GeminiModel != "gemini-2.0-flash" {
 		return s.GeminiModel
 	}
 	return defaultGeminiModel
