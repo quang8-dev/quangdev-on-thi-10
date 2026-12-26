@@ -5,6 +5,11 @@ một file `.exe` Windows chạy offline, giao diện web tiếng Việt respons
 máy tính + điện thoại, tông xanh navy, logo Thơm AI. Go thuần thư viện
 chuẩn, không phụ thuộc ngoài (thư viện QR nội bộ trong `internal/qrcode`).
 
+## Điểm mới v0.7.1 — Hướng dẫn sử dụng chi tiết tích hợp trong app
+
+- Mục **📖 Hướng dẫn** trong cả Windows + Android: 27 mục từng bước cho mọi tính năng (cài đặt, hồ sơ, kiến thức, luyện 13 dạng bài, test nhanh, thi thử, sổ câu sai, flashcard, nghe, in ấn, kho đề, lộ trình, phụ huynh, lớp học, phòng thi, thi đấu, chấm văn, luyện nói, AI key riêng, máy chủ AI/mã lớp, bản quyền, sao lưu/đồng bộ, xử lý lỗi, hỏi đáp), mục lục theo nhóm, tìm kiếm không dấu, đánh dấu đã đọc, nút **❓ Trợ giúp** mở đúng mục theo màn hình đang dùng, tour giới thiệu lần đầu mở app, in/xuất PDF từng mục hoặc toàn bộ.
+- Nguồn nội dung duy nhất `data/guide.json` (sinh từ `data/guide-parts/*.json` bằng `scripts/make-guide.py`): Windows nhúng go:embed, Android copy cùng file vào assets khi build, kèm `docs/Huong-dan-QuangDevOnThi10-chi-tiet.md` + PDF 57 trang có hình minh hoạ mô phỏng giao diện trong gói trọn bộ. Mật khẩu quản trị trong hướng dẫn chỉ hiện `***-*-20**`, không chứa API key thật.
+
 ## Tính năng v0.6 (giai đoạn cuối lộ trình "làm hết")
 
 - **Chấm bài văn theo tiêu chí** (tab Chấm văn AI, Windows + Android):

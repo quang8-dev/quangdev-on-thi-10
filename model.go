@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const version = "0.7.0"
+const version = "0.7.1"
 
 // Mật khẩu quản trị mặc định bản DEV theo quy ước năm viết phần mềm.
 // Trước khi bán phải đổi khóa chính thức bằng mật khẩu thật (xem RELEASE.md).

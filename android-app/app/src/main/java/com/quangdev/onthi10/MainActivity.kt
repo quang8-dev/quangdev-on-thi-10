@@ -52,6 +52,10 @@ data class Topic(
     val errors: List<String>, val tips: List<String>
 )
 
+data class GuideSection(
+    val id: String, val group: String, val title: String, val icon: String,
+    val keywords: String, val body: String
+)
 data class Question(
     val id: String, val subject: String, val topic: String, val level: String,
     val type: String, val question: String, val options: List<String>,
@@ -77,6 +81,8 @@ class MainActivity : Activity() {
     private var vocab: List<JSONObject> = emptyList()
     private var literature: List<JSONObject> = emptyList()
     private var listeningItems: List<ListeningItem> = emptyList()
+    private var guideSections: List<GuideSection> = emptyList() // v0.7.1 hướng dẫn tích hợp
+    private var currentScreenTitle = ""
     private lateinit var root: LinearLayout
     private lateinit var scroll: ScrollView
     private var backAction: (() -> Unit)? = null
@@ -151,6 +157,7 @@ class MainActivity : Activity() {
         setContentView(scroll)
         scheduleReminder()
         showHome()
+        maybeTour()
     }
 
     override fun onDestroy() { handler.removeCallbacks(tick); tts?.stop(); tts?.shutdown(); super.onDestroy() }
@@ -217,6 +224,15 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             topics = emptyList(); questions = emptyList()
         }
+        try {
+            val g = JSONObject(readAsset("guide.json"))
+            val ga = g.optJSONArray("sections") ?: JSONArray()
+            guideSections = (0 until ga.length()).map {
+                val o = ga.getJSONObject(it)
+                GuideSection(o.optString("id"), o.optString("group"), o.optString("title"),
+                    o.optString("icon"), o.optString("keywords"), o.optString("body"))
+            }
+        } catch (e: Exception) { guideSections = emptyList() }
     }
 
     private fun loadProgress() {
@@ -347,12 +363,16 @@ class MainActivity : Activity() {
     }
 
     private fun header(title: String, sub: String = "") {
+        currentScreenTitle = title
         val h = LinearLayout(this); h.orientation = LinearLayout.VERTICAL
         h.background = bgRound(navy, 18); h.setPadding(dp(18), dp(16), dp(18), dp(16))
         val lp = LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(14); h.layoutParams = lp
         h.addView(tv(title, 22f, Color.WHITE, true))
         if (sub.isNotEmpty()) { h.addView(space(4)); h.addView(tv(sub, 14f, Color.rgb(191, 209, 235))) }
         root.addView(h)
+        if (!title.contains("Hướng dẫn")) {
+            root.addView(btn("❓ Trợ giúp màn hình này", false) { helpHere() })
+        }
     }
 
     private fun clear(back: (() -> Unit)?) {
@@ -432,10 +452,11 @@ class MainActivity : Activity() {
             shareText("Báo cáo ôn thi lớp 10", parentReportText())
         })
         root.addView(btn("📊 Biểu đồ mạnh / yếu & lịch sử bài làm", false) { showProgress() })
+        root.addView(btn("📖 Hướng dẫn sử dụng chi tiết — từng bước mọi tính năng") { showGuide() })
         root.addView(btn("🔄 Đồng bộ tiến độ với máy tính (Windows)", false) { showSync() })
         root.addView(btn("👤 Tên học sinh" + if (studentName.isNotBlank()) ": $studentName" else "", false) { editName() })
         root.addView(space(6))
-        root.addView(tv("QuangDev Ôn Thi 10 v0.6 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
+        root.addView(tv("QuangDev Ôn Thi 10 v0.7.1 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
             12f, muted))
     }
 
@@ -3330,6 +3351,225 @@ class MainActivity : Activity() {
         }
         result.addView(space(4))
         result.addView(tv("Máy nghe được: \"$heard\"", 13f, muted))
+    }
+
+    // ================= hướng dẫn sử dụng (v0.7.1) =================
+    // Nguồn chung data/guide.json với bản Windows (copy vào assets khi build).
+    private fun noAccent(s: String): String {
+        val n = Normalizer.normalize(s.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        return n.replace(Regex("\\p{Mn}+"), "").replace('đ', 'd')
+    }
+
+    private fun guideReadSet(): MutableSet<String> =
+        getSharedPreferences("onthi10", MODE_PRIVATE)
+            .getStringSet("guide_read", emptySet())?.toMutableSet() ?: mutableSetOf()
+
+    private fun guideMarkRead(id: String) {
+        val set = guideReadSet(); set.add(id)
+        getSharedPreferences("onthi10", MODE_PRIVATE).edit()
+            .putStringSet("guide_read", set).apply()
+    }
+
+    private fun helpHere() {
+        val t = noAccent(currentScreenTitle)
+        val phrase = when {
+            t.contains("flashcard") -> "flashcard"
+            t.contains("nghe") -> "nghe tieng anh"
+            t.contains("cham bai van") || t.contains("cham van") -> "cham bai van"
+            t.contains("luyen noi") -> "luyen noi"
+            t.contains("phong thi") || t.contains("thi dau") -> "phong thi truc tuyen"
+            t.contains("kho de") -> "kho de"
+            t.contains("lo trinh") -> "lo trinh"
+            t.contains("so cau sai") || t.contains("on cau") || t.contains("danh dau") -> "so tay cau sai"
+            t.contains("dong bo") -> "dong bo"
+            t.contains("bai giao") || t.contains("lop") -> "quan ly lop"
+            t.contains("so tay") || t.contains("phieu") -> "in an"
+            t.contains("thi thu") -> "thi thu"
+            t.contains("test nhanh") -> "test nhanh"
+            t.contains("bieu do") || t.contains("tien do") -> "tien do"
+            t.contains("toan") || t.contains("ngu van") || t.contains("tieng anh") -> "kien thuc cong thuc"
+            else -> "ho so hoc sinh"
+        }
+        val q = noAccent(phrase)
+        val best = guideSections.firstOrNull { noAccent(it.title).contains(q) }
+            ?: guideSections.firstOrNull { noAccent(it.title + " " + it.keywords).contains(q) }
+        if (best != null) showGuideSection(best) else showGuide(phrase)
+    }
+
+    private fun showGuide(initialSearch: String = "") {
+        clear { showHome() }
+        header("📖 Hướng dẫn sử dụng chi tiết",
+            "Từng bước bấm gì, nhập gì, kết quả ra sao cho mọi tính năng.\n" +
+                "Tìm kiếm không dấu cũng được, ví dụ: phong thi, flashcard, ma lop.")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        root.addView(btn("▶ Xem lại tour giới thiệu", false) { startTour() })
+        root.addView(btn("🖨 In / xuất PDF toàn bộ hướng dẫn", false) {
+            printHtml("Hướng dẫn QuangDev Ôn Thi 10", guideHtml(null))
+        })
+        root.addView(btn("📤 Chia sẻ hướng dẫn (text)", false) {
+            shareText("Hướng dẫn QuangDev Ôn Thi 10", guideText(null))
+        })
+        val read = guideReadSet()
+        root.addView(tv("Đã đọc ${read.size}/${guideSections.size} mục hướng dẫn.",
+            14f, muted)); root.addView(space(8))
+        val et = EditText(this)
+        et.hint = "🔎 Tìm trong hướng dẫn…"
+        et.setText(initialSearch)
+        et.setPadding(dp(14), dp(12), dp(14), dp(12))
+        et.background = bgRound(Color.WHITE, 12)
+        root.addView(et); root.addView(space(10))
+        val listBox = LinearLayout(this); listBox.orientation = LinearLayout.VERTICAL
+        root.addView(listBox)
+        fun renderList() {
+            listBox.removeAllViews()
+            val q = noAccent(et.text.toString().trim())
+            var group = ""; var shown = 0
+            guideSections.forEachIndexed { i, sec ->
+                val hay = noAccent(sec.title + " " + sec.group + " " + sec.keywords + " " + sec.body)
+                if (q.isNotEmpty() && !hay.contains(q)) return@forEachIndexed
+                shown++
+                if (sec.group != group) {
+                    group = sec.group
+                    listBox.addView(tv(group, 17f, navy, true)); listBox.addView(space(6))
+                }
+                val mark = if (sec.id in read) "  ✓ đã đọc" else ""
+                listBox.addView(btn("${i + 1}. ${sec.icon} ${sec.title}$mark", false) {
+                    showGuideSection(sec)
+                })
+            }
+            if (shown == 0) listBox.addView(tv(
+                "Không tìm thấy mục nào. Thử gõ ngắn hơn, ví dụ: thi, ai, in, lop.", 15f, muted))
+        }
+        et.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(e: Editable?) { renderList() }
+            override fun beforeTextChanged(c0: CharSequence?, a: Int, b: Int, c1: Int) {}
+            override fun onTextChanged(c0: CharSequence?, a: Int, b: Int, c1: Int) {}
+        })
+        renderList()
+    }
+
+    private fun mdPlain(md: String): String = md
+        .replace(Regex("\\*\\*([^*]+)\\*\\*"), "$1")
+        .replace(Regex("`([^`]+)`"), "$1")
+
+    private fun showGuideSection(sec: GuideSection) {
+        guideMarkRead(sec.id)
+        clear { showGuide() }
+        val idx = guideSections.indexOf(sec)
+        header("${sec.icon} ${sec.title}", "Mục ${idx + 1}/${guideSections.size} • ${sec.group}")
+        root.addView(btn("⬅ Mục lục hướng dẫn", false) { showGuide() })
+        val c = card()
+        for (raw in sec.body.split("\n")) {
+            val t = raw.trim()
+            when {
+                t.isEmpty() -> c.addView(space(6))
+                t.startsWith("### ") -> { c.addView(space(8)); c.addView(tv(mdPlain(t.drop(4)), 16f, navy2, true)) }
+                t.startsWith("## ") -> { c.addView(space(10)); c.addView(tv(mdPlain(t.drop(3)), 18f, navy, true)) }
+                t.startsWith("# ") -> { c.addView(space(10)); c.addView(tv(mdPlain(t.drop(2)), 18f, navy, true)) }
+                t.startsWith("- ") || t.startsWith("* ") ->
+                    c.addView(tv("•  " + mdPlain(t.drop(2)), 16f))
+                t.startsWith("> ") -> c.addView(tv("💡 " + mdPlain(t.drop(2)), 16f, navy2))
+                t == "---" -> c.addView(space(8))
+                else -> c.addView(tv(mdPlain(t), 16f))
+            }
+        }
+        root.addView(c)
+        root.addView(btn("🖨 In / xuất PDF mục này", false) {
+            printHtml(sec.title, guideHtml(sec))
+        })
+        root.addView(btn("📤 Chia sẻ mục này (text)", false) {
+            shareText(sec.title, guideText(sec))
+        })
+        if (idx > 0) root.addView(btn("⬅ ${guideSections[idx - 1].title}", false) {
+            showGuideSection(guideSections[idx - 1])
+        })
+        if (idx < guideSections.size - 1) root.addView(btn("${guideSections[idx + 1].title} ➡") {
+            showGuideSection(guideSections[idx + 1])
+        })
+    }
+
+    private fun guideText(only: GuideSection?): String = buildString {
+        append("HƯỚNG DẪN SỬ DỤNG QUANGDEV ÔN THI 10\n")
+        val secs = if (only != null) listOf(only) else guideSections
+        for (sec in secs) {
+            append("\n${sec.icon} ${sec.title}\n")
+            append(mdPlain(sec.body.replace(Regex("^#{1,3} ", RegexOption.MULTILINE), "")))
+            append("\n")
+        }
+    }
+
+    private fun guideHtml(only: GuideSection?): String = buildString {
+        append("<html><head><meta charset='utf-8'><style>body{font-family:sans-serif;line-height:1.65;color:#16213c}" +
+            "h1,h2{color:#0b1f4b}blockquote{background:#fff7e0;border-left:4px solid #f5b301;padding:8px 14px;margin:10px 0}</style></head><body>")
+        append("<h1>📖 Hướng dẫn sử dụng QuangDev Ôn Thi 10</h1>")
+        val secs = if (only != null) listOf(only) else guideSections
+        for (sec in secs) {
+            append("<h2>${htmlEsc(sec.icon)} ${htmlEsc(sec.title)}</h2>")
+            var inList = false
+            for (raw in sec.body.split("\n")) {
+                val t = raw.trim()
+                val isItem = t.startsWith("- ") || t.startsWith("* ") ||
+                    Regex("^\\d+[.)] ").containsMatchIn(t)
+                if (isItem && !inList) { append("<ul>"); inList = true }
+                if (!isItem && inList) { append("</ul>"); inList = false }
+                when {
+                    t.isEmpty() -> {}
+                    t.startsWith("## ") || t.startsWith("# ") ->
+                        append("<h3>${htmlEsc(mdPlain(t.replace(Regex("^#{1,3} "), "")))}</h3>")
+                    t.startsWith("### ") ->
+                        append("<h4>${htmlEsc(mdPlain(t.drop(4)))}</h4>")
+                    t.startsWith("> ") ->
+                        append("<blockquote>${htmlEsc(mdPlain(t.drop(2)))}</blockquote>")
+                    isItem -> append("<li>${htmlEsc(mdPlain(t.replace(Regex("^(- |\\* |\\d+[.)] )"), "")))}</li>")
+                    t == "---" -> append("<hr>")
+                    else -> append("<p>${htmlEsc(mdPlain(t))}</p>")
+                }
+            }
+            if (inList) append("</ul>")
+        }
+        append("</body></html>")
+    }
+
+    // ---- tour giới thiệu lần đầu mở app ----
+    private val tourSteps = listOf(
+        "🎓 Chào mừng đến QuangDev Ôn Thi 10" to
+            "App ôn thi vào lớp 10 đủ 3 môn Toán, Ngữ văn, Tiếng Anh: 22 chuyên đề, 1.930 câu hỏi, học offline không cần mạng.",
+        "👤 Bước 1: Tên học sinh" to
+            "Bấm nút Tên học sinh ở trang chính để nhập tên. Điểm, sổ câu sai và kế hoạch ôn lưu theo máy này.",
+        "📚 Bước 2: Học kiến thức rồi luyện tập" to
+            "Chọn môn, chọn chuyên đề để xem lý thuyết, công thức, ví dụ. Luyện tập chấm ngay từng câu; câu sai vào sổ tay ôn lại sau 1, 3, 7 ngày.",
+        "📝 Bước 3: Test nhanh và thi thử" to
+            "Test nhanh 15 phút kiểm tra hằng ngày. Thi thử bấm giờ đúng thời gian thật theo cấu trúc Chung, Hà Nội, TP.HCM, Đà Nẵng.",
+        "🃏 Bước 4: Flashcard, nghe, nói, chấm văn" to
+            "Flashcard học thuộc công thức và từ vựng; Nghe Anh chép chính tả; Luyện nói chấm phát âm; Chấm văn AI chấm theo 5 tiêu chí.",
+        "📖 Cần giúp đỡ bất cứ lúc nào" to
+            "Bấm ❓ Trợ giúp màn hình này để mở đúng mục hướng dẫn, hoặc vào 📖 Hướng dẫn sử dụng chi tiết ở trang chính."
+    )
+
+    private fun maybeTour() {
+        val done = getSharedPreferences("onthi10", MODE_PRIVATE)
+            .getBoolean("tour_done", false)
+        if (!done) startTour()
+    }
+
+    private fun startTour() { showTourStep(0) }
+
+    private fun showTourStep(i: Int) {
+        val (title, body) = tourSteps[i]
+        val dlg = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(body + "\n\nBước ${i + 1}/${tourSteps.size}")
+            .setNegativeButton("Bỏ qua") { _, _ -> endTour() }
+        if (i > 0) dlg.setNeutralButton("⬅ Trước") { _, _ -> showTourStep(i - 1) }
+        if (i < tourSteps.size - 1) dlg.setPositiveButton("Tiếp ➡") { _, _ -> showTourStep(i + 1) }
+        else dlg.setPositiveButton("📖 Mở hướng dẫn") { _, _ -> endTour(); showGuide() }
+        dlg.setOnCancelListener { endTour() }
+        dlg.show()
+    }
+
+    private fun endTour() {
+        getSharedPreferences("onthi10", MODE_PRIVATE).edit()
+            .putBoolean("tour_done", true).apply()
     }
 
 }

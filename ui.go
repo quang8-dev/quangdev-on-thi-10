@@ -56,6 +56,13 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 .blankrow{display:flex;gap:8px;align-items:center;margin:7px 0}.blankrow input{flex:1}
 .hidden{display:none!important}
 .timer{font-size:22px;font-weight:800;color:var(--navy)}.timer.low{color:var(--bad)}
+.guide-body{line-height:1.7}.guide-body h3{margin-top:18px}.guide-body blockquote{background:#fff7e0;border-left:4px solid #f5b301;margin:10px 0;padding:8px 14px}
+.guide-body code{background:var(--sky);padding:1px 5px;border-radius:5px}
+.toc-item{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;font-size:15px}
+.toc-item:hover{border-color:var(--blue)}.read-mark{color:var(--ok);font-weight:700}
+#tourOverlay{position:fixed;inset:0;background:rgba(11,31,75,.72);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+#tourBox{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:22px;line-height:1.65}
+#tourBox h2{color:var(--navy);margin-top:0}
 @media(max-width:640px){nav{top:62px}header h1{font-size:16px}.big{font-size:24px}main{padding:10px}}
 </style></head><body>
 <header>
@@ -63,6 +70,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 <div><h1>QuangDev Ôn Thi 10</h1><div class="sub">Ôn thi vào lớp 10 · Toán · Ngữ văn · Tiếng Anh · trợ lý Thơm AI</div></div>
 <div class="sp"></div>
 <select id="studentSel" style="width:auto;max-width:200px" onchange="pickStudent(this.value)"></select>
+<button class="btn ghost fix" title="Hướng dẫn cho màn hình này" onclick="helpHere()">❓ Trợ giúp</button>
 <button class="btn ghost fix" id="adminBtn" onclick="adminToggle()">Quản trị</button>
 <button class="btn danger fix" onclick="shutdownApp()">Thoát hẳn</button>
 </header>
@@ -87,6 +95,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 <section id="tab-class" class="hidden"></section>
 <section id="tab-arena" class="hidden"></section>
 <section id="tab-license" class="hidden"></section>
+<section id="tab-guide" class="hidden"></section>
 <section id="tab-admin" class="hidden"></section>
 <div id="runner"></div>
 </main>
@@ -94,7 +103,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 var token=localStorage.getItem('qdot-token')||'';
 var studentId=localStorage.getItem('qdot-student')||'';
 var boot=null, progress=null, session=null, timerInt=null;
-var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['essay','Chấm văn AI'],['speak','Luyện nói Anh'],['print','In ấn'],['bank','Kho đề'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['arena','Phòng thi & Thi đấu'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['admin','Quản trị']];
+var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['essay','Chấm văn AI'],['speak','Luyện nói Anh'],['print','In ấn'],['bank','Kho đề'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['arena','Phòng thi & Thi đấu'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['guide','📖 Hướng dẫn'],['admin','Quản trị']];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function api(path,opt){opt=opt||{};opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
  if(token)opt.headers['X-Token']=token;
@@ -136,7 +145,8 @@ function formatAnswer(q,val){
  if(q.type==='dien-khuyet')return val.split(';;').map(function(p){return p.trim()||'—'}).join(' | ');
  return val;
 }
-function showTab(id){if(typeof arenaPoll!=='undefined'&&arenaPoll){clearInterval(arenaPoll);arenaPoll=null}
+var currentTab='home';
+function showTab(id){currentTab=id;if(typeof arenaPoll!=='undefined'&&arenaPoll){clearInterval(arenaPoll);arenaPoll=null}
  TABS.forEach(function(t){document.getElementById('tab-'+t[0]).classList.toggle('hidden',t[0]!==id)});
  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===id)});
  document.getElementById('runner').innerHTML='';
@@ -150,6 +160,7 @@ function showTab(id){if(typeof arenaPoll!=='undefined'&&arenaPoll){clearInterval
  if(id==='class')renderClass();
  if(id==='arena')renderArena();
  if(id==='progress'||id==='wrong')loadProgress(id);
+ if(id==='guide')renderGuide();
  if(id==='ai')renderAI(); if(id==='license')renderLicense(); if(id==='admin')renderAdmin();
  window.scrollTo(0,0);
 }
@@ -1791,7 +1802,133 @@ function speakShowHistory(){
 }
 
 
+/* ---------- Hướng dẫn sử dụng (v0.7.1) ---------- */
+var guideDoc=null, guideOpenId='';
+var GUIDE_MAP={home:'hồ sơ học sinh',knowledge:'kiến thức công thức',practice:'luyện theo chuyên đề',
+ exam:'thi thử',flash:'flashcard',listen:'nghe tiếng anh',essay:'chấm bài văn',speak:'luyện nói',
+ print:'in ấn phiếu',bank:'kho đề',roadmap:'lộ trình',progress:'tiến độ',wrong:'sổ tay câu sai',
+ class:'quản lý lớp',arena:'phòng thi trực tuyến',parent:'báo cáo phụ huynh',ai:'trợ lý ai',
+ license:'bản quyền',admin:'xử lý lỗi',guide:''};
+function noAccent(s){return String(s||'').toLowerCase().normalize('NFD')
+ .replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
+function guideRead(){try{return JSON.parse(localStorage.getItem('qdot-guide-read')||'{}')}catch(e){return {}}}
+function guideMarkRead(id){var r=guideRead();r[id]=1;localStorage.setItem('qdot-guide-read',JSON.stringify(r))}
+function mdHTML(md){
+ var out=[],inUL=false,inOL=false;
+ function closeL(){if(inUL){out.push('</ul>');inUL=false}if(inOL){out.push('</ol>');inOL=false}}
+ function inl(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(new RegExp('\\x60([^\\x60]+)\\x60','g'),'<code>$1</code>')}
+ String(md||'').split('\n').forEach(function(raw){
+  var t=raw.trim();
+  if(!t){closeL();return}
+  if(t.indexOf('### ')===0){closeL();out.push('<h4>'+inl(t.slice(4))+'</h4>');return}
+  if(t.indexOf('## ')===0){closeL();out.push('<h3>'+inl(t.slice(3))+'</h3>');return}
+  if(t.indexOf('# ')===0){closeL();out.push('<h3>'+inl(t.slice(2))+'</h3>');return}
+  if(t.indexOf('- ')===0||t.indexOf('* ')===0){
+   if(inOL){out.push('</ol>');inOL=false}
+   if(!inUL){out.push('<ul>');inUL=true}
+   out.push('<li>'+inl(t.slice(2))+'</li>');return}
+  var m=t.match(/^\d+[.)]\s+(.*)$/);
+  if(m){if(inUL){out.push('</ul>');inUL=false}
+   if(!inOL){out.push('<ol>');inOL=true}
+   out.push('<li>'+inl(m[1])+'</li>');return}
+  if(t.indexOf('> ')===0){closeL();out.push('<blockquote>'+inl(t.slice(2))+'</blockquote>');return}
+  if(t==='---'){closeL();out.push('<hr>');return}
+  closeL();out.push('<p>'+inl(t)+'</p>');
+ });
+ closeL();return out.join('\n');
+}
+function loadGuide(){if(guideDoc)return Promise.resolve(guideDoc);
+ return api('/api/guide').then(function(g){guideDoc=g;return g})}
+function renderGuide(search){
+ var el=document.getElementById('tab-guide');
+ el.innerHTML='<div class="card"><h2>📖 Hướng dẫn sử dụng chi tiết</h2>'+
+ '<p class="mut">Từng bước bấm gì, nhập gì, kết quả ra sao cho mọi tính năng. '+
+ 'Gõ tìm kiếm không dấu cũng được, ví dụ: <b>phong thi</b>, <b>flashcard</b>, <b>ma lop</b>.</p>'+
+ '<input id="guideSearch" placeholder="🔎 Tìm trong hướng dẫn…" value="'+esc(search||'')+'" oninput="guideFilter()">'+
+ '<p><button class="btn ghost" onclick="startTour()">▶ Xem lại tour giới thiệu</button> '+
+ '<a class="btn ghost" style="text-decoration:none" href="/print/guide" target="_blank">🖨 In / xuất PDF toàn bộ</a> '+
+ '<a class="btn ghost" style="text-decoration:none" href="/api/guide.md">⬇ Tải file Markdown</a></p>'+
+ '<div id="guideProgress" class="mut"></div><div id="guideToc"></div></div>'+
+ '<div id="guideContent"></div>';
+ loadGuide().then(function(){guideFilter();
+  if(guideOpenId)openGuide(guideOpenId,true);
+ }).catch(function(e){el.innerHTML='<div class="card">Không tải được hướng dẫn: '+esc(e.message)+'</div>'});
+}
+function guideFilter(){
+ if(!guideDoc)return;
+ var q=noAccent(document.getElementById('guideSearch').value.trim());
+ var read=guideRead(),done=0,html='',group='';
+ guideDoc.sections.forEach(function(s,i){
+  if(read[s.id])done++;
+  var hay=noAccent(s.title+' '+s.group+' '+(s.keywords||'')+' '+s.body);
+  if(q&&hay.indexOf(q)<0)return;
+  if(s.group!==group){group=s.group;html+='<h3>'+esc(group)+'</h3>'}
+  html+='<button class="toc-item" onclick="openGuide(\''+s.id+'\')">'+(i+1)+'. '+esc(s.icon||'📄')+' '+esc(s.title)+
+   (read[s.id]?' <span class="read-mark">✓ đã đọc</span>':'')+'</button>';
+ });
+ document.getElementById('guideToc').innerHTML=html||'<p class="mut">Không tìm thấy mục nào. Thử gõ ngắn hơn, ví dụ: thi, ai, in, lop.</p>';
+ document.getElementById('guideProgress').innerHTML='Đã đọc <b>'+done+'/'+guideDoc.sections.length+'</b> mục hướng dẫn.';
+}
+function openGuide(id,keepScroll){
+ loadGuide().then(function(g){
+  var idx=-1;g.sections.forEach(function(s,i){if(s.id===id)idx=i});
+  if(idx<0)return;
+  var s=g.sections[idx];guideOpenId=id;guideMarkRead(id);
+  var prev=idx>0?g.sections[idx-1]:null,next=idx<g.sections.length-1?g.sections[idx+1]:null;
+  document.getElementById('guideContent').innerHTML=
+   '<div class="card guide-body" id="guideSection"><span class="badge">'+esc(s.group)+'</span>'+
+   '<h2>'+(idx+1)+'. '+esc(s.icon||'')+' '+esc(s.title)+'</h2>'+mdHTML(s.body)+
+   '<p><a class="btn ghost" style="text-decoration:none" href="/print/guide?muc='+encodeURIComponent(id)+'" target="_blank">🖨 In / xuất PDF mục này</a></p>'+
+   '<div class="row">'+(prev?'<button class="btn ghost" onclick="openGuide(\''+prev.id+'\')">⬅ '+esc(prev.title)+'</button>':'<span></span>')+
+   (next?'<button class="btn" onclick="openGuide(\''+next.id+'\')">'+esc(next.title)+' ➡</button>':'')+'</div></div>';
+  guideFilter();
+  if(!keepScroll)document.getElementById('guideSection').scrollIntoView({behavior:'smooth'});
+ });
+}
+function helpHere(){
+ var phrase=GUIDE_MAP[currentTab]||'';
+ loadGuide().then(function(g){
+  var q=noAccent(phrase),best=null;
+  g.sections.forEach(function(s){
+   if(!best&&noAccent(s.title).indexOf(q)>=0)best=s;});
+  if(!best)g.sections.forEach(function(s){
+   if(!best&&noAccent(s.title+' '+(s.keywords||'')).indexOf(q)>=0)best=s;});
+  showTab('guide');
+  setTimeout(function(){
+   if(best)openGuide(best.id);
+   else if(phrase){var inp=document.getElementById('guideSearch');if(inp){inp.value=phrase;guideFilter()}}
+  },60);
+ }).catch(function(){showTab('guide')});
+}
+/* Tour giới thiệu lần đầu mở app */
+var TOUR=[
+ ['🎓 Chào mừng đến QuangDev Ôn Thi 10','App ôn thi vào lớp 10 đủ 3 môn Toán, Ngữ văn, Tiếng Anh: 22 chuyên đề, 1.930 câu hỏi, học offline không cần mạng. Bấm Tiếp để xem nhanh các phần chính.'],
+ ['👤 Bước 1: Tạo hồ sơ học sinh','Ở Trang chủ, nhập tên học sinh, ngày thi và mục tiêu điểm rồi bấm Tạo hồ sơ. Điểm, sổ câu sai và kế hoạch ôn sẽ lưu theo hồ sơ này.'],
+ ['📚 Bước 2: Học kiến thức rồi luyện tập','Mục Kiến thức có lý thuyết, công thức, ví dụ và lỗi hay mắc từng chuyên đề. Mục Luyện tập chấm ngay từng câu kèm giải thích; câu sai tự vào Sổ tay để ôn lại sau 1, 3, 7 ngày.'],
+ ['📝 Bước 3: Test nhanh và thi thử','Test nhanh 15 phút kiểm tra hằng ngày. Thi thử bấm giờ đúng thời gian thật theo cấu trúc Chung, Hà Nội, TP.HCM, Đà Nẵng.'],
+ ['🃏 Bước 4: Flashcard, nghe, nói, chấm văn','Flashcard học thuộc công thức và từ vựng; Nghe Anh chép chính tả; Luyện nói chấm phát âm từng từ; Chấm văn AI chấm theo 5 tiêu chí.'],
+ ['📖 Cần giúp đỡ bất cứ lúc nào','Bấm nút ❓ Trợ giúp ở góc trên để mở đúng mục hướng dẫn của màn hình đang xem, hoặc vào mục 📖 Hướng dẫn để tìm kiếm và đọc từng bước chi tiết.']];
+var tourStep=0;
+function maybeTour(){if(!localStorage.getItem('qdot-tour-done'))startTour()}
+function startTour(){tourStep=0;showTour()}
+function showTour(){
+ closeTour();
+ var st=TOUR[tourStep];
+ var ov=document.createElement('div');ov.id='tourOverlay';
+ ov.innerHTML='<div id="tourBox"><h2>'+esc(st[0])+'</h2><p>'+esc(st[1])+'</p>'+
+ '<p class="mut">Bước '+(tourStep+1)+'/'+TOUR.length+'</p><div class="row">'+
+ '<button class="btn ghost" onclick="endTour()">Bỏ qua</button>'+
+ (tourStep>0?'<button class="btn ghost" onclick="tourStep--;showTour()">⬅ Trước</button>':'<span></span>')+
+ (tourStep<TOUR.length-1?'<button class="btn" onclick="tourStep++;showTour()">Tiếp ➡</button>'
+  :'<button class="btn" onclick="endTour();showTab(\'guide\')">📖 Mở hướng dẫn chi tiết</button>')+
+ '</div></div>';
+ document.body.appendChild(ov);
+}
+function closeTour(){var ov=document.getElementById('tourOverlay');if(ov)ov.remove()}
+function endTour(){localStorage.setItem('qdot-tour-done','1');closeTour()}
+
+
 buildTabs();
 if(token)document.getElementById('adminBtn').textContent='Quản trị ✓';
-loadBoot().then(function(){showTab('home')}).catch(function(e){alert(e.message)});
+loadBoot().then(function(){showTab('home');maybeTour()}).catch(function(e){alert(e.message)});
 </script></body></html>`

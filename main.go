@@ -224,6 +224,9 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("/api/speaking/score", a.speakingScore)
 	mux.HandleFunc("/api/backup/export", a.backupExport)
 	mux.HandleFunc("/api/backup/import", a.backupImport)
+	mux.HandleFunc("/api/guide", a.guideAPI)
+	mux.HandleFunc("/api/guide.md", a.guideMarkdownDownload)
+	mux.HandleFunc("/print/guide", a.guidePrint)
 	return mux
 }
 
