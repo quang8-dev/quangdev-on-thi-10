@@ -13,6 +13,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.print.PrintManager
+import android.speech.tts.TextToSpeech
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -37,7 +41,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 
-// QuangDev Ôn Thi 10 v0.2 — bản Android cho học sinh, offline hoàn toàn.
+// QuangDev Ôn Thi 10 v0.3 — bản Android cho học sinh, offline hoàn toàn.
 // Dữ liệu nhúng trong assets (topics.json + questions.json, cùng schema bản Windows).
 // Tiến độ lưu SharedPreferences; xuất/nhập JSON đồng bộ với Windows (xem màn Đồng bộ).
 
@@ -68,6 +72,10 @@ class MainActivity : Activity() {
 
     private var topics: List<Topic> = emptyList()
     private var questions: List<Question> = emptyList()
+    // v0.3: dữ liệu học thêm từ assets/study.json
+    private var vocab: List<JSONObject> = emptyList()
+    private var literature: List<JSONObject> = emptyList()
+    private var listeningItems: List<ListeningItem> = emptyList()
     private lateinit var root: LinearLayout
     private lateinit var scroll: ScrollView
     private var backAction: (() -> Unit)? = null
@@ -78,6 +86,8 @@ class MainActivity : Activity() {
     private var marked = mutableSetOf<String>() // câu đánh dấu khó
     private var topicStats = JSONObject()       // "subject/topic" -> [đúng, tổng]
     private var review = JSONObject()           // questionId -> {nextReview: epochDay, stage: 0..2} ôn ngắt quãng 1/3/7 ngày
+    private var flashProgress = JSONObject()    // v0.3 cardId -> {stage, known, nextReview: epochDay, reviews}
+    private var listeningLog = JSONArray()      // v0.3 lịch sử nghe {item_id, mode, ratio, at}
     private var studentName = ""
 
     // ---- phiên làm bài ----
@@ -128,7 +138,7 @@ class MainActivity : Activity() {
         showHome()
     }
 
-    override fun onDestroy() { handler.removeCallbacks(tick); super.onDestroy() }
+    override fun onDestroy() { handler.removeCallbacks(tick); tts?.stop(); tts?.shutdown(); super.onDestroy() }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
@@ -178,6 +188,17 @@ class MainActivity : Activity() {
                     o.optJSONArray("rubric")?.strings() ?: emptyList()
                 )
             }
+            val study = JSONObject(readAsset("study.json"))
+            val va = study.optJSONArray("vocab") ?: JSONArray()
+            vocab = (0 until va.length()).map { va.getJSONObject(it) }
+            val la = study.optJSONArray("literature") ?: JSONArray()
+            literature = (0 until la.length()).map { la.getJSONObject(it) }
+            val li = study.optJSONArray("listening") ?: JSONArray()
+            listeningItems = (0 until li.length()).map {
+                val o = li.getJSONObject(it)
+                ListeningItem(o.optString("id"), o.optString("title"), o.optString("level"),
+                    o.optString("text"), o.optString("cloze"), o.optString("answer"))
+            }
         } catch (e: Exception) {
             topics = emptyList(); questions = emptyList()
         }
@@ -191,6 +212,8 @@ class MainActivity : Activity() {
             wrong = o.optJSONObject("wrong") ?: JSONObject()
             topicStats = o.optJSONObject("topic_stats") ?: JSONObject()
             review = o.optJSONObject("review") ?: JSONObject()   // tiến độ cũ (v0.1) chưa có: mặc định trống
+            flashProgress = o.optJSONObject("flash") ?: JSONObject()       // v0.3, cũ chưa có: trống
+            listeningLog = o.optJSONArray("listening") ?: JSONArray()      // v0.3, cũ chưa có: trống
             studentName = o.optString("student_name")
             val m = o.optJSONArray("marked") ?: JSONArray()
             marked = (0 until m.length()).map { m.optString(it) }.toMutableSet()
@@ -202,6 +225,7 @@ class MainActivity : Activity() {
         o.put("attempts", attempts); o.put("wrong", wrong)
         o.put("topic_stats", topicStats); o.put("student_name", studentName)
         o.put("review", review)
+        o.put("flash", flashProgress); o.put("listening", listeningLog)
         o.put("marked", JSONArray(marked.toList()))
         getSharedPreferences("onthi10", MODE_PRIVATE).edit()
             .putString("progress", o.toString()).apply()
@@ -360,6 +384,12 @@ class MainActivity : Activity() {
         root.addView(tv("Kiểm tra", 17f, navy, true)); root.addView(space(8))
         root.addView(btn("⚡ Test nhanh 15 phút (15 câu)") { showQuickPick() })
         root.addView(btn("📝 Thi thử bấm giờ — cấu trúc tham khảo Chung/Hà Nội/TP.HCM/Đà Nẵng", false) { showExamPick() })
+        root.addView(btn("🗂 Kho đề mẫu tỉnh/năm — Hà Nội/TP.HCM/Đà Nẵng (tự biên soạn theo cấu trúc tham khảo)", false) { showExamBank() })
+        root.addView(space(4))
+        root.addView(tv("Học thuộc & nghe", 17f, navy, true)); root.addView(space(8))
+        root.addView(btn("🃏 Flashcard — công thức Toán • từ vựng Anh • dẫn chứng Văn (ôn 1/3/7 ngày)") { showFlashHome() })
+        root.addView(btn("🎧 Nghe tiếng Anh — chép chính tả + điền từ (giọng đọc của máy)", false) { showListeningHome() })
+        root.addView(btn("🖨 Sổ tay công thức & phiếu bài tập — in/chia sẻ (đáp án trang cuối)", false) { showPrintHome() })
         root.addView(space(4))
         root.addView(tv("Ôn lại & theo dõi", 17f, navy, true)); root.addView(space(8))
         val due = dueReviewQuestions()
@@ -371,7 +401,7 @@ class MainActivity : Activity() {
         root.addView(btn("🔄 Đồng bộ tiến độ với máy tính (Windows)", false) { showSync() })
         root.addView(btn("👤 Tên học sinh" + if (studentName.isNotBlank()) ": $studentName" else "", false) { editName() })
         root.addView(space(6))
-        root.addView(tv("QuangDev Ôn Thi 10 v0.2 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
+        root.addView(tv("QuangDev Ôn Thi 10 v0.3 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
             12f, muted))
     }
 
@@ -1252,7 +1282,7 @@ class MainActivity : Activity() {
     // nút nhập file này thì vẫn xem/lưu trữ được, và nhập ngược vào điện thoại luôn được.
     private fun exportJson(): String {
         val o = JSONObject()
-        o.put("app", "QuangDevOnThi10"); o.put("version", "0.2"); o.put("source", "android")
+        o.put("app", "QuangDevOnThi10"); o.put("version", "0.3"); o.put("source", "android")
         o.put("exported_at", isoTime(System.currentTimeMillis()))
         val st = JSONObject()
         st.put("id", "android"); st.put("name", studentName.ifBlank { "Học sinh (điện thoại)" })
@@ -1276,6 +1306,7 @@ class MainActivity : Activity() {
         o.put("marked", JSONObject().put("android", JSONArray(marked.toList())))
         o.put("topic_stats", topicStats)
         o.put("review", review)   // lịch ôn ngắt quãng (nextReview epochDay + stage)
+        o.put("flash", flashProgress); o.put("listening", listeningLog)  // v0.3
         o.put("student_name", studentName)
         return o.toString(2)
     }
@@ -1331,6 +1362,13 @@ class MainActivity : Activity() {
             // giữ lịch đến hạn sớm hơn để không bỏ lỡ buổi ôn
             if (cur == null || r.optLong("nextReview", Long.MAX_VALUE) < cur.optLong("nextReview", Long.MAX_VALUE))
                 review.put(qid, r)
+        }
+        val incFlash = o.optJSONObject("flash")
+        if (incFlash != null) for (cid in incFlash.keys()) {
+            val incSt = incFlash.optJSONObject(cid) ?: continue
+            val curSt = flashProgress.optJSONObject(cid)
+            if (curSt == null || incSt.optInt("reviews") > curSt.optInt("reviews"))
+                flashProgress.put(cid, incSt)
         }
         val name = o.optString("student_name")
         if (studentName.isBlank() && name.isNotBlank()) studentName = name
@@ -1402,7 +1440,7 @@ class MainActivity : Activity() {
         root.addView(c2)
 
         val c3 = card()
-        c3.addView(tv("ℹ️ Giới hạn đồng bộ v0.2", 16f, navy, true)); c3.addView(space(4))
+        c3.addView(tv("ℹ️ Giới hạn đồng bộ v0.3", 16f, navy, true)); c3.addView(space(4))
         c3.addView(tv("• Đồng bộ thủ công bằng file/chuỗi JSON (chưa tự động qua mạng/tài khoản).\n" +
             "• File xuất dùng đúng schema dữ liệu của bản Windows (students/attempts/wrong_book/marked). " +
             "Nếu bản Windows chưa có nút nhập, file vẫn lưu trữ/xem được và nhập ngược vào điện thoại luôn hoạt động.\n" +
@@ -1429,6 +1467,556 @@ class MainActivity : Activity() {
             }
         } catch (e: Exception) {
             Toast.makeText(this, "Không xử lý được file: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // ================= v0.3: Flashcard / Nghe / In ấn / Kho đề =================
+    private data class FlashCard(
+        val id: String, val deck: String, val topic: String,
+        val front: String, val back: String, val extra: String = ""
+    )
+    private data class ListeningItem(
+        val id: String, val title: String, val level: String,
+        val text: String, val cloze: String, val answer: String
+    )
+
+    private fun buildFlashcards(): List<FlashCard> {
+        val out = mutableListOf<FlashCard>()
+        for (t in topics.filter { it.subject == "toan" }) {
+            t.formulas.forEachIndexed { i, f ->
+                out.add(FlashCard(
+                    "fc-toan-${t.id}-${i + 1}", "toan", t.name,
+                    "Công thức / ghi nhớ — ${t.name} (thẻ ${i + 1}/${t.formulas.size}). Tự nhớ rồi lật thẻ!",
+                    f, "Ví dụ: ${t.exQ} → ${t.exA}"))
+            }
+        }
+        for (v in vocab) out.add(FlashCard(
+            "fc-" + v.optString("id"), "anh", v.optString("theme"),
+            v.optString("word") + " (" + v.optString("pos") + ")",
+            v.optString("meaning"), "Ví dụ: " + v.optString("example")))
+        for (l in literature) out.add(FlashCard(
+            "fc-" + l.optString("id"), "van",
+            l.optString("work") + " — " + l.optString("author"),
+            l.optString("front"), l.optString("back")))
+        return out
+    }
+
+    private fun deckName(d: String) = when (d) {
+        "toan" -> "🧮 Công thức Toán"; "anh" -> "🔤 Từ vựng Tiếng Anh"
+        else -> "📖 Dẫn chứng Ngữ văn"
+    }
+
+    // Ôn ngắt quãng flashcard 1/3/7 ngày: thuộc giãn mốc, chưa thuộc về +1.
+    private fun flashDue(cardId: String): Boolean {
+        val st = flashProgress.optJSONObject(cardId) ?: return true
+        if (st.optBoolean("known")) return false
+        return st.optLong("nextReview", 0L) <= todayEpochDay()
+    }
+
+    private fun markFlash(card: FlashCard, known: Boolean) {
+        val today = todayEpochDay()
+        val prev = flashProgress.optJSONObject(card.id)
+        val reviews = (prev?.optInt("reviews") ?: 0) + 1
+        val st = JSONObject().put("reviews", reviews)
+        if (!known) {
+            st.put("stage", 0).put("known", false).put("nextReview", today + 1)
+        } else if (prev == null) {
+            st.put("stage", 0).put("known", false).put("nextReview", today + 1)
+        } else when (prev.optInt("stage", 0)) {
+            0 -> st.put("stage", 1).put("known", false).put("nextReview", today + 3)
+            1 -> st.put("stage", 2).put("known", false).put("nextReview", today + 7)
+            2 -> st.put("stage", 3).put("known", false).put("nextReview", today + 7)
+            else -> st.put("stage", 3).put("known", true).put("nextReview", 0L)
+        }
+        flashProgress.put(card.id, st)
+        saveProgress()
+    }
+
+    private var flashDeck = "anh"
+    private var flashTopic = ""
+    private var flashDueOnly = false
+    private var flashCards: List<FlashCard> = emptyList()
+    private var flashIdx = 0
+    private var flashFlipped = false
+
+    private fun showFlashHome() {
+        clear { showHome() }
+        val all = buildFlashcards()
+        val due = all.count { flashDue(it.id) }
+        val known = all.count { flashProgress.optJSONObject(it.id)?.optBoolean("known") == true }
+        header("🃏 Flashcard", "Lật thẻ, đánh dấu thuộc/chưa thuộc, ôn ngắt quãng 1/3/7 ngày.\n" +
+            "Tổng ${all.size} thẻ • đến hạn hôm nay: $due • đã thuộc hẳn: $known")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        for (d in listOf("toan", "anh", "van")) {
+            val n = all.count { it.deck == d }
+            val dn = all.count { it.deck == d && flashDue(it.id) }
+            root.addView(btn("${deckName(d)} — $n thẻ (đến hạn $dn)") { showFlashTopics(d) })
+        }
+        root.addView(btn("🔁 Ôn thẻ đến hạn hôm nay ($due)", due > 0) {
+            startFlash(all.filter { flashDue(it.id) }.shuffled(), "Thẻ đến hạn hôm nay")
+        })
+    }
+
+    private fun showFlashTopics(deck: String) {
+        flashDeck = deck
+        clear { showFlashHome() }
+        header(deckName(deck), "Chọn chuyên đề/chủ đề, hoặc học tất cả / xáo trộn")
+        root.addView(btn("⬅ Chọn bộ thẻ khác", false) { showFlashHome() })
+        val cards = buildFlashcards().filter { it.deck == deck }
+        root.addView(btn("▶️ Học tất cả ${cards.size} thẻ") { startFlash(cards, deckName(deck)) })
+        root.addView(btn("🔀 Xáo trộn tất cả", false) { startFlash(cards.shuffled(), deckName(deck) + " (xáo trộn)") })
+        val due = cards.filter { flashDue(it.id) }
+        root.addView(btn("🔁 Chỉ thẻ đến hạn hôm nay (${due.size})", due.isNotEmpty()) {
+            startFlash(due.shuffled(), deckName(deck) + " — đến hạn")
+        })
+        root.addView(space(4))
+        root.addView(tv("Theo chuyên đề / chủ đề", 17f, navy, true)); root.addView(space(8))
+        for (topic in cards.map { it.topic }.distinct()) {
+            val tc = cards.filter { it.topic == topic }
+            root.addView(btn("$topic — ${tc.size} thẻ", false) {
+                startFlash(tc.shuffled(), topic)
+            })
+        }
+    }
+
+    private fun startFlash(cards: List<FlashCard>, title: String) {
+        if (cards.isEmpty()) {
+            Toast.makeText(this, "Không có thẻ nào ở mục này.", Toast.LENGTH_SHORT).show(); return
+        }
+        flashCards = cards; flashIdx = 0; flashFlipped = false
+        showFlashCard(title)
+    }
+
+    private fun showFlashCard(title: String) {
+        clear { showFlashHome() }
+        val c = flashCards[flashIdx]
+        val st = flashProgress.optJSONObject(c.id)
+        val stateTxt = when {
+            st == null -> "thẻ mới"
+            st.optBoolean("known") -> "đã thuộc hẳn ★"
+            flashDue(c.id) -> "đến hạn ôn hôm nay • vòng ${(st.optInt("stage") + 1)}/4"
+            else -> "ôn lại ngày ${fmtEpochDay(st.optLong("nextReview"))} • vòng ${(st.optInt("stage") + 1)}/4"
+        }
+        header("🃏 $title", "Thẻ ${flashIdx + 1}/${flashCards.size} • ${deckName(c.deck)} • ${c.topic} • $stateTxt")
+        val cardBox = card()
+        cardBox.background = bgRound(if (flashFlipped) Color.rgb(220, 252, 231) else Color.rgb(232, 238, 252))
+        cardBox.addView(tv(if (flashFlipped) "Mặt sau — đáp án (bấm thẻ để lật lại)"
+            else "Mặt trước — tự nhớ rồi bấm thẻ để lật", 13f, muted))
+        cardBox.addView(space(10))
+        cardBox.addView(tv(if (flashFlipped) c.back else c.front, 21f, ink, true))
+        if (flashFlipped && c.extra.isNotBlank()) {
+            cardBox.addView(space(8)); cardBox.addView(tv(c.extra, 15f, muted))
+        }
+        cardBox.setOnClickListener { flashFlipped = !flashFlipped; showFlashCard(title) }
+        root.addView(cardBox)
+        if (c.deck == "anh")
+            root.addView(btn("🔊 Đọc từ tiếng Anh", false) { speakEn(c.front.substringBefore(" ("), 0.9f) })
+        val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL
+        val bNo = btn("✗ Chưa thuộc") {
+            markFlash(c, false); Toast.makeText(this, "Hẹn ôn lại ngày mai.", Toast.LENGTH_SHORT).show()
+            flashNext(title)
+        }
+        val bYes = btn("✓ Thuộc rồi") {
+            markFlash(c, true)
+            val nst = flashProgress.optJSONObject(c.id)
+            Toast.makeText(this, if (nst?.optBoolean("known") == true) "Đã thuộc hẳn! ★"
+                else "Ôn lại ngày ${fmtEpochDay(nst?.optLong("nextReview") ?: todayEpochDay())}.",
+                Toast.LENGTH_SHORT).show()
+            flashNext(title)
+        }
+        bNo.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) }
+        bYes.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        row.addView(bNo); row.addView(bYes); root.addView(row)
+        val row2 = LinearLayout(this); row2.orientation = LinearLayout.HORIZONTAL
+        val bPrev = btn("← Thẻ trước", false) {
+            flashIdx = (flashIdx - 1 + flashCards.size) % flashCards.size
+            flashFlipped = false; showFlashCard(title)
+        }
+        val bNext = btn("Thẻ tiếp →", false) { flashNext(title) }
+        bPrev.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) }
+        bNext.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        row2.addView(bPrev); row2.addView(bNext); root.addView(row2)
+        root.addView(btn("⬅ Về mục Flashcard", false) { showFlashHome() })
+    }
+
+    private fun flashNext(title: String) {
+        if (flashIdx < flashCards.size - 1) {
+            flashIdx++; flashFlipped = false; showFlashCard(title)
+        } else {
+            Toast.makeText(this, "Hết bộ thẻ này rồi!", Toast.LENGTH_LONG).show(); showFlashHome()
+        }
+    }
+
+    // ---- Nghe tiếng Anh bằng TextToSpeech của máy ----
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var ttsHasEnglish = false
+
+    private fun initTts() {
+        if (tts != null) return
+        tts = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) {
+                val r = tts?.setLanguage(Locale.US)
+                ttsHasEnglish = r != TextToSpeech.LANG_MISSING_DATA &&
+                    r != TextToSpeech.LANG_NOT_SUPPORTED
+            }
+        }
+    }
+
+    private fun speakEn(text: String, rate: Float) {
+        initTts()
+        val engine = tts
+        if (engine == null || !ttsReady) {
+            Toast.makeText(this, "Giọng đọc (TTS) đang khởi động hoặc máy chưa có TTS. " +
+                "Cài giọng tiếng Anh trong Cài đặt → Ngôn ngữ → Chuyển văn bản thành giọng nói.",
+                Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!ttsHasEnglish)
+            Toast.makeText(this, "Máy chưa có giọng tiếng Anh — vẫn đọc bằng giọng mặc định. " +
+                "Nên cài giọng English trong cài đặt TTS của máy.", Toast.LENGTH_LONG).show()
+        engine.setSpeechRate(rate)
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "onthi10")
+    }
+
+    private fun normalizeWordsKt(s: String): List<String> =
+        s.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9' ]"), " ")
+            .split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+    // Chấm chép chính tả theo dãy từ chung dài nhất (LCS).
+    private fun gradeDictationKt(text: String, given: String): Double {
+        val want = normalizeWordsKt(text); val got = normalizeWordsKt(given)
+        if (want.isEmpty() || got.isEmpty()) return 0.0
+        val dp = Array(want.size + 1) { IntArray(got.size + 1) }
+        for (i in 1..want.size) for (j in 1..got.size) {
+            dp[i][j] = if (want[i - 1] == got[j - 1]) dp[i - 1][j - 1] + 1
+            else max(dp[i - 1][j], dp[i][j - 1])
+        }
+        return dp[want.size][got.size].toDouble() / want.size
+    }
+
+    private var listenRate = 0.9f
+
+    private fun showListeningHome() {
+        clear { showHome() }
+        header("🎧 Nghe tiếng Anh", "Chép chính tả + điền từ còn thiếu, chấm ngay.\n" +
+            "Bài nghe đọc bằng giọng đọc (TTS) của điện thoại — cần có giọng tiếng Anh trên máy " +
+            "(Cài đặt → Ngôn ngữ → Chuyển văn bản thành giọng nói). Không cần mạng.")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        if (listeningItems.isEmpty()) {
+            val c = card(); c.addView(tv("Chưa có dữ liệu bài nghe trong bản này.", 16f, red, true))
+            root.addView(c); return
+        }
+        for ((i, it) in listeningItems.withIndex()) {
+            root.addView(btn("${it.title} — ${it.level} (${normalizeWordsKt(it.text).size} từ)", false) {
+                showListeningItem(i, "dictation")
+            })
+        }
+    }
+
+    private fun showListeningItem(idx: Int, mode: String) {
+        clear { showListeningHome() }
+        val it = listeningItems[idx]
+        header("🎧 ${it.title}", "${it.level} • " +
+            if (mode == "cloze") "Nghe và điền từ còn thiếu" else "Nghe và chép lại cả câu/đoạn")
+        root.addView(btn("⬅ Danh sách bài nghe", false) { showListeningHome() })
+        val rowMode = LinearLayout(this); rowMode.orientation = LinearLayout.HORIZONTAL
+        val bDic = btn("✍️ Chép chính tả", mode == "dictation") { showListeningItem(idx, "dictation") }
+        val bCloze = btn("🧩 Điền từ còn thiếu", mode == "cloze") { showListeningItem(idx, "cloze") }
+        bDic.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) }
+        bCloze.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        rowMode.addView(bDic); rowMode.addView(bCloze); root.addView(rowMode)
+
+        val c = card()
+        c.addView(tv("Tốc độ đọc: ${listenRate}× (bấm để đổi)", 15f, navy, true)); c.addView(space(6))
+        val rowRate = LinearLayout(this); rowRate.orientation = LinearLayout.HORIZONTAL
+        for (r in listOf(0.6f, 0.8f, 0.9f, 1.0f, 1.2f)) {
+            val b = btn("${r}×", listenRate == r) { listenRate = r; showListeningItem(idx, mode) }
+            b.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(6) }
+            rowRate.addView(b)
+        }
+        c.addView(rowRate); c.addView(space(6))
+        if (mode == "cloze") {
+            c.addView(tv(it.cloze, 17f, ink, true)); c.addView(space(8))
+        }
+        val input = EditText(this)
+        input.hint = if (mode == "cloze") "Gõ từ còn thiếu…" else "Gõ những gì em nghe được…"
+        input.textSize = 16f
+        if (mode == "dictation") { input.minLines = 3; input.maxLines = 6 }
+        c.addView(input); c.addView(space(8))
+        val result = LinearLayout(this); result.orientation = LinearLayout.VERTICAL
+        c.addView(btn("🔊 Nghe bài") { speakEn(it.text, listenRate) })
+        c.addView(btn("⏹ Dừng đọc", false) { tts?.stop() })
+        c.addView(btn("✔ Kiểm tra ngay") {
+            val given = input.text.toString()
+            val ratio = if (mode == "cloze") {
+                if (normalizeWordsKt(given) == normalizeWordsKt(it.answer)) 1.0 else 0.0
+            } else gradeDictationKt(it.text, given)
+            listeningLog.put(JSONObject().put("item_id", it.id).put("mode", mode)
+                .put("ratio", ratio).put("at", System.currentTimeMillis()))
+            saveProgress()
+            result.removeAllViews(); result.addView(space(6))
+            result.addView(tv(
+                when {
+                    ratio >= 0.99 -> "✅ Đúng hết! 🎉"
+                    ratio > 0 -> "🟡 Đúng ${(ratio * 100).toInt()}% — nghe lại và sửa nhé."
+                    else -> "❌ Chưa đúng — nghe lại chậm hơn nhé."
+                }, 17f, if (ratio >= 0.99) green else if (ratio > 0) accent else red, true))
+            result.addView(space(4))
+            result.addView(tv("Câu/đoạn đúng: ${it.text}", 16f, navy, true))
+            if (mode == "cloze") {
+                result.addView(space(4)); result.addView(tv("Từ còn thiếu: ${it.answer}", 16f, navy, true))
+            }
+        })
+        c.addView(result)
+        root.addView(c)
+        if (idx < listeningItems.size - 1)
+            root.addView(btn("Bài tiếp →", false) { showListeningItem(idx + 1, mode) })
+    }
+
+    // ---- Sổ tay công thức + phiếu bài tập: in / chia sẻ ----
+    private fun htmlEsc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;")
+        .replace(">", "&gt;").replace("\"", "&quot;")
+
+    private var printWebView: WebView? = null
+
+    private fun printHtml(title: String, html: String) {
+        try {
+            val webView = WebView(this)
+            printWebView = webView
+            webView.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String?) {
+                    val pm = getSystemService(Context.PRINT_SERVICE) as PrintManager
+                    pm.print(title, view.createPrintDocumentAdapter(title), null)
+                }
+            }
+            webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Máy không in được trực tiếp, hãy dùng Chia sẻ để gửi file/text.",
+                Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun shareText(title: String, text: String) {
+        val i = Intent(Intent.ACTION_SEND)
+        i.type = "text/plain"
+        i.putExtra(Intent.EXTRA_SUBJECT, title)
+        i.putExtra(Intent.EXTRA_TEXT, text)
+        try { startActivity(Intent.createChooser(i, title)) }
+        catch (e: Exception) {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText(title, text))
+            Toast.makeText(this, "Đã sao chép nội dung vào bộ nhớ tạm.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun formulasText(subject: String?): String = buildString {
+        append("SỔ TAY CÔNG THỨC — QuangDev Ôn Thi 10\n")
+        for (t in topics.filter { subject == null || it.subject == subject }) {
+            append("\n${subjectName(t.subject)} — ${t.name}\n${t.theory}\n")
+            t.formulas.forEach { append("• $it\n") }
+            if (t.exQ.isNotBlank()) append("Ví dụ: ${t.exQ} → ${t.exA}\n")
+            if (t.errors.isNotEmpty()) append("Lỗi hay mắc: ${t.errors.joinToString("; ")}\n")
+            if (t.tips.isNotEmpty()) append("Mẹo: ${t.tips.joinToString("; ")}\n")
+        }
+    }
+
+    private fun formulasHtml(subject: String?): String =
+        "<html><head><meta charset='utf-8'><style>body{font-family:sans-serif;line-height:1.55}" +
+            "h1{color:#0b1f4b}h2{color:#14306e}.f{background:#f6f8ff;padding:8px 12px;margin:6px 0;border-radius:8px}</style></head><body>" +
+            "<h1>Sổ tay công thức${if (subject != null) " — " + subjectName(subject) else ""}</h1>" +
+            topics.filter { subject == null || it.subject == subject }.joinToString("") { t ->
+                "<h2>${htmlEsc(subjectName(t.subject))} — ${htmlEsc(t.name)}</h2><p>${htmlEsc(t.theory)}</p>" +
+                    t.formulas.joinToString("") { "<div class='f'>${htmlEsc(it)}</div>" } +
+                    (if (t.exQ.isNotBlank()) "<p><b>Ví dụ:</b> ${htmlEsc(t.exQ)}<br><b>Lời giải:</b> ${htmlEsc(t.exA)}</p>" else "") +
+                    (if (t.errors.isNotEmpty()) "<p><b>Lỗi hay mắc:</b> ${htmlEsc(t.errors.joinToString("; "))}</p>" else "") +
+                    (if (t.tips.isNotEmpty()) "<p><b>Mẹo:</b> ${htmlEsc(t.tips.joinToString("; "))}</p>" else "")
+            } + "</body></html>"
+
+    private fun worksheetText(title: String, qs: List<Question>): String = buildString {
+        append("$title\nHọ và tên: ………………… Lớp: …… Ngày: …/…/……\n")
+        qs.forEachIndexed { i, q ->
+            append("\nCâu ${i + 1}. ")
+            if (q.passage.isNotBlank()) append("[${q.passage}]\n")
+            append(q.question + "\n")
+            q.items.forEachIndexed { j, item -> append("${j + 1}. $item\n") }
+            q.options.forEachIndexed { j, o ->
+                append(if (q.type == "ghep-noi" || q.type == "sap-xep") "${j + 1}. ${stripLetter(o)}\n"
+                else "${'A' + j}. ${stripLetter(o)}\n")
+            }
+        }
+        append("\n\n===== ĐÁP ÁN + LỜI GIẢI (trang cuối) =====\n")
+        qs.forEachIndexed { i, q ->
+            append("\nCâu ${i + 1}. ${answerDisplay(q)}")
+            if (q.explanation.isNotBlank()) append("\n${q.explanation}")
+            append("\n")
+        }
+    }
+
+    private fun worksheetHtml(title: String, subtitle: String, qs: List<Question>): String =
+        "<html><head><meta charset='utf-8'><style>body{font-family:sans-serif;line-height:1.55}" +
+            "h1{color:#0b1f4b}.q{margin:14px 0;page-break-inside:avoid}.passage{background:#fffbeb;" +
+            "border-left:4px solid #d97706;padding:8px 12px}.key{page-break-before:always}</style></head><body>" +
+            "<h1>${htmlEsc(title)}</h1><p>${htmlEsc(subtitle)}</p>" +
+            "<p>Họ và tên: ……………………… Lớp: …… Ngày: …/…/……</p>" +
+            qs.mapIndexed { i, q ->
+                "<div class='q'><b>Câu ${i + 1}.</b> " +
+                    (if (q.passage.isNotBlank()) "<div class='passage'>${htmlEsc(q.passage)}</div>" else "") +
+                    htmlEsc(q.question) +
+                    (if (q.items.isNotEmpty()) "<br>" + q.items.mapIndexed { j, item ->
+                        "${j + 1}. ${htmlEsc(item)}" }.joinToString("<br>") else "") +
+                    (if (q.options.isNotEmpty()) "<br>" + q.options.mapIndexed { j, o ->
+                        (if (q.type == "ghep-noi" || q.type == "sap-xep") "${j + 1}. " else "${'A' + j}. ") +
+                            htmlEsc(stripLetter(o)) }.joinToString("<br>") else "") +
+                    "</div>"
+            }.joinToString("") +
+            "<div class='key'><h1>Đáp án + lời giải</h1>" +
+            qs.mapIndexed { i, q ->
+                "<div class='q'><b>Câu ${i + 1}.</b> <b>${htmlEsc(answerDisplay(q))}</b>" +
+                    (if (q.explanation.isNotBlank()) "<br>${htmlEsc(q.explanation)}" else "") + "</div>"
+            }.joinToString("") + "</div></body></html>"
+
+    private fun showPrintHome() {
+        clear { showHome() }
+        header("🖨 Sổ tay & phiếu bài tập", "In trực tiếp (máy in/PDF qua Android Print) hoặc chia sẻ text/HTML. " +
+            "Đáp án phiếu bài tập nằm ở trang cuối.")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        root.addView(tv("Sổ tay công thức theo chuyên đề", 17f, navy, true)); root.addView(space(8))
+        for (s in listOf("toan", "van", "anh")) {
+            val c = card()
+            c.addView(tv("${subjectIcon(s)} Sổ tay ${subjectName(s)}", 16f, navy, true)); c.addView(space(6))
+            c.addView(btn("🖨 In / lưu PDF sổ tay ${subjectName(s)}") {
+                printHtml("Sổ tay công thức ${subjectName(s)}", formulasHtml(s))
+            })
+            c.addView(btn("📤 Chia sẻ text sổ tay ${subjectName(s)}", false) {
+                shareText("Sổ tay công thức ${subjectName(s)}", formulasText(s))
+            })
+            root.addView(c)
+        }
+        root.addView(tv("Phiếu bài tập (đáp án trang cuối)", 17f, navy, true)); root.addView(space(8))
+        for (s in listOf("toan", "van", "anh")) {
+            for (n in listOf(10, 20)) {
+                root.addView(btn("📝 Phiếu ${subjectName(s)} $n câu — in/chia sẻ", false) {
+                    val qs = pickQuestions(s, n)
+                    showWorksheetPreview("Phiếu bài tập ${subjectName(s)} ($n câu)", qs)
+                })
+            }
+        }
+    }
+
+    private fun showWorksheetPreview(title: String, qs: List<Question>) {
+        clear { showPrintHome() }
+        header("📝 $title", "${qs.size} câu • đáp án ở trang cuối khi in/chia sẻ")
+        root.addView(btn("⬅ Chọn phiếu khác", false) { showPrintHome() })
+        root.addView(btn("🖨 In / lưu PDF phiếu này") {
+            printHtml(title, worksheetHtml(title, "QuangDev Ôn Thi 10", qs))
+        })
+        root.addView(btn("📤 Chia sẻ text (kèm đáp án cuối)", false) {
+            shareText(title, worksheetText(title, qs))
+        })
+        root.addView(btn("📤 Chia sẻ HTML (kèm đáp án cuối)", false) {
+            shareText(title, worksheetHtml(title, "QuangDev Ôn Thi 10", qs))
+        })
+        val c = card()
+        c.addView(tv(qs.mapIndexed { i, q -> "Câu ${i + 1}. ${q.question}" }.joinToString("\n\n")))
+        root.addView(c)
+    }
+
+    // ---- Kho đề mẫu tỉnh/năm: ma trận chuyên đề/mức độ + seed cố định ----
+    private val examBankYears = listOf("2024-2025", "2025-2026", "2026-2027")
+
+    private fun examSetSeed(id: String): Int {
+        var h = 7
+        for (ch in id) h = h * 31 + ch.code
+        return if (h == Int.MIN_VALUE) 0 else kotlin.math.abs(h)
+    }
+
+    private fun topicAllocationKt(subject: String, total: Int, seed: Int): Map<String, Int> {
+        val ts = topics.filter { it.subject == subject }
+        if (ts.isEmpty() || total <= 0) return emptyMap()
+        val base = total / ts.size; val rem = total % ts.size
+        val start = seed % ts.size
+        return ts.mapIndexed { i, t ->
+            val pos = (i - start + ts.size) % ts.size
+            t.id to base + if (pos < rem) 1 else 0
+        }.toMap()
+    }
+
+    // Bốc đề theo ma trận: đúng số câu từng chuyên đề, ưu tiên quota mức độ,
+    // seed cố định nên cùng bộ đề luôn ra cùng câu hỏi.
+    private fun pickMatrixQuestions(subject: String, total: Int, seed: Int): List<Question> {
+        val rnd = kotlin.random.Random(seed)
+        val alloc = topicAllocationKt(subject, total, seed)
+        val quota = mutableMapOf(
+            "nhan-biet" to kotlin.math.round(total * 0.30).toInt(),
+            "thong-hieu" to kotlin.math.round(total * 0.30).toInt(),
+            "van-dung" to kotlin.math.round(total * 0.25).toInt())
+        quota["van-dung-cao"] = max(0, total - quota.values.sum())
+        val used = HashSet<String>(); val out = mutableListOf<Question>()
+        for (t in topics.filter { it.subject == subject }) {
+            val cands = questions.filter { it.subject == subject && it.topic == t.id }
+                .sortedBy { it.id }.shuffled(rnd).toMutableList()
+            var need = alloc[t.id] ?: 0
+            while (need > 0) {
+                val best = cands.filter { it.id !in used }
+                    .maxByOrNull { quota[it.level] ?: 0 } ?: break
+                used.add(best.id); out.add(best); need--
+                if ((quota[best.level] ?: 0) > 0) quota[best.level] = quota.getValue(best.level) - 1
+            }
+        }
+        if (out.size < total) {
+            val rest = questions.filter { it.subject == subject && it.id !in used }
+                .sortedBy { it.id }.shuffled(rnd)
+            for (q in rest) {
+                if (out.size >= total) break
+                used.add(q.id); out.add(q)
+            }
+        }
+        return groupTogether(out)
+    }
+
+    private fun showExamBank() {
+        clear { showHome() }
+        header("🗂 Kho đề mẫu tỉnh/năm",
+            "Đề mẫu tự biên soạn theo cấu trúc tham khảo, không phải đề chính thức của Sở GD&ĐT.\n" +
+                "Mỗi bộ đề sinh theo ma trận chuyên đề/mức độ cố định + seed lưu sẵn nên làm lại vẫn đúng đề đó.")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        for (st in examStructures.filter { it.name != "Chung" }) {
+            for (year in examBankYears) {
+                val c = card()
+                c.addView(tv("Cấu trúc tham khảo ${st.name} — năm học $year", 17f, navy, true))
+                c.addView(space(6))
+                for (sub in listOf("toan", "van", "anh")) {
+                    val n = st.counts[sub] ?: 20; val mins = st.minutes[sub] ?: 60
+                    val id = "${st.name}-$year-$sub"
+                    val seed = examSetSeed(id)
+                    val matrix = topicAllocationKt(sub, n, seed).entries.joinToString(" · ") {
+                        "${topicName(it.key)}: ${it.value}"
+                    }
+                    c.addView(tv("${subjectIcon(sub)} Đề mẫu ${subjectName(sub)} — $n câu • $mins phút • seed $seed",
+                        15f, ink, true))
+                    c.addView(tv("Ma trận chuyên đề: $matrix", 13f, muted))
+                    c.addView(space(4))
+                    val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL
+                    val bDo = btn("Làm đề") {
+                        startSession(Session("de-mau",
+                            "Đề mẫu ${subjectName(sub)} — cấu trúc tham khảo ${st.name}, năm học $year",
+                            sub, "", pickMatrixQuestions(sub, n, seed), false, mins * 60))
+                    }
+                    val bPrint = btn("🖨 In đề", false) {
+                        val qs = pickMatrixQuestions(sub, n, seed)
+                        val title = "Đề mẫu ${subjectName(sub)} — cấu trúc tham khảo ${st.name}, năm học $year"
+                        printHtml(title, worksheetHtml(title,
+                            "Thời gian $mins phút • seed $seed • Đề mẫu tự biên soạn theo cấu trúc tham khảo, không phải đề chính thức.",
+                            qs))
+                    }
+                    bDo.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) }
+                    bPrint.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    row.addView(bDo); row.addView(bPrint); c.addView(row); c.addView(space(8))
+                }
+                root.addView(c)
+            }
         }
     }
 }

@@ -73,6 +73,10 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 <section id="tab-knowledge" class="hidden"></section>
 <section id="tab-practice" class="hidden"></section>
 <section id="tab-exam" class="hidden"></section>
+<section id="tab-flash" class="hidden"></section>
+<section id="tab-listen" class="hidden"></section>
+<section id="tab-print" class="hidden"></section>
+<section id="tab-bank" class="hidden"></section>
 <section id="tab-progress" class="hidden"></section>
 <section id="tab-wrong" class="hidden"></section>
 <section id="tab-ai" class="hidden"></section>
@@ -84,7 +88,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 var token=localStorage.getItem('qdot-token')||'';
 var studentId=localStorage.getItem('qdot-student')||'';
 var boot=null, progress=null, session=null, timerInt=null;
-var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['ai','Trợ lý AI'],['license','Bản quyền'],['admin','Quản trị']];
+var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['print','In ấn'],['bank','Kho đề'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['ai','Trợ lý AI'],['license','Bản quyền'],['admin','Quản trị']];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function api(path,opt){opt=opt||{};opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
  if(token)opt.headers['X-Token']=token;
@@ -132,6 +136,8 @@ function showTab(id){
  document.getElementById('runner').innerHTML='';
  if(id==='home')renderHome(); if(id==='knowledge')renderKnowledge();
  if(id==='practice')renderPractice(); if(id==='exam')renderExamHome();
+ if(id==='flash')renderFlash(); if(id==='listen')renderListen();
+ if(id==='print')renderPrint(); if(id==='bank')renderBank();
  if(id==='progress'||id==='wrong')loadProgress(id);
  if(id==='ai')renderAI(); if(id==='license')renderLicense(); if(id==='admin')renderAdmin();
  window.scrollTo(0,0);
@@ -177,7 +183,11 @@ function renderHome(){
   '<div class="row"><button class="btn" onclick="showTab(\'practice\')">Luyện theo chuyên đề</button>'+
   '<button class="btn ghost" onclick="showTab(\'progress\')">Xem tiến độ & kế hoạch</button>'+
   '<button class="btn ghost" onclick="onDueWrong()">Ôn câu sai đến hạn hôm nay</button>'+
-  '<button class="btn ghost" onclick="redoWrong()">Làm lại câu sai</button></div></div>';
+  '<button class="btn ghost" onclick="redoWrong()">Làm lại câu sai</button>'+
+  '<button class="btn ghost" onclick="showTab(\'flash\')">Flashcard</button>'+
+  '<button class="btn ghost" onclick="showTab(\'listen\')">Nghe tiếng Anh</button>'+
+  '<button class="btn ghost" onclick="showTab(\'bank\')">Kho đề tỉnh/năm</button>'+
+  '<button class="btn ghost" onclick="showTab(\'print\')">In phiếu bài tập</button></div></div>';
  }
  el.innerHTML=stu+'<div class="grid">'+cards+'</div>'+
  '<div class="card"><h2>Kế hoạch ôn hôm nay</h2><div id="homePlan" class="mut">'+(st?'Đang tải…':'Tạo hồ sơ học sinh để có kế hoạch ôn theo ngày đến ngày thi.')+'</div></div>';
@@ -763,6 +773,200 @@ function shutdownApp(){
   document.body.innerHTML='<div style="padding:40px;text-align:center"><h2>Đã thoát QuangDev Ôn Thi 10</h2><p>Đóng tab này được rồi. Mở lại bằng shortcut trên Desktop.</p></div>';
  }).catch(function(e){alert(e.message)});
 }
+
+/* ---------- v0.3: Flashcard ---------- */
+var flash={cards:[],topics:[],counts:null,idx:0,flipped:false,deck:'anh',topic:'',due:false};
+function deckName(d){return {toan:'Công thức Toán',anh:'Từ vựng Tiếng Anh',van:'Dẫn chứng Ngữ văn'}[d]||d}
+function renderFlash(){
+ document.getElementById('tab-flash').innerHTML=
+ '<div class="card"><h2>Flashcard — lật thẻ, ôn ngắt quãng 1/3/7 ngày</h2>'+
+ '<p class="mut">Thẻ công thức Toán, từ vựng Tiếng Anh theo chủ đề lớp 9 và dẫn chứng Ngữ văn (tác giả/tác phẩm/nhân vật/chi tiết). '+
+ 'Tự nhớ đáp án rồi bấm vào thẻ để lật. Đánh dấu <b>Thuộc</b> để giãn mốc ôn 1 → 3 → 7 ngày, <b>Chưa thuộc</b> hẹn ôn lại ngày mai.</p>'+
+ '<div class="row"><div><label>Bộ thẻ</label><select id="fDeck" onchange="flash.deck=this.value;flash.topic=\'\';loadFlash()">'+
+ ['toan','anh','van'].map(function(d){return '<option value="'+d+'"'+(flash.deck===d?' selected':'')+'>'+deckName(d)+'</option>'}).join('')+'</select></div>'+
+ '<div><label>Chuyên đề / chủ đề</label><select id="fTopic" onchange="flash.topic=this.value;loadFlash()"><option value="">Tất cả</option></select></div>'+
+ '<div><label>Chế độ</label><select id="fDue" onchange="flash.due=this.value===\'1\';loadFlash()">'+
+ '<option value="">Tất cả thẻ</option><option value="1"'+(flash.due?' selected':'')+'>Đến hạn ôn hôm nay</option></select></div></div>'+
+ '<p><button class="btn ghost" onclick="loadFlash(true)">🔀 Xáo trộn thẻ</button> <span id="fCounts" class="mut"></span></p>'+
+ '<div id="fCard"></div></div>';
+ loadFlash();
+}
+function loadFlash(shuffle){
+ var url='/api/flashcards?student_id='+encodeURIComponent(studentId)+'&deck='+flash.deck+
+  '&topic='+encodeURIComponent(flash.topic)+(flash.due?'&due=1':'')+(shuffle?'&shuffle=1':'');
+ api(url).then(function(r){
+  flash.cards=r.cards;flash.topics=r.topics;flash.counts=r.counts;flash.idx=0;flash.flipped=false;
+  var sel=document.getElementById('fTopic');
+  if(sel)sel.innerHTML='<option value="">Tất cả</option>'+r.topics.map(function(t){
+   return '<option value="'+esc(t)+'"'+(flash.topic===t?' selected':'')+'>'+esc(t)+'</option>'}).join('');
+  var c=r.counts;
+  document.getElementById('fCounts').textContent='Tổng '+c.total+' thẻ (Toán '+(c.by_deck.toan||0)+
+   ' · Anh '+(c.by_deck.anh||0)+' · Văn '+(c.by_deck.van||0)+') · đến hạn hôm nay: '+c.due+' · đã thuộc hẳn: '+c.known;
+  drawFlash();
+ }).catch(function(e){alert(e.message)});
+}
+function drawFlash(){
+ var box=document.getElementById('fCard');if(!box)return;
+ if(!flash.cards.length){box.innerHTML='<div class="notice blue">Không có thẻ nào ở chế độ này. '+
+  (flash.due?'Hôm nay đã ôn hết thẻ đến hạn — giỏi lắm!':'Thử chọn bộ thẻ/chuyên đề khác.')+'</div>';return}
+ var c=flash.cards[flash.idx],st=c.state||{};
+ var stateTxt=st.known?'Đã thuộc hẳn ★':(st.reviews?('Vòng ôn '+(st.stage+1)+'/4 · '+
+  (c.due?'đến hạn ôn hôm nay':'ôn lại '+(st.next_review?new Date(st.next_review).toLocaleDateString('vi-VN'):''))):'Thẻ mới');
+ box.innerHTML='<p class="mut">Thẻ '+(flash.idx+1)+'/'+flash.cards.length+' · '+deckName(c.deck)+' · '+esc(c.topic)+' · '+stateTxt+'</p>'+
+ '<div class="card" style="text-align:center;cursor:pointer;min-height:170px;background:'+(flash.flipped?'#dcfce7':'#e8eefc')+'" onclick="flash.flipped=!flash.flipped;drawFlash()">'+
+ '<div class="mut">'+(flash.flipped?'Mặt sau — đáp án (bấm để lật lại)':'Mặt trước — tự nhớ rồi bấm để lật thẻ')+'</div>'+
+ '<div style="font-size:22px;font-weight:700;margin:18px 6px;white-space:pre-wrap">'+esc(flash.flipped?c.back:c.front)+'</div>'+
+ (flash.flipped&&c.extra?'<div class="mut" style="white-space:pre-wrap">'+esc(c.extra)+'</div>':'')+'</div>'+
+ '<div class="row"><button class="btn ghost" onclick="flashNav(-1)">← Thẻ trước</button>'+
+ (c.deck==='anh'?'<button class="btn ghost" onclick="speakEN(flash.cards[flash.idx].front,0.9)">🔊 Đọc từ</button>':'')+
+ '<button class="btn danger" onclick="markFlash(false)">✗ Chưa thuộc (ôn lại mai)</button>'+
+ '<button class="btn ok" onclick="markFlash(true)">✓ Thuộc rồi</button>'+
+ '<button class="btn ghost" onclick="flashNav(1)">Thẻ tiếp →</button></div>';
+}
+function flashNav(d){if(!flash.cards.length)return;
+ flash.idx=(flash.idx+d+flash.cards.length)%flash.cards.length;flash.flipped=false;drawFlash()}
+function markFlash(known){
+ if(needStudent())return;
+ var c=flash.cards[flash.idx];
+ post('/api/flashcards/mark',{student_id:studentId,card_id:c.id,known:known}).then(function(r){
+  c.state=r.state;c.due=false;flash.counts=r.counts;
+  if(flash.idx<flash.cards.length-1){flash.idx++;flash.flipped=false;drawFlash()}
+  else loadFlash();
+ }).catch(function(e){alert(e.message)});
+}
+
+/* ---------- v0.3: Nghe tiếng Anh (TTS của máy) ---------- */
+var listen={items:[],cur:null,mode:'dictation',rate:0.9};
+function speakEN(text,rate){
+ if(!('speechSynthesis' in window)){alert('Trình duyệt này không có giọng đọc (TTS). Thử Chrome/Edge và cài giọng tiếng Anh trên máy.');return}
+ speechSynthesis.cancel();
+ var u=new SpeechSynthesisUtterance(text.replace(/\s*\([^)]*\)\s*$/,''));
+ u.lang='en-US';u.rate=rate||listen.rate;
+ var allVoices=speechSynthesis.getVoices();var voices=allVoices.filter(function(v){return /^en/i.test(v.lang)});
+ if(voices.length)u.voice=voices[0];
+ else if(allVoices.length)alert('Máy/trình duyệt chưa có giọng tiếng Anh — bài nghe vẫn đọc bằng giọng mặc định, nên cài thêm giọng English trong cài đặt Windows/trình duyệt.');
+ speechSynthesis.speak(u);
+}
+function renderListen(){
+ document.getElementById('tab-listen').innerHTML=
+ '<div class="card"><h2>Nghe tiếng Anh — chép chính tả & điền từ còn thiếu</h2>'+
+ '<div class="notice blue">Bài nghe được đọc bằng <b>giọng đọc (TTS) của máy/trình duyệt</b> — '+
+ 'cần có <b>giọng tiếng Anh</b> trên máy (Windows: Settings → Time & language → Speech; trình duyệt Chrome/Edge thường có sẵn). '+
+ 'Không cần mạng. Chỉnh tốc độ đọc cho vừa tai rồi bấm Nghe.</div>'+
+ '<div class="row"><div><label>Bài nghe</label><select id="lItem" onchange="pickListen(this.value)"></select></div>'+
+ '<div><label>Dạng bài</label><select id="lMode" onchange="listen.mode=this.value;drawListen()">'+
+ '<option value="dictation">Chép chính tả (nghe và gõ lại cả câu/đoạn)</option>'+
+ '<option value="cloze">Điền từ còn thiếu</option></select></div>'+
+ '<div><label>Tốc độ đọc: <span id="lRateVal">0.9×</span></label>'+
+ '<input type="range" min="0.5" max="1.3" step="0.1" value="0.9" oninput="listen.rate=parseFloat(this.value);document.getElementById(\'lRateVal\').textContent=this.value+\'×\'"></div></div>'+
+ '<div id="lBody"></div></div>';
+ api('/api/listening').then(function(r){
+  listen.items=r.items;
+  document.getElementById('lItem').innerHTML=r.items.map(function(it){
+   return '<option value="'+it.id+'">'+esc(it.title)+' — '+esc(it.level)+' ('+it.word_count+' từ)</option>'}).join('');
+  listen.cur=r.items[0];drawListen();
+ }).catch(function(e){alert(e.message)});
+}
+function pickListen(id){listen.items.forEach(function(it){if(it.id===id)listen.cur=it});drawListen()}
+function nextListen(){
+ var i=listen.items.indexOf(listen.cur);
+ listen.cur=listen.items[(i+1)%listen.items.length];
+ document.getElementById('lItem').value=listen.cur.id;drawListen();
+}
+function drawListen(){
+ var it=listen.cur,box=document.getElementById('lBody');if(!it||!box)return;
+ var task=listen.mode==='cloze'
+  ?'<p class="passage">'+esc(it.cloze)+'</p><label>Từ còn thiếu là:</label><input id="lGiven" placeholder="Gõ từ em nghe được…">'
+  :'<label>Nghe rồi chép lại cả câu/đoạn:</label><textarea id="lGiven" rows="4" placeholder="Gõ những gì em nghe được…"></textarea>';
+ box.innerHTML='<p><button class="btn" onclick="playListen()">🔊 Nghe bài</button> '+
+ '<button class="btn ghost" onclick="playListen()">↻ Nghe lại</button> '+
+ '<button class="btn ghost" onclick="speechSynthesis&&speechSynthesis.cancel()">⏹ Dừng đọc</button></p>'+
+ task+'<p><button class="btn ok" onclick="checkListen()">Kiểm tra ngay</button> '+
+ '<button class="btn ghost" onclick="nextListen()">Bài tiếp →</button></p><div id="lResult"></div>';
+}
+function playListen(){
+ /* TTS của trình duyệt cần văn bản ở phía máy học sinh nên server gửi
+    text cho nút Nghe (giao diện không hiển thị); đáp án chỉ hiện khi chấm. */
+ api('/api/listening/text?id='+encodeURIComponent(listen.cur.id)).then(function(r){
+  speakEN(r.text,listen.rate);
+ }).catch(function(e){alert(e.message)});
+}
+function checkListen(){
+ var given=document.getElementById('lGiven').value;
+ post('/api/listening/check',{student_id:studentId,item_id:listen.cur.id,mode:listen.mode,given:given})
+ .then(function(r){
+  document.getElementById('lResult').innerHTML='<div class="notice '+(r.correct?'blue':'')+'"><b>'+
+   (r.correct?'Đúng hết! 🎉':(r.ratio>0?'Đúng '+Math.round(r.ratio*100)+'% — nghe lại và sửa nhé.':'Chưa đúng — nghe lại chậm hơn nhé.'))+
+   '</b><br>Câu/đoạn đúng: <b>'+esc(r.text)+'</b>'+
+   (listen.mode==='cloze'?'<br>Từ còn thiếu: <b>'+esc(r.answer)+'</b>':'')+'</div>';
+ }).catch(function(e){alert(e.message)});
+}
+
+/* ---------- v0.3: Sổ tay công thức + phiếu bài tập in/PDF ---------- */
+function renderPrint(){
+ document.getElementById('tab-print').innerHTML=
+ '<div class="card"><h2>Sổ tay công thức (in / lưu PDF)</h2>'+
+ '<p class="mut">Trang in công thức theo chuyên đề kèm ví dụ, lỗi hay mắc và mẹo. Mở trang in rồi chọn máy in “Save as PDF” để lưu PDF.</p>'+
+ '<div class="row"><div><label>Môn</label><select id="prSubject" onchange="document.getElementById(\'prTopic\').innerHTML=topicOptions(this.value)">'+
+ '<option value="">Cả 3 môn</option><option value="toan">Toán</option><option value="van">Ngữ văn</option><option value="anh">Tiếng Anh</option></select></div>'+
+ '<div><label>Chuyên đề</label><select id="prTopic">'+topicOptions('')+'</select></div></div>'+
+ '<p><button class="btn" onclick="openPrintFormulas()">🖨 Mở trang in sổ tay công thức</button></p></div>'+
+ '<div class="card"><h2>Phiếu bài tập (in / lưu PDF, đáp án trang cuối)</h2>'+
+ '<p class="mut">Chọn môn/chuyên đề/số câu/mức độ, app tạo phiếu bài tập để in trên giấy hoặc lưu PDF. '+
+ 'Đáp án + lời giải nằm riêng ở trang cuối — chỉ in phần đề cho học sinh làm. Mỗi phiếu có mã seed: nhập lại seed để in đúng phiếu cũ.</p>'+
+ '<div class="row"><div><label>Môn</label><select id="wsSubject" onchange="document.getElementById(\'wsTopic\').innerHTML=topicOptions(this.value)">'+
+ '<option value="">Cả 3 môn</option><option value="toan">Toán</option><option value="van">Ngữ văn</option><option value="anh">Tiếng Anh</option></select></div>'+
+ '<div><label>Chuyên đề</label><select id="wsTopic">'+topicOptions('')+'</select></div></div>'+
+ '<div class="row"><div><label>Mức độ</label><select id="wsLevel"><option value="">Trộn mức độ</option>'+
+ '<option value="nhan-biet">Nhận biết</option><option value="thong-hieu">Thông hiểu</option>'+
+ '<option value="van-dung">Vận dụng</option><option value="van-dung-cao">Vận dụng cao</option></select></div>'+
+ '<div><label>Số câu</label><select id="wsCount"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>'+
+ '<div><label>Mã phiếu seed (để trống = phiếu mới)</label><input id="wsSeed" type="number" placeholder="Ví dụ: 12345"></div></div>'+
+ '<p><button class="btn" onclick="openPrintWorksheet()">🖨 Tạo phiếu bài tập</button></p></div>';
+}
+function openPrintFormulas(){
+ var s=document.getElementById('prSubject').value,t=document.getElementById('prTopic').value;
+ window.open('/print/formulas?subject='+encodeURIComponent(s)+'&topic='+encodeURIComponent(t),'_blank');
+}
+function openPrintWorksheet(){
+ var url='/print/worksheet?subject='+encodeURIComponent(document.getElementById('wsSubject').value)+
+ '&topic='+encodeURIComponent(document.getElementById('wsTopic').value)+
+ '&level='+encodeURIComponent(document.getElementById('wsLevel').value)+
+ '&count='+document.getElementById('wsCount').value;
+ var seed=document.getElementById('wsSeed').value.trim();
+ if(seed)url+='&seed='+encodeURIComponent(seed);
+ window.open(url,'_blank');
+}
+
+/* ---------- v0.3: Kho đề mẫu tỉnh/năm ---------- */
+function renderBank(){
+ var el=document.getElementById('tab-bank');
+ el.innerHTML='<div class="card"><h2>Kho đề mẫu theo cấu trúc tỉnh/năm</h2><p class="mut">Đang tải…</p></div>';
+ api('/api/exam-bank').then(function(r){
+  var groups={};
+  r.sets.forEach(function(x){var k=x.set.structure+' · năm học '+x.set.year;
+   (groups[k]=groups[k]||[]).push(x)});
+  var html='<div class="card"><h2>Kho đề mẫu theo cấu trúc tỉnh/năm</h2>'+
+  '<div class="notice"><b>'+esc(r.note)+'</b> Mỗi bộ đề sinh từ ngân hàng theo ma trận chuyên đề/mức độ cố định '+
+  'và seed lưu sẵn nên làm lại vẫn đúng đề đó. Bấm “Làm đề” để thi bấm giờ, “In đề” để in/lưu PDF (đáp án trang cuối).</div></div>';
+  Object.keys(groups).forEach(function(k){
+   html+='<div class="card"><h2>'+esc(k)+'</h2>'+groups[k].map(function(x){var s=x.set;
+    var matrix=x.matrix.topics.map(function(t){return esc(t.topic_name)+': '+t.short_count}).join(' · ');
+    var quota=Object.keys(x.matrix.level_quota).map(function(lv){
+     return levelName(lv)+' '+x.matrix.level_quota[lv]}).join(' · ');
+    return '<div class="itemrow"><div class="grow"><b>'+esc(s.name)+'</b><br>'+
+    '<span class="mut">'+(s.short_count+s.essay_count)+' câu ('+s.short_count+' câu ngắn'+
+    (s.essay_count?' + '+s.essay_count+' tự luận':'')+') · '+s.minutes+' phút · seed '+s.seed+'</span><br>'+
+    '<span class="mut">Ma trận chuyên đề: '+matrix+'</span><br>'+
+    '<span class="mut">Ma trận mức độ (câu ngắn): '+quota+'</span></div>'+
+    '<button class="btn fix" onclick="startExamSet(\''+s.id+'\')">Làm đề</button>'+
+    '<button class="btn ghost fix" onclick="window.open(\'/print/exam-set?id='+s.id+'\',\'_blank\')">🖨 In đề</button></div>'}).join('')+'</div>';
+  });
+  el.innerHTML=html;
+ }).catch(function(e){alert(e.message)});
+}
+function startExamSet(id){if(needStudent())return;startSession({kind:'de-mau',exam_set_id:id})}
+
 buildTabs();
 if(token)document.getElementById('adminBtn').textContent='Quản trị ✓';
 loadBoot().then(function(){showTab('home')}).catch(function(e){alert(e.message)});

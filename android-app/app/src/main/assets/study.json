@@ -1,0 +1,2976 @@
+{
+ "vocab": [
+  {
+   "id": "voc-001",
+   "theme": "Giáo dục & trường học",
+   "word": "achieve",
+   "pos": "v",
+   "meaning": "đạt được",
+   "example": "She worked hard to achieve her goal."
+  },
+  {
+   "id": "voc-002",
+   "theme": "Giáo dục & trường học",
+   "word": "assignment",
+   "pos": "n",
+   "meaning": "bài tập được giao",
+   "example": "Finish your assignment before Friday."
+  },
+  {
+   "id": "voc-003",
+   "theme": "Giáo dục & trường học",
+   "word": "attend",
+   "pos": "v",
+   "meaning": "tham dự, đi học",
+   "example": "All students must attend the meeting."
+  },
+  {
+   "id": "voc-004",
+   "theme": "Giáo dục & trường học",
+   "word": "certificate",
+   "pos": "n",
+   "meaning": "chứng chỉ",
+   "example": "He got a certificate after the course."
+  },
+  {
+   "id": "voc-005",
+   "theme": "Giáo dục & trường học",
+   "word": "concentrate",
+   "pos": "v",
+   "meaning": "tập trung",
+   "example": "Please concentrate on your lesson."
+  },
+  {
+   "id": "voc-006",
+   "theme": "Giáo dục & trường học",
+   "word": "degree",
+   "pos": "n",
+   "meaning": "bằng cấp",
+   "example": "She has a degree in English."
+  },
+  {
+   "id": "voc-007",
+   "theme": "Giáo dục & trường học",
+   "word": "discipline",
+   "pos": "n",
+   "meaning": "kỷ luật",
+   "example": "Discipline helps students study better."
+  },
+  {
+   "id": "voc-008",
+   "theme": "Giáo dục & trường học",
+   "word": "education",
+   "pos": "n",
+   "meaning": "giáo dục",
+   "example": "Education opens many doors in life."
+  },
+  {
+   "id": "voc-009",
+   "theme": "Giáo dục & trường học",
+   "word": "exam",
+   "pos": "n",
+   "meaning": "kỳ thi",
+   "example": "We have an English exam tomorrow."
+  },
+  {
+   "id": "voc-010",
+   "theme": "Giáo dục & trường học",
+   "word": "graduate",
+   "pos": "v",
+   "meaning": "tốt nghiệp",
+   "example": "He will graduate next year."
+  },
+  {
+   "id": "voc-011",
+   "theme": "Giáo dục & trường học",
+   "word": "knowledge",
+   "pos": "n",
+   "meaning": "kiến thức",
+   "example": "Reading gives us knowledge."
+  },
+  {
+   "id": "voc-012",
+   "theme": "Giáo dục & trường học",
+   "word": "lecture",
+   "pos": "n",
+   "meaning": "bài giảng",
+   "example": "The lecture starts at eight."
+  },
+  {
+   "id": "voc-013",
+   "theme": "Giáo dục & trường học",
+   "word": "library",
+   "pos": "n",
+   "meaning": "thư viện",
+   "example": "I borrow books from the library."
+  },
+  {
+   "id": "voc-014",
+   "theme": "Giáo dục & trường học",
+   "word": "mark",
+   "pos": "n",
+   "meaning": "điểm số",
+   "example": "She got a high mark in maths."
+  },
+  {
+   "id": "voc-015",
+   "theme": "Giáo dục & trường học",
+   "word": "memorize",
+   "pos": "v",
+   "meaning": "ghi nhớ, học thuộc",
+   "example": "Memorize ten new words every day."
+  },
+  {
+   "id": "voc-016",
+   "theme": "Giáo dục & trường học",
+   "word": "primary",
+   "pos": "adj",
+   "meaning": "tiểu học, chính",
+   "example": "My sister is in primary school."
+  },
+  {
+   "id": "voc-017",
+   "theme": "Giáo dục & trường học",
+   "word": "principal",
+   "pos": "n",
+   "meaning": "hiệu trưởng",
+   "example": "The principal spoke to the students."
+  },
+  {
+   "id": "voc-018",
+   "theme": "Giáo dục & trường học",
+   "word": "pupil",
+   "pos": "n",
+   "meaning": "học sinh (nhỏ)",
+   "example": "Each pupil has a new textbook."
+  },
+  {
+   "id": "voc-019",
+   "theme": "Giáo dục & trường học",
+   "word": "qualification",
+   "pos": "n",
+   "meaning": "trình độ, bằng cấp",
+   "example": "You need a qualification for this job."
+  },
+  {
+   "id": "voc-020",
+   "theme": "Giáo dục & trường học",
+   "word": "revise",
+   "pos": "v",
+   "meaning": "ôn tập",
+   "example": "Revise your lessons before the test."
+  },
+  {
+   "id": "voc-021",
+   "theme": "Giáo dục & trường học",
+   "word": "scholarship",
+   "pos": "n",
+   "meaning": "học bổng",
+   "example": "She won a scholarship to study abroad."
+  },
+  {
+   "id": "voc-022",
+   "theme": "Giáo dục & trường học",
+   "word": "secondary",
+   "pos": "adj",
+   "meaning": "trung học",
+   "example": "He studies at a secondary school."
+  },
+  {
+   "id": "voc-023",
+   "theme": "Giáo dục & trường học",
+   "word": "semester",
+   "pos": "n",
+   "meaning": "học kỳ",
+   "example": "The new semester begins in January."
+  },
+  {
+   "id": "voc-024",
+   "theme": "Giáo dục & trường học",
+   "word": "skill",
+   "pos": "n",
+   "meaning": "kỹ năng",
+   "example": "Speaking is an important skill."
+  },
+  {
+   "id": "voc-025",
+   "theme": "Giáo dục & trường học",
+   "word": "subject",
+   "pos": "n",
+   "meaning": "môn học",
+   "example": "Maths is my favourite subject."
+  },
+  {
+   "id": "voc-026",
+   "theme": "Giáo dục & trường học",
+   "word": "syllabus",
+   "pos": "n",
+   "meaning": "chương trình học",
+   "example": "The syllabus includes ten units."
+  },
+  {
+   "id": "voc-027",
+   "theme": "Giáo dục & trường học",
+   "word": "textbook",
+   "pos": "n",
+   "meaning": "sách giáo khoa",
+   "example": "Open your textbook to page ten."
+  },
+  {
+   "id": "voc-028",
+   "theme": "Giáo dục & trường học",
+   "word": "timetable",
+   "pos": "n",
+   "meaning": "thời khóa biểu",
+   "example": "Check the timetable for tomorrow."
+  },
+  {
+   "id": "voc-029",
+   "theme": "Giáo dục & trường học",
+   "word": "tuition",
+   "pos": "n",
+   "meaning": "học phí",
+   "example": "Tuition fees are rising every year."
+  },
+  {
+   "id": "voc-030",
+   "theme": "Giáo dục & trường học",
+   "word": "uniform",
+   "pos": "n",
+   "meaning": "đồng phục",
+   "example": "Students wear a uniform at school."
+  },
+  {
+   "id": "voc-031",
+   "theme": "Môi trường",
+   "word": "climate",
+   "pos": "n",
+   "meaning": "khí hậu",
+   "example": "The climate here is hot and wet."
+  },
+  {
+   "id": "voc-032",
+   "theme": "Môi trường",
+   "word": "conserve",
+   "pos": "v",
+   "meaning": "bảo tồn, giữ gìn",
+   "example": "We must conserve water."
+  },
+  {
+   "id": "voc-033",
+   "theme": "Môi trường",
+   "word": "deforestation",
+   "pos": "n",
+   "meaning": "nạn phá rừng",
+   "example": "Deforestation harms wild animals."
+  },
+  {
+   "id": "voc-034",
+   "theme": "Môi trường",
+   "word": "drought",
+   "pos": "n",
+   "meaning": "hạn hán",
+   "example": "The drought destroyed the crops."
+  },
+  {
+   "id": "voc-035",
+   "theme": "Môi trường",
+   "word": "earthquake",
+   "pos": "n",
+   "meaning": "động đất",
+   "example": "The earthquake damaged many houses."
+  },
+  {
+   "id": "voc-036",
+   "theme": "Môi trường",
+   "word": "emission",
+   "pos": "n",
+   "meaning": "khí thải",
+   "example": "Car emissions pollute the air."
+  },
+  {
+   "id": "voc-037",
+   "theme": "Môi trường",
+   "word": "environment",
+   "pos": "n",
+   "meaning": "môi trường",
+   "example": "Protect the environment for our children."
+  },
+  {
+   "id": "voc-038",
+   "theme": "Môi trường",
+   "word": "flood",
+   "pos": "n",
+   "meaning": "lũ lụt",
+   "example": "The flood covered the whole village."
+  },
+  {
+   "id": "voc-039",
+   "theme": "Môi trường",
+   "word": "forest",
+   "pos": "n",
+   "meaning": "rừng",
+   "example": "Many animals live in the forest."
+  },
+  {
+   "id": "voc-040",
+   "theme": "Môi trường",
+   "word": "fossil fuel",
+   "pos": "n",
+   "meaning": "nhiên liệu hóa thạch",
+   "example": "Coal is a fossil fuel."
+  },
+  {
+   "id": "voc-041",
+   "theme": "Môi trường",
+   "word": "global warming",
+   "pos": "n",
+   "meaning": "sự nóng lên toàn cầu",
+   "example": "Global warming melts the ice."
+  },
+  {
+   "id": "voc-042",
+   "theme": "Môi trường",
+   "word": "greenhouse",
+   "pos": "n",
+   "meaning": "nhà kính; hiệu ứng nhà kính",
+   "example": "Greenhouse gases trap heat."
+  },
+  {
+   "id": "voc-043",
+   "theme": "Môi trường",
+   "word": "habitat",
+   "pos": "n",
+   "meaning": "môi trường sống",
+   "example": "The forest is a habitat for birds."
+  },
+  {
+   "id": "voc-044",
+   "theme": "Môi trường",
+   "word": "litter",
+   "pos": "n/v",
+   "meaning": "rác; xả rác",
+   "example": "Do not litter in the park."
+  },
+  {
+   "id": "voc-045",
+   "theme": "Môi trường",
+   "word": "natural",
+   "pos": "adj",
+   "meaning": "tự nhiên",
+   "example": "We should use natural materials."
+  },
+  {
+   "id": "voc-046",
+   "theme": "Môi trường",
+   "word": "pollution",
+   "pos": "n",
+   "meaning": "sự ô nhiễm",
+   "example": "Air pollution is a big problem."
+  },
+  {
+   "id": "voc-047",
+   "theme": "Môi trường",
+   "word": "protect",
+   "pos": "v",
+   "meaning": "bảo vệ",
+   "example": "Plant trees to protect the soil."
+  },
+  {
+   "id": "voc-048",
+   "theme": "Môi trường",
+   "word": "recycle",
+   "pos": "v",
+   "meaning": "tái chế",
+   "example": "Recycle paper and plastic bottles."
+  },
+  {
+   "id": "voc-049",
+   "theme": "Môi trường",
+   "word": "reduce",
+   "pos": "v",
+   "meaning": "giảm bớt",
+   "example": "Reduce the use of plastic bags."
+  },
+  {
+   "id": "voc-050",
+   "theme": "Môi trường",
+   "word": "renewable",
+   "pos": "adj",
+   "meaning": "tái tạo được",
+   "example": "Solar power is renewable energy."
+  },
+  {
+   "id": "voc-051",
+   "theme": "Môi trường",
+   "word": "resource",
+   "pos": "n",
+   "meaning": "tài nguyên",
+   "example": "Water is a precious resource."
+  },
+  {
+   "id": "voc-052",
+   "theme": "Môi trường",
+   "word": "reuse",
+   "pos": "v",
+   "meaning": "tái sử dụng",
+   "example": "Reuse glass jars at home."
+  },
+  {
+   "id": "voc-053",
+   "theme": "Môi trường",
+   "word": "rubbish",
+   "pos": "n",
+   "meaning": "rác thải",
+   "example": "Put the rubbish in the bin."
+  },
+  {
+   "id": "voc-054",
+   "theme": "Môi trường",
+   "word": "solar",
+   "pos": "adj",
+   "meaning": "thuộc mặt trời",
+   "example": "Solar panels make electricity."
+  },
+  {
+   "id": "voc-055",
+   "theme": "Môi trường",
+   "word": "species",
+   "pos": "n",
+   "meaning": "loài (sinh vật)",
+   "example": "Many species are in danger."
+  },
+  {
+   "id": "voc-056",
+   "theme": "Môi trường",
+   "word": "survive",
+   "pos": "v",
+   "meaning": "sống sót, tồn tại",
+   "example": "Plants need water to survive."
+  },
+  {
+   "id": "voc-057",
+   "theme": "Môi trường",
+   "word": "temperature",
+   "pos": "n",
+   "meaning": "nhiệt độ",
+   "example": "The temperature rises in summer."
+  },
+  {
+   "id": "voc-058",
+   "theme": "Môi trường",
+   "word": "waste",
+   "pos": "n/v",
+   "meaning": "chất thải; lãng phí",
+   "example": "Do not waste electricity."
+  },
+  {
+   "id": "voc-059",
+   "theme": "Môi trường",
+   "word": "wildlife",
+   "pos": "n",
+   "meaning": "động vật hoang dã",
+   "example": "The park protects wildlife."
+  },
+  {
+   "id": "voc-060",
+   "theme": "Môi trường",
+   "word": "wind power",
+   "pos": "n",
+   "meaning": "năng lượng gió",
+   "example": "Wind power is clean and safe."
+  },
+  {
+   "id": "voc-061",
+   "theme": "Sức khỏe",
+   "word": "ache",
+   "pos": "n/v",
+   "meaning": "đau nhức",
+   "example": "I have a headache today."
+  },
+  {
+   "id": "voc-062",
+   "theme": "Sức khỏe",
+   "word": "allergy",
+   "pos": "n",
+   "meaning": "dị ứng",
+   "example": "He has an allergy to seafood."
+  },
+  {
+   "id": "voc-063",
+   "theme": "Sức khỏe",
+   "word": "balanced",
+   "pos": "adj",
+   "meaning": "cân bằng",
+   "example": "Eat a balanced diet every day."
+  },
+  {
+   "id": "voc-064",
+   "theme": "Sức khỏe",
+   "word": "blood",
+   "pos": "n",
+   "meaning": "máu",
+   "example": "Blood carries oxygen around the body."
+  },
+  {
+   "id": "voc-065",
+   "theme": "Sức khỏe",
+   "word": "calorie",
+   "pos": "n",
+   "meaning": "ca-lo (năng lượng)",
+   "example": "This cake has many calories."
+  },
+  {
+   "id": "voc-066",
+   "theme": "Sức khỏe",
+   "word": "cancer",
+   "pos": "n",
+   "meaning": "bệnh ung thư",
+   "example": "Smoking can cause cancer."
+  },
+  {
+   "id": "voc-067",
+   "theme": "Sức khỏe",
+   "word": "cure",
+   "pos": "v/n",
+   "meaning": "chữa khỏi; cách chữa",
+   "example": "Doctors try to cure the disease."
+  },
+  {
+   "id": "voc-068",
+   "theme": "Sức khỏe",
+   "word": "diet",
+   "pos": "n",
+   "meaning": "chế độ ăn",
+   "example": "A healthy diet keeps you fit."
+  },
+  {
+   "id": "voc-069",
+   "theme": "Sức khỏe",
+   "word": "disease",
+   "pos": "n",
+   "meaning": "bệnh tật",
+   "example": "Clean water prevents disease."
+  },
+  {
+   "id": "voc-070",
+   "theme": "Sức khỏe",
+   "word": "exercise",
+   "pos": "n/v",
+   "meaning": "bài tập thể dục; tập luyện",
+   "example": "Exercise for thirty minutes a day."
+  },
+  {
+   "id": "voc-071",
+   "theme": "Sức khỏe",
+   "word": "fever",
+   "pos": "n",
+   "meaning": "sốt",
+   "example": "The baby has a high fever."
+  },
+  {
+   "id": "voc-072",
+   "theme": "Sức khỏe",
+   "word": "fit",
+   "pos": "adj",
+   "meaning": "khỏe, cân đối",
+   "example": "Running keeps her fit."
+  },
+  {
+   "id": "voc-073",
+   "theme": "Sức khỏe",
+   "word": "health",
+   "pos": "n",
+   "meaning": "sức khỏe",
+   "example": "Health is more important than money."
+  },
+  {
+   "id": "voc-074",
+   "theme": "Sức khỏe",
+   "word": "heart",
+   "pos": "n",
+   "meaning": "tim",
+   "example": "Exercise is good for your heart."
+  },
+  {
+   "id": "voc-075",
+   "theme": "Sức khỏe",
+   "word": "illness",
+   "pos": "n",
+   "meaning": "sự ốm đau",
+   "example": "He missed school because of illness."
+  },
+  {
+   "id": "voc-076",
+   "theme": "Sức khỏe",
+   "word": "injury",
+   "pos": "n",
+   "meaning": "vết thương, chấn thương",
+   "example": "The player has a leg injury."
+  },
+  {
+   "id": "voc-077",
+   "theme": "Sức khỏe",
+   "word": "medicine",
+   "pos": "n",
+   "meaning": "thuốc",
+   "example": "Take this medicine after meals."
+  },
+  {
+   "id": "voc-078",
+   "theme": "Sức khỏe",
+   "word": "muscle",
+   "pos": "n",
+   "meaning": "cơ bắp",
+   "example": "Swimming builds strong muscles."
+  },
+  {
+   "id": "voc-079",
+   "theme": "Sức khỏe",
+   "word": "nutrient",
+   "pos": "n",
+   "meaning": "chất dinh dưỡng",
+   "example": "Vegetables contain many nutrients."
+  },
+  {
+   "id": "voc-080",
+   "theme": "Sức khỏe",
+   "word": "obesity",
+   "pos": "n",
+   "meaning": "béo phì",
+   "example": "Obesity is common in cities."
+  },
+  {
+   "id": "voc-081",
+   "theme": "Sức khỏe",
+   "word": "patient",
+   "pos": "n",
+   "meaning": "bệnh nhân",
+   "example": "The doctor visits each patient."
+  },
+  {
+   "id": "voc-082",
+   "theme": "Sức khỏe",
+   "word": "prevent",
+   "pos": "v",
+   "meaning": "phòng ngừa, ngăn chặn",
+   "example": "Wash hands to prevent illness."
+  },
+  {
+   "id": "voc-083",
+   "theme": "Sức khỏe",
+   "word": "protein",
+   "pos": "n",
+   "meaning": "chất đạm",
+   "example": "Eggs are rich in protein."
+  },
+  {
+   "id": "voc-084",
+   "theme": "Sức khỏe",
+   "word": "recover",
+   "pos": "v",
+   "meaning": "hồi phục",
+   "example": "She will recover soon."
+  },
+  {
+   "id": "voc-085",
+   "theme": "Sức khỏe",
+   "word": "sleep",
+   "pos": "n/v",
+   "meaning": "giấc ngủ; ngủ",
+   "example": "Teenagers need enough sleep."
+  },
+  {
+   "id": "voc-086",
+   "theme": "Sức khỏe",
+   "word": "stress",
+   "pos": "n",
+   "meaning": "căng thẳng",
+   "example": "Exams can cause stress."
+  },
+  {
+   "id": "voc-087",
+   "theme": "Sức khỏe",
+   "word": "symptom",
+   "pos": "n",
+   "meaning": "triệu chứng",
+   "example": "A cough is a symptom of flu."
+  },
+  {
+   "id": "voc-088",
+   "theme": "Sức khỏe",
+   "word": "treatment",
+   "pos": "n",
+   "meaning": "sự điều trị",
+   "example": "The treatment takes two weeks."
+  },
+  {
+   "id": "voc-089",
+   "theme": "Sức khỏe",
+   "word": "vitamin",
+   "pos": "n",
+   "meaning": "vi-ta-min",
+   "example": "Oranges contain vitamin C."
+  },
+  {
+   "id": "voc-090",
+   "theme": "Sức khỏe",
+   "word": "weight",
+   "pos": "n",
+   "meaning": "cân nặng",
+   "example": "He wants to lose weight."
+  },
+  {
+   "id": "voc-091",
+   "theme": "Công nghệ",
+   "word": "account",
+   "pos": "n",
+   "meaning": "tài khoản",
+   "example": "Create an account to use the app."
+  },
+  {
+   "id": "voc-092",
+   "theme": "Công nghệ",
+   "word": "application",
+   "pos": "n",
+   "meaning": "ứng dụng",
+   "example": "This application helps you learn English."
+  },
+  {
+   "id": "voc-093",
+   "theme": "Công nghệ",
+   "word": "battery",
+   "pos": "n",
+   "meaning": "pin",
+   "example": "The battery is almost empty."
+  },
+  {
+   "id": "voc-094",
+   "theme": "Công nghệ",
+   "word": "button",
+   "pos": "n",
+   "meaning": "nút bấm",
+   "example": "Press the red button to start."
+  },
+  {
+   "id": "voc-095",
+   "theme": "Công nghệ",
+   "word": "click",
+   "pos": "v",
+   "meaning": "nhấp chuột",
+   "example": "Click the icon to open the file."
+  },
+  {
+   "id": "voc-096",
+   "theme": "Công nghệ",
+   "word": "computer",
+   "pos": "n",
+   "meaning": "máy tính",
+   "example": "I do my homework on a computer."
+  },
+  {
+   "id": "voc-097",
+   "theme": "Công nghệ",
+   "word": "connect",
+   "pos": "v",
+   "meaning": "kết nối",
+   "example": "Connect your phone to Wi-Fi."
+  },
+  {
+   "id": "voc-098",
+   "theme": "Công nghệ",
+   "word": "data",
+   "pos": "n",
+   "meaning": "dữ liệu",
+   "example": "Save your data before closing."
+  },
+  {
+   "id": "voc-099",
+   "theme": "Công nghệ",
+   "word": "device",
+   "pos": "n",
+   "meaning": "thiết bị",
+   "example": "A smartphone is a useful device."
+  },
+  {
+   "id": "voc-100",
+   "theme": "Công nghệ",
+   "word": "digital",
+   "pos": "adj",
+   "meaning": "kỹ thuật số",
+   "example": "Digital books are easy to carry."
+  },
+  {
+   "id": "voc-101",
+   "theme": "Công nghệ",
+   "word": "download",
+   "pos": "v",
+   "meaning": "tải xuống",
+   "example": "Download the song from the website."
+  },
+  {
+   "id": "voc-102",
+   "theme": "Công nghệ",
+   "word": "electronic",
+   "pos": "adj",
+   "meaning": "điện tử",
+   "example": "Electronic devices save time."
+  },
+  {
+   "id": "voc-103",
+   "theme": "Công nghệ",
+   "word": "file",
+   "pos": "n",
+   "meaning": "tập tin",
+   "example": "Send me the file by email."
+  },
+  {
+   "id": "voc-104",
+   "theme": "Công nghệ",
+   "word": "invention",
+   "pos": "n",
+   "meaning": "phát minh",
+   "example": "The telephone was a great invention."
+  },
+  {
+   "id": "voc-105",
+   "theme": "Công nghệ",
+   "word": "keyboard",
+   "pos": "n",
+   "meaning": "bàn phím",
+   "example": "Type on the keyboard carefully."
+  },
+  {
+   "id": "voc-106",
+   "theme": "Công nghệ",
+   "word": "laptop",
+   "pos": "n",
+   "meaning": "máy tính xách tay",
+   "example": "She carries her laptop to class."
+  },
+  {
+   "id": "voc-107",
+   "theme": "Công nghệ",
+   "word": "machine",
+   "pos": "n",
+   "meaning": "máy móc",
+   "example": "This machine washes clothes."
+  },
+  {
+   "id": "voc-108",
+   "theme": "Công nghệ",
+   "word": "network",
+   "pos": "n",
+   "meaning": "mạng lưới",
+   "example": "The school network is very fast."
+  },
+  {
+   "id": "voc-109",
+   "theme": "Công nghệ",
+   "word": "online",
+   "pos": "adj/adv",
+   "meaning": "trực tuyến",
+   "example": "We study online on rainy days."
+  },
+  {
+   "id": "voc-110",
+   "theme": "Công nghệ",
+   "word": "password",
+   "pos": "n",
+   "meaning": "mật khẩu",
+   "example": "Never share your password."
+  },
+  {
+   "id": "voc-111",
+   "theme": "Công nghệ",
+   "word": "printer",
+   "pos": "n",
+   "meaning": "máy in",
+   "example": "The printer is out of paper."
+  },
+  {
+   "id": "voc-112",
+   "theme": "Công nghệ",
+   "word": "program",
+   "pos": "n",
+   "meaning": "chương trình",
+   "example": "This program checks spelling."
+  },
+  {
+   "id": "voc-113",
+   "theme": "Công nghệ",
+   "word": "robot",
+   "pos": "n",
+   "meaning": "người máy",
+   "example": "Robots can do dangerous work."
+  },
+  {
+   "id": "voc-114",
+   "theme": "Công nghệ",
+   "word": "screen",
+   "pos": "n",
+   "meaning": "màn hình",
+   "example": "Look at the screen, please."
+  },
+  {
+   "id": "voc-115",
+   "theme": "Công nghệ",
+   "word": "software",
+   "pos": "n",
+   "meaning": "phần mềm",
+   "example": "Update the software regularly."
+  },
+  {
+   "id": "voc-116",
+   "theme": "Công nghệ",
+   "word": "technology",
+   "pos": "n",
+   "meaning": "công nghệ",
+   "example": "Technology changes our lives."
+  },
+  {
+   "id": "voc-117",
+   "theme": "Công nghệ",
+   "word": "upload",
+   "pos": "v",
+   "meaning": "tải lên",
+   "example": "Upload your photo to the website."
+  },
+  {
+   "id": "voc-118",
+   "theme": "Công nghệ",
+   "word": "video call",
+   "pos": "n",
+   "meaning": "cuộc gọi video",
+   "example": "We have a video call every Sunday."
+  },
+  {
+   "id": "voc-119",
+   "theme": "Công nghệ",
+   "word": "website",
+   "pos": "n",
+   "meaning": "trang web",
+   "example": "Visit our website for more information."
+  },
+  {
+   "id": "voc-120",
+   "theme": "Công nghệ",
+   "word": "wireless",
+   "pos": "adj",
+   "meaning": "không dây",
+   "example": "Wireless headphones are convenient."
+  },
+  {
+   "id": "voc-121",
+   "theme": "Du lịch & giao thông",
+   "word": "abroad",
+   "pos": "adv",
+   "meaning": "ở nước ngoài",
+   "example": "She wants to study abroad."
+  },
+  {
+   "id": "voc-122",
+   "theme": "Du lịch & giao thông",
+   "word": "airport",
+   "pos": "n",
+   "meaning": "sân bay",
+   "example": "We arrived at the airport early."
+  },
+  {
+   "id": "voc-123",
+   "theme": "Du lịch & giao thông",
+   "word": "arrive",
+   "pos": "v",
+   "meaning": "đến nơi",
+   "example": "The train will arrive at nine."
+  },
+  {
+   "id": "voc-124",
+   "theme": "Du lịch & giao thông",
+   "word": "beach",
+   "pos": "n",
+   "meaning": "bãi biển",
+   "example": "Children play on the beach."
+  },
+  {
+   "id": "voc-125",
+   "theme": "Du lịch & giao thông",
+   "word": "border",
+   "pos": "n",
+   "meaning": "biên giới",
+   "example": "They crossed the border by bus."
+  },
+  {
+   "id": "voc-126",
+   "theme": "Du lịch & giao thông",
+   "word": "capital",
+   "pos": "n",
+   "meaning": "thủ đô",
+   "example": "Ha Noi is the capital of Viet Nam."
+  },
+  {
+   "id": "voc-127",
+   "theme": "Du lịch & giao thông",
+   "word": "castle",
+   "pos": "n",
+   "meaning": "lâu đài",
+   "example": "The old castle attracts tourists."
+  },
+  {
+   "id": "voc-128",
+   "theme": "Du lịch & giao thông",
+   "word": "customs",
+   "pos": "n",
+   "meaning": "hải quan",
+   "example": "We passed through customs quickly."
+  },
+  {
+   "id": "voc-129",
+   "theme": "Du lịch & giao thông",
+   "word": "delay",
+   "pos": "n/v",
+   "meaning": "sự chậm trễ; trì hoãn",
+   "example": "The flight was delayed by rain."
+  },
+  {
+   "id": "voc-130",
+   "theme": "Du lịch & giao thông",
+   "word": "depart",
+   "pos": "v",
+   "meaning": "khởi hành",
+   "example": "The bus departs at six."
+  },
+  {
+   "id": "voc-131",
+   "theme": "Du lịch & giao thông",
+   "word": "destination",
+   "pos": "n",
+   "meaning": "điểm đến",
+   "example": "Da Lat is a popular destination."
+  },
+  {
+   "id": "voc-132",
+   "theme": "Du lịch & giao thông",
+   "word": "flight",
+   "pos": "n",
+   "meaning": "chuyến bay",
+   "example": "Our flight takes two hours."
+  },
+  {
+   "id": "voc-133",
+   "theme": "Du lịch & giao thông",
+   "word": "guide",
+   "pos": "n",
+   "meaning": "hướng dẫn viên",
+   "example": "The guide told us about the temple."
+  },
+  {
+   "id": "voc-134",
+   "theme": "Du lịch & giao thông",
+   "word": "harbour",
+   "pos": "n",
+   "meaning": "bến cảng",
+   "example": "Ships stay in the harbour."
+  },
+  {
+   "id": "voc-135",
+   "theme": "Du lịch & giao thông",
+   "word": "journey",
+   "pos": "n",
+   "meaning": "chuyến đi dài",
+   "example": "The journey took three days."
+  },
+  {
+   "id": "voc-136",
+   "theme": "Du lịch & giao thông",
+   "word": "luggage",
+   "pos": "n",
+   "meaning": "hành lý",
+   "example": "Do not leave your luggage here."
+  },
+  {
+   "id": "voc-137",
+   "theme": "Du lịch & giao thông",
+   "word": "map",
+   "pos": "n",
+   "meaning": "bản đồ",
+   "example": "Use a map to find the museum."
+  },
+  {
+   "id": "voc-138",
+   "theme": "Du lịch & giao thông",
+   "word": "museum",
+   "pos": "n",
+   "meaning": "bảo tàng",
+   "example": "The museum opens at eight."
+  },
+  {
+   "id": "voc-139",
+   "theme": "Du lịch & giao thông",
+   "word": "passport",
+   "pos": "n",
+   "meaning": "hộ chiếu",
+   "example": "Show your passport at the gate."
+  },
+  {
+   "id": "voc-140",
+   "theme": "Du lịch & giao thông",
+   "word": "passenger",
+   "pos": "n",
+   "meaning": "hành khách",
+   "example": "Every passenger needs a ticket."
+  },
+  {
+   "id": "voc-141",
+   "theme": "Du lịch & giao thông",
+   "word": "platform",
+   "pos": "n",
+   "meaning": "sân ga",
+   "example": "The train is at platform two."
+  },
+  {
+   "id": "voc-142",
+   "theme": "Du lịch & giao thông",
+   "word": "railway",
+   "pos": "n",
+   "meaning": "đường sắt",
+   "example": "The railway connects two cities."
+  },
+  {
+   "id": "voc-143",
+   "theme": "Du lịch & giao thông",
+   "word": "scenery",
+   "pos": "n",
+   "meaning": "phong cảnh",
+   "example": "The mountain scenery is beautiful."
+  },
+  {
+   "id": "voc-144",
+   "theme": "Du lịch & giao thông",
+   "word": "sightseeing",
+   "pos": "n",
+   "meaning": "tham quan",
+   "example": "We went sightseeing in Hue."
+  },
+  {
+   "id": "voc-145",
+   "theme": "Du lịch & giao thông",
+   "word": "souvenir",
+   "pos": "n",
+   "meaning": "đồ lưu niệm",
+   "example": "I bought a souvenir for my mother."
+  },
+  {
+   "id": "voc-146",
+   "theme": "Du lịch & giao thông",
+   "word": "station",
+   "pos": "n",
+   "meaning": "nhà ga, trạm",
+   "example": "Meet me at the bus station."
+  },
+  {
+   "id": "voc-147",
+   "theme": "Du lịch & giao thông",
+   "word": "ticket",
+   "pos": "n",
+   "meaning": "vé",
+   "example": "Buy a ticket before you travel."
+  },
+  {
+   "id": "voc-148",
+   "theme": "Du lịch & giao thông",
+   "word": "tourist",
+   "pos": "n",
+   "meaning": "khách du lịch",
+   "example": "Tourists visit the old town."
+  },
+  {
+   "id": "voc-149",
+   "theme": "Du lịch & giao thông",
+   "word": "traffic",
+   "pos": "n",
+   "meaning": "giao thông",
+   "example": "Traffic is heavy in the morning."
+  },
+  {
+   "id": "voc-150",
+   "theme": "Du lịch & giao thông",
+   "word": "vehicle",
+   "pos": "n",
+   "meaning": "phương tiện",
+   "example": "Bicycles are green vehicles."
+  },
+  {
+   "id": "voc-151",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "ambition",
+   "pos": "n",
+   "meaning": "tham vọng, hoài bão",
+   "example": "His ambition is to become a doctor."
+  },
+  {
+   "id": "voc-152",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "applicant",
+   "pos": "n",
+   "meaning": "người ứng tuyển",
+   "example": "Each applicant sends a CV."
+  },
+  {
+   "id": "voc-153",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "career",
+   "pos": "n",
+   "meaning": "sự nghiệp",
+   "example": "Choose a career you love."
+  },
+  {
+   "id": "voc-154",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "colleague",
+   "pos": "n",
+   "meaning": "đồng nghiệp",
+   "example": "My colleagues are very friendly."
+  },
+  {
+   "id": "voc-155",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "company",
+   "pos": "n",
+   "meaning": "công ty",
+   "example": "She works for a big company."
+  },
+  {
+   "id": "voc-156",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "contract",
+   "pos": "n",
+   "meaning": "hợp đồng",
+   "example": "Read the contract carefully."
+  },
+  {
+   "id": "voc-157",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "customer",
+   "pos": "n",
+   "meaning": "khách hàng",
+   "example": "The shop serves many customers."
+  },
+  {
+   "id": "voc-158",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "employer",
+   "pos": "n",
+   "meaning": "người sử dụng lao động",
+   "example": "A good employer pays on time."
+  },
+  {
+   "id": "voc-159",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "experience",
+   "pos": "n",
+   "meaning": "kinh nghiệm",
+   "example": "You need experience for this job."
+  },
+  {
+   "id": "voc-160",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "factory",
+   "pos": "n",
+   "meaning": "nhà máy",
+   "example": "The factory makes shoes."
+  },
+  {
+   "id": "voc-161",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "farmer",
+   "pos": "n",
+   "meaning": "nông dân",
+   "example": "The farmer grows rice."
+  },
+  {
+   "id": "voc-162",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "interview",
+   "pos": "n",
+   "meaning": "buổi phỏng vấn",
+   "example": "She passed the job interview."
+  },
+  {
+   "id": "voc-163",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "manager",
+   "pos": "n",
+   "meaning": "người quản lý",
+   "example": "The manager checks the report."
+  },
+  {
+   "id": "voc-164",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "occupation",
+   "pos": "n",
+   "meaning": "nghề nghiệp",
+   "example": "Teaching is a noble occupation."
+  },
+  {
+   "id": "voc-165",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "office",
+   "pos": "n",
+   "meaning": "văn phòng",
+   "example": "His office is on the third floor."
+  },
+  {
+   "id": "voc-166",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "opportunity",
+   "pos": "n",
+   "meaning": "cơ hội",
+   "example": "Study hard to get opportunities."
+  },
+  {
+   "id": "voc-167",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "profession",
+   "pos": "n",
+   "meaning": "nghề chuyên môn",
+   "example": "Medicine is a respected profession."
+  },
+  {
+   "id": "voc-168",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "promote",
+   "pos": "v",
+   "meaning": "thăng chức, quảng bá",
+   "example": "They promoted her to manager."
+  },
+  {
+   "id": "voc-169",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "retire",
+   "pos": "v",
+   "meaning": "nghỉ hưu",
+   "example": "My grandfather retired at sixty."
+  },
+  {
+   "id": "voc-170",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "salary",
+   "pos": "n",
+   "meaning": "tiền lương",
+   "example": "Teachers receive a monthly salary."
+  },
+  {
+   "id": "voc-171",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "scientist",
+   "pos": "n",
+   "meaning": "nhà khoa học",
+   "example": "The scientist studies the ocean."
+  },
+  {
+   "id": "voc-172",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "staff",
+   "pos": "n",
+   "meaning": "nhân viên",
+   "example": "The hotel staff are helpful."
+  },
+  {
+   "id": "voc-173",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "successful",
+   "pos": "adj",
+   "meaning": "thành công",
+   "example": "She is a successful businesswoman."
+  },
+  {
+   "id": "voc-174",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "task",
+   "pos": "n",
+   "meaning": "nhiệm vụ, công việc",
+   "example": "Finish each task on time."
+  },
+  {
+   "id": "voc-175",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "trade",
+   "pos": "n",
+   "meaning": "thương mại, nghề thủ công",
+   "example": "Trade between countries is growing."
+  },
+  {
+   "id": "voc-176",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "train",
+   "pos": "v",
+   "meaning": "đào tạo, huấn luyện",
+   "example": "We train new workers every month."
+  },
+  {
+   "id": "voc-177",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "unemployment",
+   "pos": "n",
+   "meaning": "thất nghiệp",
+   "example": "Unemployment is a social problem."
+  },
+  {
+   "id": "voc-178",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "volunteer",
+   "pos": "n/v",
+   "meaning": "tình nguyện viên; tình nguyện",
+   "example": "Volunteers clean the beach."
+  },
+  {
+   "id": "voc-179",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "workshop",
+   "pos": "n",
+   "meaning": "xưởng, hội thảo",
+   "example": "He repairs bikes in his workshop."
+  },
+  {
+   "id": "voc-180",
+   "theme": "Nghề nghiệp & tương lai",
+   "word": "writer",
+   "pos": "n",
+   "meaning": "nhà văn, người viết",
+   "example": "The writer published a new book."
+  },
+  {
+   "id": "voc-181",
+   "theme": "Gia đình & nhà ở",
+   "word": "apartment",
+   "pos": "n",
+   "meaning": "căn hộ",
+   "example": "They live in a small apartment."
+  },
+  {
+   "id": "voc-182",
+   "theme": "Gia đình & nhà ở",
+   "word": "balcony",
+   "pos": "n",
+   "meaning": "ban công",
+   "example": "Flowers grow on the balcony."
+  },
+  {
+   "id": "voc-183",
+   "theme": "Gia đình & nhà ở",
+   "word": "bathroom",
+   "pos": "n",
+   "meaning": "phòng tắm",
+   "example": "The bathroom is upstairs."
+  },
+  {
+   "id": "voc-184",
+   "theme": "Gia đình & nhà ở",
+   "word": "bedroom",
+   "pos": "n",
+   "meaning": "phòng ngủ",
+   "example": "My bedroom has a big window."
+  },
+  {
+   "id": "voc-185",
+   "theme": "Gia đình & nhà ở",
+   "word": "ceiling",
+   "pos": "n",
+   "meaning": "trần nhà",
+   "example": "The ceiling is white."
+  },
+  {
+   "id": "voc-186",
+   "theme": "Gia đình & nhà ở",
+   "word": "childhood",
+   "pos": "n",
+   "meaning": "tuổi thơ",
+   "example": "I had a happy childhood."
+  },
+  {
+   "id": "voc-187",
+   "theme": "Gia đình & nhà ở",
+   "word": "couple",
+   "pos": "n",
+   "meaning": "cặp đôi, vợ chồng",
+   "example": "The couple has two children."
+  },
+  {
+   "id": "voc-188",
+   "theme": "Gia đình & nhà ở",
+   "word": "cousin",
+   "pos": "n",
+   "meaning": "anh/chị/em họ",
+   "example": "My cousin lives in Hue."
+  },
+  {
+   "id": "voc-189",
+   "theme": "Gia đình & nhà ở",
+   "word": "curtain",
+   "pos": "n",
+   "meaning": "rèm cửa",
+   "example": "Close the curtain, please."
+  },
+  {
+   "id": "voc-190",
+   "theme": "Gia đình & nhà ở",
+   "word": "daughter",
+   "pos": "n",
+   "meaning": "con gái",
+   "example": "Their daughter studies in Ha Noi."
+  },
+  {
+   "id": "voc-191",
+   "theme": "Gia đình & nhà ở",
+   "word": "furniture",
+   "pos": "n",
+   "meaning": "đồ nội thất",
+   "example": "We bought new furniture."
+  },
+  {
+   "id": "voc-192",
+   "theme": "Gia đình & nhà ở",
+   "word": "garden",
+   "pos": "n",
+   "meaning": "khu vườn",
+   "example": "Grandma grows vegetables in the garden."
+  },
+  {
+   "id": "voc-193",
+   "theme": "Gia đình & nhà ở",
+   "word": "grandparents",
+   "pos": "n",
+   "meaning": "ông bà",
+   "example": "I visit my grandparents every week."
+  },
+  {
+   "id": "voc-194",
+   "theme": "Gia đình & nhà ở",
+   "word": "housework",
+   "pos": "n",
+   "meaning": "việc nhà",
+   "example": "Share the housework with your sister."
+  },
+  {
+   "id": "voc-195",
+   "theme": "Gia đình & nhà ở",
+   "word": "husband",
+   "pos": "n",
+   "meaning": "chồng",
+   "example": "Her husband is a teacher."
+  },
+  {
+   "id": "voc-196",
+   "theme": "Gia đình & nhà ở",
+   "word": "kitchen",
+   "pos": "n",
+   "meaning": "nhà bếp",
+   "example": "Mother cooks in the kitchen."
+  },
+  {
+   "id": "voc-197",
+   "theme": "Gia đình & nhà ở",
+   "word": "neighbour",
+   "pos": "n",
+   "meaning": "hàng xóm",
+   "example": "Our neighbour is very kind."
+  },
+  {
+   "id": "voc-198",
+   "theme": "Gia đình & nhà ở",
+   "word": "nephew",
+   "pos": "n",
+   "meaning": "cháu trai (của cô/dì/chú/bác)",
+   "example": "My nephew is five years old."
+  },
+  {
+   "id": "voc-199",
+   "theme": "Gia đình & nhà ở",
+   "word": "niece",
+   "pos": "n",
+   "meaning": "cháu gái (của cô/dì/chú/bác)",
+   "example": "His niece likes drawing."
+  },
+  {
+   "id": "voc-200",
+   "theme": "Gia đình & nhà ở",
+   "word": "parent",
+   "pos": "n",
+   "meaning": "cha hoặc mẹ",
+   "example": "Every parent loves their children."
+  },
+  {
+   "id": "voc-201",
+   "theme": "Gia đình & nhà ở",
+   "word": "relative",
+   "pos": "n",
+   "meaning": "họ hàng",
+   "example": "Relatives visit us at Tet."
+  },
+  {
+   "id": "voc-202",
+   "theme": "Gia đình & nhà ở",
+   "word": "rent",
+   "pos": "v/n",
+   "meaning": "thuê; tiền thuê nhà",
+   "example": "They rent a house near school."
+  },
+  {
+   "id": "voc-203",
+   "theme": "Gia đình & nhà ở",
+   "word": "roof",
+   "pos": "n",
+   "meaning": "mái nhà",
+   "example": "The roof leaks when it rains."
+  },
+  {
+   "id": "voc-204",
+   "theme": "Gia đình & nhà ở",
+   "word": "sibling",
+   "pos": "n",
+   "meaning": "anh chị em ruột",
+   "example": "She has two siblings."
+  },
+  {
+   "id": "voc-205",
+   "theme": "Gia đình & nhà ở",
+   "word": "single",
+   "pos": "adj",
+   "meaning": "độc thân, đơn lẻ",
+   "example": "He is single and lives alone."
+  },
+  {
+   "id": "voc-206",
+   "theme": "Gia đình & nhà ở",
+   "word": "son",
+   "pos": "n",
+   "meaning": "con trai",
+   "example": "Their son plays football well."
+  },
+  {
+   "id": "voc-207",
+   "theme": "Gia đình & nhà ở",
+   "word": "stairs",
+   "pos": "n",
+   "meaning": "cầu thang",
+   "example": "Go up the stairs to my room."
+  },
+  {
+   "id": "voc-208",
+   "theme": "Gia đình & nhà ở",
+   "word": "twin",
+   "pos": "n",
+   "meaning": "anh/chị/em sinh đôi",
+   "example": "The twins look the same."
+  },
+  {
+   "id": "voc-209",
+   "theme": "Gia đình & nhà ở",
+   "word": "village",
+   "pos": "n",
+   "meaning": "làng quê",
+   "example": "My village is near a river."
+  },
+  {
+   "id": "voc-210",
+   "theme": "Gia đình & nhà ở",
+   "word": "wife",
+   "pos": "n",
+   "meaning": "vợ",
+   "example": "His wife works at a bank."
+  },
+  {
+   "id": "voc-211",
+   "theme": "Ẩm thực",
+   "word": "bake",
+   "pos": "v",
+   "meaning": "nướng (bánh)",
+   "example": "Mother bakes bread on Sundays."
+  },
+  {
+   "id": "voc-212",
+   "theme": "Ẩm thực",
+   "word": "bitter",
+   "pos": "adj",
+   "meaning": "đắng",
+   "example": "This coffee tastes bitter."
+  },
+  {
+   "id": "voc-213",
+   "theme": "Ẩm thực",
+   "word": "boil",
+   "pos": "v",
+   "meaning": "luộc, đun sôi",
+   "example": "Boil the eggs for ten minutes."
+  },
+  {
+   "id": "voc-214",
+   "theme": "Ẩm thực",
+   "word": "breakfast",
+   "pos": "n",
+   "meaning": "bữa sáng",
+   "example": "Eat breakfast before school."
+  },
+  {
+   "id": "voc-215",
+   "theme": "Ẩm thực",
+   "word": "chef",
+   "pos": "n",
+   "meaning": "đầu bếp",
+   "example": "The chef cooks delicious food."
+  },
+  {
+   "id": "voc-216",
+   "theme": "Ẩm thực",
+   "word": "delicious",
+   "pos": "adj",
+   "meaning": "ngon miệng",
+   "example": "The soup is delicious."
+  },
+  {
+   "id": "voc-217",
+   "theme": "Ẩm thực",
+   "word": "dessert",
+   "pos": "n",
+   "meaning": "món tráng miệng",
+   "example": "Ice cream is a sweet dessert."
+  },
+  {
+   "id": "voc-218",
+   "theme": "Ẩm thực",
+   "word": "dish",
+   "pos": "n",
+   "meaning": "món ăn, đĩa",
+   "example": "Pho is a famous Vietnamese dish."
+  },
+  {
+   "id": "voc-219",
+   "theme": "Ẩm thực",
+   "word": "flavour",
+   "pos": "n",
+   "meaning": "hương vị",
+   "example": "I like the flavour of lemon."
+  },
+  {
+   "id": "voc-220",
+   "theme": "Ẩm thực",
+   "word": "fresh",
+   "pos": "adj",
+   "meaning": "tươi",
+   "example": "Buy fresh fish at the market."
+  },
+  {
+   "id": "voc-221",
+   "theme": "Ẩm thực",
+   "word": "fried",
+   "pos": "adj",
+   "meaning": "chiên, rán",
+   "example": "Fried rice is easy to make."
+  },
+  {
+   "id": "voc-222",
+   "theme": "Ẩm thực",
+   "word": "ingredient",
+   "pos": "n",
+   "meaning": "nguyên liệu",
+   "example": "Sugar is an ingredient in cakes."
+  },
+  {
+   "id": "voc-223",
+   "theme": "Ẩm thực",
+   "word": "meal",
+   "pos": "n",
+   "meaning": "bữa ăn",
+   "example": "We have three meals a day."
+  },
+  {
+   "id": "voc-224",
+   "theme": "Ẩm thực",
+   "word": "menu",
+   "pos": "n",
+   "meaning": "thực đơn",
+   "example": "Look at the menu, please."
+  },
+  {
+   "id": "voc-225",
+   "theme": "Ẩm thực",
+   "word": "noodle",
+   "pos": "n",
+   "meaning": "mì, bún, phở (sợi)",
+   "example": "She eats noodles for lunch."
+  },
+  {
+   "id": "voc-226",
+   "theme": "Ẩm thực",
+   "word": "recipe",
+   "pos": "n",
+   "meaning": "công thức nấu ăn",
+   "example": "Follow the recipe step by step."
+  },
+  {
+   "id": "voc-227",
+   "theme": "Ẩm thực",
+   "word": "restaurant",
+   "pos": "n",
+   "meaning": "nhà hàng",
+   "example": "We had dinner at a restaurant."
+  },
+  {
+   "id": "voc-228",
+   "theme": "Ẩm thực",
+   "word": "salty",
+   "pos": "adj",
+   "meaning": "mặn",
+   "example": "The soup is too salty."
+  },
+  {
+   "id": "voc-229",
+   "theme": "Ẩm thực",
+   "word": "sauce",
+   "pos": "n",
+   "meaning": "nước sốt",
+   "example": "Add some sauce to the dish."
+  },
+  {
+   "id": "voc-230",
+   "theme": "Ẩm thực",
+   "word": "seafood",
+   "pos": "n",
+   "meaning": "hải sản",
+   "example": "Seafood is popular near the sea."
+  },
+  {
+   "id": "voc-231",
+   "theme": "Ẩm thực",
+   "word": "slice",
+   "pos": "n/v",
+   "meaning": "lát mỏng; thái lát",
+   "example": "Cut a slice of bread."
+  },
+  {
+   "id": "voc-232",
+   "theme": "Ẩm thực",
+   "word": "snack",
+   "pos": "n",
+   "meaning": "đồ ăn nhẹ",
+   "example": "Fruit is a healthy snack."
+  },
+  {
+   "id": "voc-233",
+   "theme": "Ẩm thực",
+   "word": "sour",
+   "pos": "adj",
+   "meaning": "chua",
+   "example": "Lemons taste sour."
+  },
+  {
+   "id": "voc-234",
+   "theme": "Ẩm thực",
+   "word": "spicy",
+   "pos": "adj",
+   "meaning": "cay",
+   "example": "Thai food is often spicy."
+  },
+  {
+   "id": "voc-235",
+   "theme": "Ẩm thực",
+   "word": "steam",
+   "pos": "v",
+   "meaning": "hấp",
+   "example": "Steam the fish with ginger."
+  },
+  {
+   "id": "voc-236",
+   "theme": "Ẩm thực",
+   "word": "sweet",
+   "pos": "adj",
+   "meaning": "ngọt",
+   "example": "These oranges are sweet."
+  },
+  {
+   "id": "voc-237",
+   "theme": "Ẩm thực",
+   "word": "taste",
+   "pos": "v/n",
+   "meaning": "nếm; vị",
+   "example": "Taste the soup before serving."
+  },
+  {
+   "id": "voc-238",
+   "theme": "Ẩm thực",
+   "word": "traditional",
+   "pos": "adj",
+   "meaning": "truyền thống",
+   "example": "Banh chung is a traditional food."
+  },
+  {
+   "id": "voc-239",
+   "theme": "Ẩm thực",
+   "word": "vegetarian",
+   "pos": "n/adj",
+   "meaning": "người ăn chay; chay",
+   "example": "My sister is a vegetarian."
+  },
+  {
+   "id": "voc-240",
+   "theme": "Ẩm thực",
+   "word": "waiter",
+   "pos": "n",
+   "meaning": "bồi bàn (nam)",
+   "example": "The waiter brought our drinks."
+  },
+  {
+   "id": "voc-241",
+   "theme": "Thể thao & giải trí",
+   "word": "athlete",
+   "pos": "n",
+   "meaning": "vận động viên",
+   "example": "The athlete runs very fast."
+  },
+  {
+   "id": "voc-242",
+   "theme": "Thể thao & giải trí",
+   "word": "audience",
+   "pos": "n",
+   "meaning": "khán giả",
+   "example": "The audience clapped loudly."
+  },
+  {
+   "id": "voc-243",
+   "theme": "Thể thao & giải trí",
+   "word": "champion",
+   "pos": "n",
+   "meaning": "nhà vô địch",
+   "example": "He became the chess champion."
+  },
+  {
+   "id": "voc-244",
+   "theme": "Thể thao & giải trí",
+   "word": "competition",
+   "pos": "n",
+   "meaning": "cuộc thi, sự cạnh tranh",
+   "example": "She won the singing competition."
+  },
+  {
+   "id": "voc-245",
+   "theme": "Thể thao & giải trí",
+   "word": "concert",
+   "pos": "n",
+   "meaning": "buổi hòa nhạc",
+   "example": "We enjoyed the concert last night."
+  },
+  {
+   "id": "voc-246",
+   "theme": "Thể thao & giải trí",
+   "word": "defeat",
+   "pos": "v/n",
+   "meaning": "đánh bại; thất bại",
+   "example": "Our team defeated theirs."
+  },
+  {
+   "id": "voc-247",
+   "theme": "Thể thao & giải trí",
+   "word": "entertainment",
+   "pos": "n",
+   "meaning": "giải trí",
+   "example": "Music is a form of entertainment."
+  },
+  {
+   "id": "voc-248",
+   "theme": "Thể thao & giải trí",
+   "word": "fan",
+   "pos": "n",
+   "meaning": "người hâm mộ",
+   "example": "Football fans cheered for the team."
+  },
+  {
+   "id": "voc-249",
+   "theme": "Thể thao & giải trí",
+   "word": "festival",
+   "pos": "n",
+   "meaning": "lễ hội",
+   "example": "The festival lasts three days."
+  },
+  {
+   "id": "voc-250",
+   "theme": "Thể thao & giải trí",
+   "word": "goal",
+   "pos": "n",
+   "meaning": "bàn thắng, mục tiêu",
+   "example": "He scored a goal in the match."
+  },
+  {
+   "id": "voc-251",
+   "theme": "Thể thao & giải trí",
+   "word": "guitar",
+   "pos": "n",
+   "meaning": "đàn ghi-ta",
+   "example": "She plays the guitar well."
+  },
+  {
+   "id": "voc-252",
+   "theme": "Thể thao & giải trí",
+   "word": "hobby",
+   "pos": "n",
+   "meaning": "sở thích",
+   "example": "Reading is my hobby."
+  },
+  {
+   "id": "voc-253",
+   "theme": "Thể thao & giải trí",
+   "word": "instrument",
+   "pos": "n",
+   "meaning": "nhạc cụ, dụng cụ",
+   "example": "The piano is a musical instrument."
+  },
+  {
+   "id": "voc-254",
+   "theme": "Thể thao & giải trí",
+   "word": "match",
+   "pos": "n",
+   "meaning": "trận đấu",
+   "example": "The football match starts at seven."
+  },
+  {
+   "id": "voc-255",
+   "theme": "Thể thao & giải trí",
+   "word": "medal",
+   "pos": "n",
+   "meaning": "huy chương",
+   "example": "She won a gold medal."
+  },
+  {
+   "id": "voc-256",
+   "theme": "Thể thao & giải trí",
+   "word": "movie",
+   "pos": "n",
+   "meaning": "phim",
+   "example": "We watched a funny movie."
+  },
+  {
+   "id": "voc-257",
+   "theme": "Thể thao & giải trí",
+   "word": "perform",
+   "pos": "v",
+   "meaning": "biểu diễn",
+   "example": "Students perform at the school show."
+  },
+  {
+   "id": "voc-258",
+   "theme": "Thể thao & giải trí",
+   "word": "player",
+   "pos": "n",
+   "meaning": "người chơi, cầu thủ",
+   "example": "Each player trains hard."
+  },
+  {
+   "id": "voc-259",
+   "theme": "Thể thao & giải trí",
+   "word": "practice",
+   "pos": "v/n",
+   "meaning": "luyện tập",
+   "example": "Practice speaking English daily."
+  },
+  {
+   "id": "voc-260",
+   "theme": "Thể thao & giải trí",
+   "word": "prize",
+   "pos": "n",
+   "meaning": "giải thưởng",
+   "example": "First prize is a bicycle."
+  },
+  {
+   "id": "voc-261",
+   "theme": "Thể thao & giải trí",
+   "word": "race",
+   "pos": "n",
+   "meaning": "cuộc đua",
+   "example": "The race begins at the lake."
+  },
+  {
+   "id": "voc-262",
+   "theme": "Thể thao & giải trí",
+   "word": "score",
+   "pos": "v/n",
+   "meaning": "ghi điểm; điểm số",
+   "example": "Our team scored two goals."
+  },
+  {
+   "id": "voc-263",
+   "theme": "Thể thao & giải trí",
+   "word": "stage",
+   "pos": "n",
+   "meaning": "sân khấu, giai đoạn",
+   "example": "The singer stood on the stage."
+  },
+  {
+   "id": "voc-264",
+   "theme": "Thể thao & giải trí",
+   "word": "stadium",
+   "pos": "n",
+   "meaning": "sân vận động",
+   "example": "The stadium holds many fans."
+  },
+  {
+   "id": "voc-265",
+   "theme": "Thể thao & giải trí",
+   "word": "swim",
+   "pos": "v",
+   "meaning": "bơi",
+   "example": "Children learn to swim in summer."
+  },
+  {
+   "id": "voc-266",
+   "theme": "Thể thao & giải trí",
+   "word": "team",
+   "pos": "n",
+   "meaning": "đội, nhóm",
+   "example": "Our team won the match."
+  },
+  {
+   "id": "voc-267",
+   "theme": "Thể thao & giải trí",
+   "word": "theatre",
+   "pos": "n",
+   "meaning": "nhà hát, rạp",
+   "example": "We saw a play at the theatre."
+  },
+  {
+   "id": "voc-268",
+   "theme": "Thể thao & giải trí",
+   "word": "tournament",
+   "pos": "n",
+   "meaning": "giải đấu",
+   "example": "Eight teams join the tournament."
+  },
+  {
+   "id": "voc-269",
+   "theme": "Thể thao & giải trí",
+   "word": "coach",
+   "pos": "n/v",
+   "meaning": "huấn luyện viên; huấn luyện",
+   "example": "The coach trains athletes every morning."
+  },
+  {
+   "id": "voc-270",
+   "theme": "Thể thao & giải trí",
+   "word": "winner",
+   "pos": "n",
+   "meaning": "người thắng cuộc",
+   "example": "The winner received a cup."
+  },
+  {
+   "id": "voc-271",
+   "theme": "Cộng đồng & xã hội",
+   "word": "advantage",
+   "pos": "n",
+   "meaning": "lợi thế, thuận lợi",
+   "example": "Speaking English is an advantage."
+  },
+  {
+   "id": "voc-272",
+   "theme": "Cộng đồng & xã hội",
+   "word": "advertise",
+   "pos": "v",
+   "meaning": "quảng cáo",
+   "example": "Companies advertise on television."
+  },
+  {
+   "id": "voc-273",
+   "theme": "Cộng đồng & xã hội",
+   "word": "ancient",
+   "pos": "adj",
+   "meaning": "cổ xưa",
+   "example": "We visited an ancient temple."
+  },
+  {
+   "id": "voc-274",
+   "theme": "Cộng đồng & xã hội",
+   "word": "behaviour",
+   "pos": "n",
+   "meaning": "hành vi, cách cư xử",
+   "example": "Good behaviour is important."
+  },
+  {
+   "id": "voc-275",
+   "theme": "Cộng đồng & xã hội",
+   "word": "charity",
+   "pos": "n",
+   "meaning": "từ thiện",
+   "example": "They raise money for charity."
+  },
+  {
+   "id": "voc-276",
+   "theme": "Cộng đồng & xã hội",
+   "word": "citizen",
+   "pos": "n",
+   "meaning": "công dân",
+   "example": "Every citizen should obey the law."
+  },
+  {
+   "id": "voc-277",
+   "theme": "Cộng đồng & xã hội",
+   "word": "community",
+   "pos": "n",
+   "meaning": "cộng đồng",
+   "example": "Help people in your community."
+  },
+  {
+   "id": "voc-278",
+   "theme": "Cộng đồng & xã hội",
+   "word": "culture",
+   "pos": "n",
+   "meaning": "văn hóa",
+   "example": "Viet Nam has a rich culture."
+  },
+  {
+   "id": "voc-279",
+   "theme": "Cộng đồng & xã hội",
+   "word": "custom",
+   "pos": "n",
+   "meaning": "phong tục",
+   "example": "Giving lucky money is a Tet custom."
+  },
+  {
+   "id": "voc-280",
+   "theme": "Cộng đồng & xã hội",
+   "word": "disadvantage",
+   "pos": "n",
+   "meaning": "bất lợi, thiệt thòi",
+   "example": "Living far from school is a disadvantage."
+  },
+  {
+   "id": "voc-281",
+   "theme": "Cộng đồng & xã hội",
+   "word": "donate",
+   "pos": "v",
+   "meaning": "quyên góp",
+   "example": "Donate old books to poor children."
+  },
+  {
+   "id": "voc-282",
+   "theme": "Cộng đồng & xã hội",
+   "word": "elderly",
+   "pos": "adj",
+   "meaning": "cao tuổi",
+   "example": "Respect elderly people."
+  },
+  {
+   "id": "voc-283",
+   "theme": "Cộng đồng & xã hội",
+   "word": "equality",
+   "pos": "n",
+   "meaning": "sự bình đẳng",
+   "example": "Equality between men and women matters."
+  },
+  {
+   "id": "voc-284",
+   "theme": "Cộng đồng & xã hội",
+   "word": "government",
+   "pos": "n",
+   "meaning": "chính phủ",
+   "example": "The government builds new schools."
+  },
+  {
+   "id": "voc-285",
+   "theme": "Cộng đồng & xã hội",
+   "word": "heritage",
+   "pos": "n",
+   "meaning": "di sản",
+   "example": "Ha Long Bay is a world heritage site."
+  },
+  {
+   "id": "voc-286",
+   "theme": "Cộng đồng & xã hội",
+   "word": "homeless",
+   "pos": "adj",
+   "meaning": "vô gia cư",
+   "example": "Charities help homeless people."
+  },
+  {
+   "id": "voc-287",
+   "theme": "Cộng đồng & xã hội",
+   "word": "independence",
+   "pos": "n",
+   "meaning": "sự độc lập",
+   "example": "Independence Day is a national holiday."
+  },
+  {
+   "id": "voc-288",
+   "theme": "Cộng đồng & xã hội",
+   "word": "language",
+   "pos": "n",
+   "meaning": "ngôn ngữ",
+   "example": "English is a global language."
+  },
+  {
+   "id": "voc-289",
+   "theme": "Cộng đồng & xã hội",
+   "word": "law",
+   "pos": "n",
+   "meaning": "luật pháp",
+   "example": "Drivers must follow traffic laws."
+  },
+  {
+   "id": "voc-290",
+   "theme": "Cộng đồng & xã hội",
+   "word": "modern",
+   "pos": "adj",
+   "meaning": "hiện đại",
+   "example": "The city has modern buildings."
+  },
+  {
+   "id": "voc-291",
+   "theme": "Cộng đồng & xã hội",
+   "word": "population",
+   "pos": "n",
+   "meaning": "dân số",
+   "example": "The population is growing fast."
+  },
+  {
+   "id": "voc-292",
+   "theme": "Cộng đồng & xã hội",
+   "word": "poverty",
+   "pos": "n",
+   "meaning": "sự nghèo đói",
+   "example": "Education helps reduce poverty."
+  },
+  {
+   "id": "voc-293",
+   "theme": "Cộng đồng & xã hội",
+   "word": "public",
+   "pos": "adj",
+   "meaning": "công cộng",
+   "example": "Use public transport to save energy."
+  },
+  {
+   "id": "voc-294",
+   "theme": "Cộng đồng & xã hội",
+   "word": "respect",
+   "pos": "v/n",
+   "meaning": "tôn trọng",
+   "example": "Respect your teachers and parents."
+  },
+  {
+   "id": "voc-295",
+   "theme": "Cộng đồng & xã hội",
+   "word": "responsibility",
+   "pos": "n",
+   "meaning": "trách nhiệm",
+   "example": "It is our responsibility to keep clean."
+  },
+  {
+   "id": "voc-296",
+   "theme": "Cộng đồng & xã hội",
+   "word": "rural",
+   "pos": "adj",
+   "meaning": "thuộc nông thôn",
+   "example": "Rural areas have fresh air."
+  },
+  {
+   "id": "voc-297",
+   "theme": "Cộng đồng & xã hội",
+   "word": "society",
+   "pos": "n",
+   "meaning": "xã hội",
+   "example": "Books make society better."
+  },
+  {
+   "id": "voc-298",
+   "theme": "Cộng đồng & xã hội",
+   "word": "tradition",
+   "pos": "n",
+   "meaning": "truyền thống",
+   "example": "Keep our family traditions."
+  },
+  {
+   "id": "voc-299",
+   "theme": "Cộng đồng & xã hội",
+   "word": "urban",
+   "pos": "adj",
+   "meaning": "thuộc đô thị",
+   "example": "Urban life is busy."
+  },
+  {
+   "id": "voc-300",
+   "theme": "Cộng đồng & xã hội",
+   "word": "youth",
+   "pos": "n",
+   "meaning": "tuổi trẻ, thanh niên",
+   "example": "Youth should study and exercise."
+  },
+  {
+   "id": "voc-301",
+   "theme": "Từ nối & học thuật",
+   "word": "although",
+   "pos": "conj",
+   "meaning": "mặc dù",
+   "example": "Although it rained, we went to school."
+  },
+  {
+   "id": "voc-302",
+   "theme": "Từ nối & học thuật",
+   "word": "because",
+   "pos": "conj",
+   "meaning": "bởi vì",
+   "example": "She stayed home because she was ill."
+  },
+  {
+   "id": "voc-303",
+   "theme": "Từ nối & học thuật",
+   "word": "besides",
+   "pos": "adv",
+   "meaning": "ngoài ra, hơn nữa",
+   "example": "Besides English, he learns French."
+  },
+  {
+   "id": "voc-304",
+   "theme": "Từ nối & học thuật",
+   "word": "certain",
+   "pos": "adj",
+   "meaning": "chắc chắn, nhất định",
+   "example": "I am certain about the answer."
+  },
+  {
+   "id": "voc-305",
+   "theme": "Từ nối & học thuật",
+   "word": "common",
+   "pos": "adj",
+   "meaning": "phổ biến, chung",
+   "example": "Rice is a common food in Viet Nam."
+  },
+  {
+   "id": "voc-306",
+   "theme": "Từ nối & học thuật",
+   "word": "compare",
+   "pos": "v",
+   "meaning": "so sánh",
+   "example": "Compare the two pictures."
+  },
+  {
+   "id": "voc-307",
+   "theme": "Từ nối & học thuật",
+   "word": "consider",
+   "pos": "v",
+   "meaning": "xem xét, coi như",
+   "example": "Consider all the choices carefully."
+  },
+  {
+   "id": "voc-308",
+   "theme": "Từ nối & học thuật",
+   "word": "contain",
+   "pos": "v",
+   "meaning": "chứa đựng",
+   "example": "This box contains old letters."
+  },
+  {
+   "id": "voc-309",
+   "theme": "Từ nối & học thuật",
+   "word": "describe",
+   "pos": "v",
+   "meaning": "mô tả",
+   "example": "Describe your best friend."
+  },
+  {
+   "id": "voc-310",
+   "theme": "Từ nối & học thuật",
+   "word": "develop",
+   "pos": "v",
+   "meaning": "phát triển",
+   "example": "Reading develops your mind."
+  },
+  {
+   "id": "voc-311",
+   "theme": "Từ nối & học thuật",
+   "word": "however",
+   "pos": "adv",
+   "meaning": "tuy nhiên",
+   "example": "He is poor; however, he is happy."
+  },
+  {
+   "id": "voc-312",
+   "theme": "Từ nối & học thuật",
+   "word": "improve",
+   "pos": "v",
+   "meaning": "cải thiện",
+   "example": "Practice to improve your speaking."
+  },
+  {
+   "id": "voc-313",
+   "theme": "Từ nối & học thuật",
+   "word": "include",
+   "pos": "v",
+   "meaning": "bao gồm",
+   "example": "The price includes breakfast."
+  },
+  {
+   "id": "voc-314",
+   "theme": "Từ nối & học thuật",
+   "word": "instead",
+   "pos": "adv",
+   "meaning": "thay vào đó",
+   "example": "Walk instead of taking a bus."
+  },
+  {
+   "id": "voc-315",
+   "theme": "Từ nối & học thuật",
+   "word": "necessary",
+   "pos": "adj",
+   "meaning": "cần thiết",
+   "example": "Sleep is necessary for health."
+  },
+  {
+   "id": "voc-316",
+   "theme": "Từ nối & học thuật",
+   "word": "opinion",
+   "pos": "n",
+   "meaning": "ý kiến",
+   "example": "In my opinion, maths is useful."
+  },
+  {
+   "id": "voc-317",
+   "theme": "Từ nối & học thuật",
+   "word": "perhaps",
+   "pos": "adv",
+   "meaning": "có lẽ",
+   "example": "Perhaps it will rain tomorrow."
+  },
+  {
+   "id": "voc-318",
+   "theme": "Từ nối & học thuật",
+   "word": "reason",
+   "pos": "n",
+   "meaning": "lý do",
+   "example": "Tell me the reason for your absence."
+  },
+  {
+   "id": "voc-319",
+   "theme": "Từ nối & học thuật",
+   "word": "therefore",
+   "pos": "adv",
+   "meaning": "vì vậy, do đó",
+   "example": "He studied hard; therefore, he passed."
+  },
+  {
+   "id": "voc-320",
+   "theme": "Từ nối & học thuật",
+   "word": "usually",
+   "pos": "adv",
+   "meaning": "thường xuyên, thường lệ",
+   "example": "We usually get up at six."
+  }
+ ],
+ "literature": [
+  {
+   "id": "lit-01",
+   "work": "Đồng chí",
+   "author": "Chính Hữu",
+   "front": "Tác giả + hình ảnh 'đầu súng trăng treo' thuộc bài thơ nào? Tình đồng chí nảy sinh từ đâu?",
+   "back": "Chính Hữu — Đồng chí. Người lính nông dân gặp nhau 'từ những phương trời chẳng hẹn quen nhau', chung cảnh 'súng bên súng, đầu sát bên đầu', 'đêm rét chung chăn'. Dẫn chứng cho tình đồng đội, vẻ đẹp người lính thời kháng chiến chống Pháp."
+  },
+  {
+   "id": "lit-02",
+   "work": "Bài thơ về tiểu đội xe không kính",
+   "author": "Phạm Tiến Duật",
+   "front": "'Không có kính, rồi xe không có đèn' — tác giả? Tư thế của người lái xe?",
+   "back": "Phạm Tiến Duật. Xe không kính vì bom giật, bom rung, nhưng người lái vẫn 'ung dung buồng lái ta ngồi', 'nhìn đất, nhìn trời, nhìn thẳng'. Dẫn chứng cho tinh thần lạc quan, dũng cảm của tuổi trẻ Trường Sơn."
+  },
+  {
+   "id": "lit-03",
+   "work": "Đoàn thuyền đánh cá",
+   "author": "Huy Cận",
+   "front": "Tác giả? Hình ảnh 'mặt trời xuống biển như hòn lửa' gợi điều gì?",
+   "back": "Huy Cận. Đoàn thuyền ra khơi lúc hoàng hôn, lao động trên biển đêm và trở về lúc bình minh. Thiên nhiên vũ trụ hòa với lao động: 'Câu hát căng buồm cùng gió khơi'. Dẫn chứng ca ngợi lao động và con người làm chủ biển khơi."
+  },
+  {
+   "id": "lit-04",
+   "work": "Bếp lửa",
+   "author": "Bằng Việt",
+   "front": "Hình ảnh bếp lửa gắn với ai? Câu 'Một bếp lửa chờn vờn sương sớm' gợi nhớ điều gì?",
+   "back": "Bằng Việt. Bếp lửa của bà nuôi cháu khôn lớn qua những năm gian khó: 'Cháu thương bà biết mấy nắng mưa'. Bếp lửa thành biểu tượng tình bà cháu, quê hương, nguồn cội."
+  },
+  {
+   "id": "lit-05",
+   "work": "Ánh trăng",
+   "author": "Nguyễn Duy",
+   "front": "'Hồi nhỏ sống với đồng / với sông rồi với bể' — bài thơ nhắc điều gì? Hình ảnh vầng trăng 'tròn vành vạnh'?",
+   "back": "Nguyễn Duy. Người lính sau chiến tranh sống trong phố, vô tình quên trăng; khi đèn điện tắt, trăng hiện ra 'như là đồng là bể'. Bài học đạo lý: thủy chung, không quên quá khứ gian lao, nghĩa tình."
+  },
+  {
+   "id": "lit-06",
+   "work": "Sang thu",
+   "author": "Hữu Thỉnh",
+   "front": "Tín hiệu sang thu trong khổ đầu? 'Sấm cũng bớt bất ngờ / trên hàng cây đứng tuổi' nghĩa là gì?",
+   "back": "Hữu Thỉnh. Hương ổi, gió se, sương chùng chình báo thu sang. Hình ảnh hàng cây đứng tuổi gợi con người từng trải, bình tĩnh trước biến động. Dẫn chứng cảm nhận tinh tế về thiên nhiên và đời người."
+  },
+  {
+   "id": "lit-07",
+   "work": "Nói với con",
+   "author": "Y Phương",
+   "front": "Người cha dặn con điều gì về quê hương? 'Người đồng mình' có phẩm chất gì?",
+   "back": "Y Phương (dân tộc Tày). Cha mong con lớn lên 'sống trên đá không chê đá gồ ghề', tự hào về người đồng mình 'thô sơ da thịt / chẳng mấy ai nhỏ bé đâu con'. Dẫn chứng tình cha con, ý chí vươn lên."
+  },
+  {
+   "id": "lit-08",
+   "work": "Mùa xuân nho nhỏ",
+   "author": "Thanh Hải",
+   "front": "Khát vọng 'làm một mùa xuân nho nhỏ' của tác giả? Bài thơ viết trong hoàn cảnh nào?",
+   "back": "Thanh Hải viết khi đang bệnh nặng. Mong được làm con chim hót, cành hoa, nốt trầm xao xuyến góp vào bản hòa ca đất nước: 'Một mùa xuân nho nhỏ / lặng lẽ dâng cho đời'. Dẫn chứng sống cống hiến, khiêm nhường."
+  },
+  {
+   "id": "lit-09",
+   "work": "Viếng lăng Bác",
+   "author": "Viễn Phương",
+   "front": "Hình ảnh 'hàng tre bát ngát' và 'mặt trời trong lăng' có ý nghĩa gì?",
+   "back": "Viễn Phương, người con miền Nam ra viếng Bác. Tre tượng trưng sức sống dân tộc; Bác như mặt trời soi sáng nhưng 'rất đỏ' mà gần gũi. Ước nguyện 'làm cây tre trung hiếu chốn này'. Dẫn chứng lòng kính yêu Bác Hồ."
+  },
+  {
+   "id": "lit-10",
+   "work": "Con cò",
+   "author": "Chế Lan Viên",
+   "front": "Hình tượng con cò trong bài thơ phát triển thế nào? Câu 'Con dù lớn vẫn là con của mẹ'?",
+   "back": "Chế Lan Viên. Con cò từ ca dao đi vào lời ru của mẹ, rồi thành biểu tượng tình mẹ suốt đời che chở con: 'Đi hết đời, lòng mẹ vẫn theo con'. Dẫn chứng tình mẫu tử thiêng liêng."
+  },
+  {
+   "id": "lit-11",
+   "work": "Làng",
+   "author": "Kim Lân",
+   "front": "Nhân vật ông Hai đau khổ nhất vì điều gì? Chi tiết ông khoe làng Chợ Dầu?",
+   "back": "Kim Lân. Ông Hai yêu làng Chợ Dầu, đi tản cư vẫn khoe làng; nghe tin làng theo giặc, ông 'cổ họng nghẹn ắng', xấu hổ, chỉ khi tin được cải chính mới vui. Dẫn chứng tình yêu làng quê gắn với yêu nước, tinh thần kháng chiến."
+  },
+  {
+   "id": "lit-12",
+   "work": "Lặng lẽ Sa Pa",
+   "author": "Nguyễn Thành Long",
+   "front": "Anh thanh niên làm công tác gì? Vì sao anh 'thèm người'?",
+   "back": "Nguyễn Thành Long. Anh thanh niên 27 tuổi một mình làm khí tượng trên đỉnh Yên Sơn, đo gió, đo mưa, báo thời tiết. Sống lặng lẽ, yêu nghề, hiếu khách. Dẫn chứng vẻ đẹp lao động thầm lặng, lý tưởng sống cống hiến."
+  },
+  {
+   "id": "lit-13",
+   "work": "Chiếc lược ngà",
+   "author": "Nguyễn Quang Sáng",
+   "front": "Vì sao bé Thu không nhận cha? Chiếc lược ngà có ý nghĩa gì?",
+   "back": "Nguyễn Quang Sáng. Ông Sáu xa nhà 8 năm, vết sẹo trên mặt khiến bé Thu sợ, không nhận cha; đến lúc ông sắp đi, bé mới gọi 'Ba!'. Ông Sáu làm chiếc lược ngà tặng con rồi hy sinh. Dẫn chứng tình cha con trong chiến tranh."
+  },
+  {
+   "id": "lit-14",
+   "work": "Những ngôi sao xa xôi",
+   "author": "Lê Minh Khuê",
+   "front": "Ba cô gái Phương Định, Nho, Thao làm nhiệm vụ gì? Vẻ đẹp của họ?",
+   "back": "Lê Minh Khuê. Ba nữ thanh niên xung phong trên cao điểm Trường Sơn, phá bom mở đường. Hồn nhiên, mơ mộng mà dũng cảm, trách nhiệm. Dẫn chứng vẻ đẹp tuổi trẻ Việt Nam thời chống Mỹ."
+  },
+  {
+   "id": "lit-15",
+   "work": "Bến quê",
+   "author": "Nguyễn Minh Châu",
+   "front": "Nhân vật Nhĩ nhận ra điều gì khi ngắm bãi bồi bên kia sông?",
+   "back": "Nguyễn Minh Châu. Nhĩ bệnh nặng, lần đầu để ý vẻ đẹp bãi bồi, hoa bằng lăng ngay bến quê mình sau cả đời đi xa. Bài học: trân trọng những điều bình dị, gần gũi quanh ta, đừng để lỡ những giá trị thật."
+  },
+  {
+   "id": "lit-16",
+   "work": "Chuyện người con gái Nam Xương",
+   "author": "Nguyễn Dữ",
+   "front": "Vũ Nương bị oan vì chi tiết nào? Cái bóng trên vách có vai trò gì?",
+   "back": "Nguyễn Dữ (Truyền kỳ mạn lục). Vũ Nương chỉ bóng mình trên vách bảo là cha bé Đản để dỗ con; Trương Sinh hiểu lầm, ghen tuông, nàng gieo mình xuống sông Hoàng Giang. Dẫn chứng số phận bi thảm của người phụ nữ xưa, thói ghen tuông mù quáng."
+  },
+  {
+   "id": "lit-17",
+   "work": "Hoàng Lê nhất thống chí",
+   "author": "Ngô gia văn phái",
+   "front": "Hình tượng vua Quang Trung hiện lên qua chi tiết nào trong hồi thứ mười bốn?",
+   "back": "Ngô gia văn phái. Quang Trung quyết đoán, hành quân thần tốc ra Bắc, đại phá quân Thanh dịp Tết Kỷ Dậu 1789, cưỡi voi đốc thúc, áo bào sạm khói súng. Dẫn chứng tài năng quân sự và lòng yêu nước của người anh hùng áo vải."
+  },
+  {
+   "id": "lit-18",
+   "work": "Truyện Kiều",
+   "author": "Nguyễn Du",
+   "front": "Thúy Kiều bán mình chuộc cha thể hiện điều gì? Câu 'Chữ tâm kia mới bằng ba chữ tài'?",
+   "back": "Nguyễn Du. Kiều tài sắc vẹn toàn nhưng 'hồng nhan bạc mệnh', bán mình cứu cha và em, lưu lạc 15 năm. Nguyễn Du đề cao chữ Tâm, lòng nhân đạo. Dẫn chứng cho thân phận con người trong xã hội phong kiến."
+  },
+  {
+   "id": "lit-19",
+   "work": "Lục Vân Tiên cứu Kiều Nguyệt Nga",
+   "author": "Nguyễn Đình Chiểu",
+   "front": "Lục Vân Tiên đánh cướp cứu người thể hiện phẩm chất gì? Câu 'Làm ơn há dễ trông người trả ơn'?",
+   "back": "Nguyễn Đình Chiểu. Vân Tiên văn võ song toàn, thấy chuyện bất bình ra tay cứu Kiều Nguyệt Nga, không màng trả ơn: 'Nhớ câu kiến ngãi bất vi / Làm người thế ấy cũng phi anh hùng'. Dẫn chứng tinh thần nghĩa hiệp, trọng nghĩa khinh tài."
+  },
+  {
+   "id": "lit-20",
+   "work": "Đồng dao mùa xuân",
+   "author": "Nguyễn Khoa Điềm",
+   "front": "Hình ảnh 'người lính' và 'mùa xuân' trong bài thơ gợi điều gì? (tác phẩm tham khảo)",
+   "back": "Nguyễn Khoa Điềm. Người lính ra trận mang theo mùa xuân đất nước, hy sinh để mùa xuân ở lại với quê hương. Dẫn chứng lý tưởng sống đẹp của tuổi trẻ thời chiến (đối chiếu chương trình sách đang học)."
+  },
+  {
+   "id": "lit-21",
+   "work": "Cố hương",
+   "author": "Lỗ Tấn",
+   "front": "Nhân vật Nhuận Thổ thay đổi thế nào sau 20 năm? Hình ảnh con đường ở cuối truyện?",
+   "back": "Lỗ Tấn (Trung Quốc). Nhuận Thổ từ cậu bé khỏe khoắn, hiểu biết thành người nông dân nghèo khổ, lễ phép gọi 'bẩm ông'. Cuối truyện: 'trên mặt đất làm gì có đường, người ta đi mãi thì thành đường thôi' — niềm hy vọng vào tương lai."
+  },
+  {
+   "id": "lit-22",
+   "work": "Hai cây phong",
+   "author": "Ai-ma-tốp",
+   "front": "Hai cây phong gắn với ai và có ý nghĩa gì với người kể chuyện?",
+   "back": "Ai-ma-tốp (Cư-rơ-gư-xtan). Hai cây phong trên đồi cao gắn với thầy Đuy-sen, người thầy đầu tiên của làng, và tuổi thơ của người kể. Biểu tượng của ước mơ, khát vọng vươn lên và lòng biết ơn thầy cô."
+  },
+  {
+   "id": "lit-23",
+   "work": "Mây và sóng",
+   "author": "Ta-go",
+   "front": "Em bé từ chối lời mời của mây và sóng vì điều gì?",
+   "back": "Ta-go (Ấn Độ). Mây và sóng rủ em bé chơi khắp trời biển, em từ chối vì muốn ở nhà chơi với mẹ: mẹ là bến bờ yêu thương. Dẫn chứng tình mẫu tử, trí tưởng tượng trẻ thơ."
+  },
+  {
+   "id": "lit-24",
+   "work": "Ông lão đánh cá và con cá vàng",
+   "author": "A. X. Pu-skin",
+   "front": "Vợ ông lão tham lam ra sao? Kết cục của bà?",
+   "back": "Pu-skin (Nga). Bà vợ đòi máng lợn mới, nhà đẹp, làm nhất phẩm phu nhân, nữ hoàng, rồi đòi làm long vương; cá vàng thu lại tất cả, bà trở về máng lợn sứt mẻ. Dẫn chứng phê phán lòng tham không đáy, bội bạc."
+  }
+ ],
+ "listening": [
+  {
+   "id": "lis-01",
+   "title": "At school",
+   "level": "Cơ bản",
+   "text": "My school is near my house, so I walk there every morning.",
+   "cloze": "My school is near my house, so I _____ there every morning.",
+   "answer": "walk"
+  },
+  {
+   "id": "lis-02",
+   "title": "My family",
+   "level": "Cơ bản",
+   "text": "There are four people in my family: my parents, my sister and me.",
+   "cloze": "There are four people in my family: my parents, my _____ and me.",
+   "answer": "sister"
+  },
+  {
+   "id": "lis-03",
+   "title": "A rainy day",
+   "level": "Cơ bản",
+   "text": "It rained heavily yesterday, so we stayed at home and read books.",
+   "cloze": "It rained _____ yesterday, so we stayed at home and read books.",
+   "answer": "heavily"
+  },
+  {
+   "id": "lis-04",
+   "title": "Breakfast",
+   "level": "Cơ bản",
+   "text": "For breakfast, I usually eat bread and drink a glass of milk.",
+   "cloze": "For breakfast, I usually eat bread and drink a glass of _____.",
+   "answer": "milk"
+  },
+  {
+   "id": "lis-05",
+   "title": "The library",
+   "level": "Cơ bản",
+   "text": "Our school library has many interesting books for students.",
+   "cloze": "Our school library has many _____ books for students.",
+   "answer": "interesting"
+  },
+  {
+   "id": "lis-06",
+   "title": "Football",
+   "level": "Cơ bản",
+   "text": "Nam plays football with his friends every Sunday afternoon.",
+   "cloze": "Nam plays football with his friends every _____ afternoon.",
+   "answer": "Sunday"
+  },
+  {
+   "id": "lis-07",
+   "title": "The market",
+   "level": "Cơ bản",
+   "text": "My mother buys fresh vegetables at the market near our house.",
+   "cloze": "My mother buys fresh _____ at the market near our house.",
+   "answer": "vegetables"
+  },
+  {
+   "id": "lis-08",
+   "title": "A new friend",
+   "level": "Cơ bản",
+   "text": "Lan is my new friend. She is kind and always helps me with homework.",
+   "cloze": "Lan is my new friend. She is _____ and always helps me with homework.",
+   "answer": "kind"
+  },
+  {
+   "id": "lis-09",
+   "title": "Weather",
+   "level": "Cơ bản",
+   "text": "Today is sunny and warm, so we will have a picnic in the park.",
+   "cloze": "Today is sunny and warm, so we will have a _____ in the park.",
+   "answer": "picnic"
+  },
+  {
+   "id": "lis-10",
+   "title": "The bus",
+   "level": "Cơ bản",
+   "text": "The bus was late this morning because the traffic was very heavy.",
+   "cloze": "The bus was late this morning because the _____ was very heavy.",
+   "answer": "traffic"
+  },
+  {
+   "id": "lis-11",
+   "title": "English class",
+   "level": "Trung bình",
+   "text": "In English class, we practise speaking in pairs and learn new words every day.",
+   "cloze": "In English class, we _____ speaking in pairs and learn new words every day.",
+   "answer": "practise"
+  },
+  {
+   "id": "lis-12",
+   "title": "Protect trees",
+   "level": "Trung bình",
+   "text": "Planting more trees helps keep the air clean and gives homes to birds.",
+   "cloze": "Planting more trees helps keep the air _____ and gives homes to birds.",
+   "answer": "clean"
+  },
+  {
+   "id": "lis-13",
+   "title": "A trip to Hue",
+   "level": "Trung bình",
+   "text": "Last summer, my family visited Hue and saw the old citadel and the Perfume River.",
+   "cloze": "Last summer, my family visited Hue and saw the old _____ and the Perfume River.",
+   "answer": "citadel"
+  },
+  {
+   "id": "lis-14",
+   "title": "Healthy habits",
+   "level": "Trung bình",
+   "text": "To stay healthy, you should exercise regularly and eat plenty of fruit.",
+   "cloze": "To stay healthy, you should exercise _____ and eat plenty of fruit.",
+   "answer": "regularly"
+  },
+  {
+   "id": "lis-15",
+   "title": "The internet",
+   "level": "Trung bình",
+   "text": "Students can find useful information on the internet, but they must check it carefully.",
+   "cloze": "Students can find useful information on the internet, but they must check it _____.",
+   "answer": "carefully"
+  },
+  {
+   "id": "lis-16",
+   "title": "My grandmother",
+   "level": "Trung bình",
+   "text": "My grandmother tells wonderful stories about her childhood in the countryside.",
+   "cloze": "My grandmother tells wonderful stories about her _____ in the countryside.",
+   "answer": "childhood"
+  },
+  {
+   "id": "lis-17",
+   "title": "Saving water",
+   "level": "Trung bình",
+   "text": "Turn off the tap while you brush your teeth to save clean water.",
+   "cloze": "Turn off the _____ while you brush your teeth to save clean water.",
+   "answer": "tap"
+  },
+  {
+   "id": "lis-18",
+   "title": "A science lesson",
+   "level": "Trung bình",
+   "text": "In science lessons, we do experiments and learn how plants grow.",
+   "cloze": "In science lessons, we do _____ and learn how plants grow.",
+   "answer": "experiments"
+  },
+  {
+   "id": "lis-19",
+   "title": "The festival",
+   "level": "Trung bình",
+   "text": "During the festival, people wear colourful clothes and enjoy traditional music.",
+   "cloze": "During the festival, people wear _____ clothes and enjoy traditional music.",
+   "answer": "colourful"
+  },
+  {
+   "id": "lis-20",
+   "title": "Future job",
+   "level": "Trung bình",
+   "text": "Minh wants to become a doctor because he wants to help sick people.",
+   "cloze": "Minh wants to become a _____ because he wants to help sick people.",
+   "answer": "doctor"
+  },
+  {
+   "id": "lis-21",
+   "title": "Online learning",
+   "level": "Nâng cao",
+   "text": "Online learning allows students in remote areas to join lessons without travelling far from home.",
+   "cloze": "Online learning allows students in _____ areas to join lessons without travelling far from home.",
+   "answer": "remote"
+  },
+  {
+   "id": "lis-22",
+   "title": "Climate change",
+   "level": "Nâng cao",
+   "text": "Climate change causes stronger storms and longer droughts in many parts of the world.",
+   "cloze": "Climate change causes stronger storms and longer _____ in many parts of the world.",
+   "answer": "droughts"
+  },
+  {
+   "id": "lis-23",
+   "title": "A famous writer",
+   "level": "Nâng cao",
+   "text": "The famous writer spent his youth in a small village, which later inspired many of his stories.",
+   "cloze": "The famous writer spent his youth in a small village, which later _____ many of his stories.",
+   "answer": "inspired"
+  },
+  {
+   "id": "lis-24",
+   "title": "Teamwork",
+   "level": "Nâng cao",
+   "text": "Working in a team teaches students to listen to others and share responsibility for the final result.",
+   "cloze": "Working in a team teaches students to listen to others and share _____ for the final result.",
+   "answer": "responsibility"
+  },
+  {
+   "id": "lis-25",
+   "title": "City life",
+   "level": "Nâng cao",
+   "text": "Although city life is convenient, many people miss the quiet atmosphere of the countryside.",
+   "cloze": "Although city life is _____, many people miss the quiet atmosphere of the countryside.",
+   "answer": "convenient"
+  },
+  {
+   "id": "lis-26",
+   "title": "Renewable energy",
+   "level": "Nâng cao",
+   "text": "Solar and wind power are renewable sources of energy that do not pollute the environment.",
+   "cloze": "Solar and wind power are _____ sources of energy that do not pollute the environment.",
+   "answer": "renewable"
+  },
+  {
+   "id": "lis-27",
+   "title": "The museum visit",
+   "level": "Nâng cao",
+   "text": "The guide explained how people lived hundreds of years ago and showed us ancient tools made of stone.",
+   "cloze": "The guide explained how people lived hundreds of years ago and showed us _____ tools made of stone.",
+   "answer": "ancient"
+  },
+  {
+   "id": "lis-28",
+   "title": "A good habit",
+   "level": "Nâng cao",
+   "text": "Reading for twenty minutes before bed improves your vocabulary and helps you sleep better.",
+   "cloze": "Reading for twenty minutes before bed improves your _____ and helps you sleep better.",
+   "answer": "vocabulary"
+  },
+  {
+   "id": "lis-29",
+   "title": "Volunteers",
+   "level": "Nâng cao",
+   "text": "Young volunteers cleaned the beach on Saturday and collected more than fifty bags of rubbish.",
+   "cloze": "Young volunteers cleaned the beach on Saturday and collected more than fifty bags of _____.",
+   "answer": "rubbish"
+  },
+  {
+   "id": "lis-30",
+   "title": "Exam preparation",
+   "level": "Nâng cao",
+   "text": "Preparing for the entrance exam requires a clear plan, regular revision and enough rest before the big day.",
+   "cloze": "Preparing for the entrance exam requires a clear plan, regular _____ and enough rest before the big day.",
+   "answer": "revision"
+  }
+ ]
+}

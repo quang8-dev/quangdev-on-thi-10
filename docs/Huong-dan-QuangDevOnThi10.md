@@ -8,7 +8,7 @@ máy tính Windows, mở bằng trình duyệt; điện thoại cùng Wi-Fi cũn
 
 ## 1. Cài đặt
 
-1. Chạy file `QuangDevOnThi10-Setup-v0.2.exe`.
+1. Chạy file `QuangDevOnThi10-Setup-v0.3.exe`.
 2. Chọn **1. Cài đặt / nâng cấp** (không cần quyền admin).
 3. Cài xong, bấm shortcut **QuangDev Ôn Thi 10** trên Desktop hoặc Start Menu.
 4. Trình duyệt tự mở trang của phần mềm (địa chỉ `http://127.0.0.1:8796/`).
@@ -112,3 +112,29 @@ trình, app tự chuyển sang thư mục AppData của người dùng. Sao ché
   giãn mốc, sai thì quay về mốc 1 ngày. Mục "Ôn câu đến hạn hôm nay" trên
   trang chính.
 - Tiến độ cũ giữ nguyên khi nâng cấp.
+
+## 8. Điểm mới v0.3
+
+- **Flashcard** (tab Flashcard): 380 thẻ — công thức Toán, 320 từ vựng
+  Tiếng Anh theo chủ đề lớp 9, dẫn chứng Ngữ văn. Bấm vào thẻ để lật,
+  đánh dấu **Thuộc** (giãn mốc ôn 1 → 3 → 7 ngày) hoặc **Chưa thuộc**
+  (ôn lại ngày mai); lọc theo chuyên đề/chủ đề, xáo trộn, hoặc chỉ ôn thẻ
+  đến hạn hôm nay. Thẻ từ vựng có nút đọc phát âm.
+- **Nghe tiếng Anh** (tab Nghe Anh): 30 câu/đoạn nghe chép chính tả và
+  điền từ còn thiếu, chấm ngay, chỉnh được tốc độ đọc. Bài nghe dùng
+  **giọng đọc (TTS) của máy/trình duyệt — cần có giọng tiếng Anh trên
+  máy** (Windows: Settings → Time & language → Speech; Chrome/Edge thường
+  có sẵn). Không cần mạng.
+- **In ấn** (tab In ấn): in/lưu PDF **sổ tay công thức** theo chuyên đề và
+  **phiếu bài tập** chọn môn/chuyên đề/số câu/mức độ. Trang in mở ở tab
+  mới, bấm **In / Lưu PDF** rồi chọn máy in hoặc "Save as PDF". Đáp án +
+  lời giải nằm riêng ở **trang cuối** — chỉ in phần đề cho học sinh.
+  Phiếu có mã seed: nhập lại seed để in đúng phiếu cũ.
+- **Kho đề** (tab Kho đề): 27 bộ đề mẫu theo cấu trúc tham khảo Hà Nội /
+  TP.HCM / Đà Nẵng và năm học 2024-2025 đến 2026-2027 cho cả 3 môn, sinh
+  theo ma trận chuyên đề/mức độ cố định (seed lưu sẵn nên đề ổn định).
+  **Đây là đề mẫu tự biên soạn theo cấu trúc tham khảo, không phải đề
+  chính thức của Sở GD&ĐT.** Bấm **Làm đề** để thi bấm giờ hoặc **In đề**
+  để in/lưu PDF kèm đáp án trang cuối.
+- Tiến độ cũ giữ nguyên khi nâng cấp từ v0.2; file sao lưu JSON kèm thêm
+  tiến độ flashcard và lịch sử nghe.

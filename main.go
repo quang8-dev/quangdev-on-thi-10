@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math/rand"
 	"net"
 	"net/http"
@@ -129,7 +130,7 @@ func (a *App) routes() http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, appHTML)
+		io.WriteString(w, appHTML)
 	})
 	mux.HandleFunc("/icon.png", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/png")
@@ -143,7 +144,9 @@ func (a *App) routes() http.Handler {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		writeJSON(w, map[string]any{"app": "QuangDev Ôn Thi 10", "version": version, "ok": true,
-			"topics": len(a.topics), "questions": len(a.allQuestions())})
+			"topics": len(a.topics), "questions": len(a.allQuestions()),
+			"flashcards": len(a.flashcards()), "vocab": len(a.study.Vocab),
+			"listening": len(a.study.Listening), "exam_sets": len(examBankSets())})
 	})
 	mux.HandleFunc("/api/shutdown", a.shutdown)
 	mux.HandleFunc("/api/bootstrap", a.bootstrap)
@@ -171,6 +174,15 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("/api/license/revoke", a.licenseRevoke)
 	mux.HandleFunc("/api/license/revocation/import", a.revocationImport)
 	mux.HandleFunc("/api/customers", a.customers)
+	mux.HandleFunc("/api/flashcards", a.flashcardsList)
+	mux.HandleFunc("/api/flashcards/mark", a.flashMark)
+	mux.HandleFunc("/api/listening", a.listeningList)
+	mux.HandleFunc("/api/listening/text", a.listeningText)
+	mux.HandleFunc("/api/listening/check", a.listeningCheck)
+	mux.HandleFunc("/api/exam-bank", a.examBankList)
+	mux.HandleFunc("/print/formulas", a.printFormulas)
+	mux.HandleFunc("/print/worksheet", a.printWorksheet)
+	mux.HandleFunc("/print/exam-set", a.printExamSet)
 	mux.HandleFunc("/api/backup/export", a.backupExport)
 	mux.HandleFunc("/api/backup/import", a.backupImport)
 	return mux
@@ -204,7 +216,10 @@ func (a *App) bootstrap(w http.ResponseWriter, r *http.Request) {
 		"version": version, "subjects": subjectNames, "levels": levelNames,
 		"types": typeNames, "exam_structures": examStructuresInfo(),
 		"question_counts": counts, "topics": topicMeta,
-		"students": a.store.Students, "license": a.licenseStatus(time.Now()),
+		"flashcard_counts": a.flashCounts(""), "vocab_count": len(a.study.Vocab),
+		"listening_count": len(a.study.Listening), "exam_bank_count": len(examBankSets()),
+		"exam_bank_note": examBankDisclaimer,
+		"students":       a.store.Students, "license": a.licenseStatus(time.Now()),
 		"plans": a.store.licensePlans(), "purchase_info": a.store.purchaseInfo(),
 		"gemini_set": a.store.GeminiKeyEnc != "", "gemini_model": geminiModelOf(a.store),
 		"is_default_password": a.store.AdminHash == hashSecret(defaultAdminPassword),
@@ -305,6 +320,8 @@ func (a *App) deleteStudent(w http.ResponseWriter, r *http.Request) {
 	a.store.Attempts = attempts
 	delete(a.store.WrongBook, in.ID)
 	delete(a.store.Marked, in.ID)
+	delete(a.store.FlashProgress, in.ID)
+	delete(a.store.ListeningLog, in.ID)
 	a.saveLocked()
 	writeJSON(w, map[string]any{"ok": true})
 }
@@ -372,6 +389,7 @@ func (a *App) sessionStart(w http.ResponseWriter, r *http.Request) {
 		StudentID   string   `json:"student_id"`
 		QuestionIDs []string `json:"question_ids"`
 		Structure   string   `json:"structure"`
+		ExamSetID   string   `json:"exam_set_id"`
 		Order       string   `json:"order"`
 		Progressive bool     `json:"progressive"`
 	}
@@ -385,6 +403,17 @@ func (a *App) sessionStart(w http.ResponseWriter, r *http.Request) {
 	title := ""
 	structure := structureByID(in.Structure)
 	switch in.Kind {
+	case "de-mau": // kho đề mẫu tỉnh/năm, seed cố định nên đề ổn định
+		set, ok := examSetByID(in.ExamSetID)
+		if !ok {
+			writeErr(w, 400, "Chọn bộ đề mẫu trong Kho đề")
+			return
+		}
+		in.Subject = set.Subject
+		eqs = a.buildMatrixExam(set)
+		minutes = set.Minutes
+		title = set.Name
+		structure = structureByID(set.StructureID)
 	case "thi-thu":
 		if subjectNames[in.Subject] == "" {
 			writeErr(w, 400, "Chọn môn thi thử: Toán, Văn hoặc Anh")
@@ -1024,14 +1053,16 @@ func (a *App) customers(w http.ResponseWriter, r *http.Request) {
 // ---- Sao lưu / khôi phục tiến độ ----
 
 type backupData struct {
-	App               string                  `json:"app"`
-	Version           string                  `json:"version"`
-	ExportedAt        time.Time               `json:"exported_at"`
-	Students          []Student               `json:"students"`
-	Attempts          []Attempt               `json:"attempts"`
-	WrongBook         map[string][]WrongEntry `json:"wrong_book"`
-	Marked            map[string][]string     `json:"marked"`
-	PersonalQuestions []Question              `json:"personal_questions,omitempty"`
+	App               string                           `json:"app"`
+	Version           string                           `json:"version"`
+	ExportedAt        time.Time                        `json:"exported_at"`
+	Students          []Student                        `json:"students"`
+	Attempts          []Attempt                        `json:"attempts"`
+	WrongBook         map[string][]WrongEntry          `json:"wrong_book"`
+	Marked            map[string][]string              `json:"marked"`
+	PersonalQuestions []Question                       `json:"personal_questions,omitempty"`
+	FlashProgress     map[string]map[string]FlashState `json:"flash_progress,omitempty"`
+	ListeningLog      map[string][]ListeningRec        `json:"listening_log,omitempty"`
 }
 
 func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
@@ -1040,12 +1071,15 @@ func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
 	defer a.mu.Unlock()
 	b := backupData{App: "quangdev-on-thi-10", Version: version, ExportedAt: time.Now(),
 		WrongBook: map[string][]WrongEntry{}, Marked: map[string][]string{},
+		FlashProgress: map[string]map[string]FlashState{}, ListeningLog: map[string][]ListeningRec{},
 		PersonalQuestions: a.store.PersonalQuestions}
 	for _, s := range a.store.Students {
 		if studentID == "" || s.ID == studentID {
 			b.Students = append(b.Students, s)
 			b.WrongBook[s.ID] = a.store.WrongBook[s.ID]
 			b.Marked[s.ID] = a.store.Marked[s.ID]
+			b.FlashProgress[s.ID] = a.store.FlashProgress[s.ID]
+			b.ListeningLog[s.ID] = a.store.ListeningLog[s.ID]
 		}
 	}
 	for _, at := range a.store.Attempts {
@@ -1077,6 +1111,8 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 		a.store.WrongBook = in.Data.WrongBook
 		a.store.Marked = in.Data.Marked
 		a.store.PersonalQuestions = in.Data.PersonalQuestions
+		a.store.FlashProgress = in.Data.FlashProgress
+		a.store.ListeningLog = in.Data.ListeningLog
 	} else {
 		studentIDs := map[string]bool{}
 		for _, s := range a.store.Students {
@@ -1118,6 +1154,33 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		if a.store.FlashProgress == nil {
+			a.store.FlashProgress = map[string]map[string]FlashState{}
+		}
+		for sid, cards := range in.Data.FlashProgress {
+			if a.store.FlashProgress[sid] == nil {
+				a.store.FlashProgress[sid] = map[string]FlashState{}
+			}
+			for cid, st := range cards {
+				if _, ok := a.store.FlashProgress[sid][cid]; !ok {
+					a.store.FlashProgress[sid][cid] = st
+				}
+			}
+		}
+		if a.store.ListeningLog == nil {
+			a.store.ListeningLog = map[string][]ListeningRec{}
+		}
+		for sid, recs := range in.Data.ListeningLog {
+			seen := map[string]bool{}
+			for _, r := range a.store.ListeningLog[sid] {
+				seen[r.ItemID+r.At.String()] = true
+			}
+			for _, r := range recs {
+				if !seen[r.ItemID+r.At.String()] {
+					a.store.ListeningLog[sid] = append(a.store.ListeningLog[sid], r)
+				}
+			}
+		}
 		qIDs := map[string]bool{}
 		for _, q := range a.store.PersonalQuestions {
 			qIDs[q.ID] = true
@@ -1133,6 +1196,12 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 	}
 	if a.store.Marked == nil {
 		a.store.Marked = map[string][]string{}
+	}
+	if a.store.FlashProgress == nil {
+		a.store.FlashProgress = map[string]map[string]FlashState{}
+	}
+	if a.store.ListeningLog == nil {
+		a.store.ListeningLog = map[string][]ListeningRec{}
 	}
 	a.saveLocked()
 	writeJSON(w, map[string]any{"ok": true, "students": len(a.store.Students), "attempts": len(a.store.Attempts)})

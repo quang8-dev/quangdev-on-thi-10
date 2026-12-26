@@ -15,7 +15,7 @@ DIST="$HOME/workspace/your_files"
 mkdir -p "$DIST"
 
 # 1. Nhung du lieu that tu ../data (cung schema ban Windows)
-for f in topics.json questions.json; do
+for f in topics.json questions.json study.json; do
   if [ ! -s "../data/$f" ]; then echo "THIEU ../data/$f - chua build duoc"; exit 1; fi
   cp "../data/$f" "app/src/main/assets/$f"
 done
@@ -23,8 +23,9 @@ python3 - <<'PY'
 import json
 t=json.load(open('app/src/main/assets/topics.json'))
 q=json.load(open('app/src/main/assets/questions.json'))
+st=json.load(open('app/src/main/assets/study.json'))
 from collections import Counter
-print(f"topics={len(t)} questions={len(q)} theo mon={dict(Counter(x['subject'] for x in q))}")
+print(f"topics={len(t)} questions={len(q)} theo mon={dict(Counter(x['subject'] for x in q))} vocab={len(st['vocab'])} literature={len(st['literature'])} listening={len(st['listening'])}")
 PY
 
 [ -f "$OUT/debug.keystore" ] && cp "$OUT/debug.keystore" /tmp/onthi10-debug.keystore
@@ -39,7 +40,7 @@ rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
   --java "$OUT/gen" \
   -A app/src/main/assets \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 2 --version-name 0.2 \
+  --version-code 3 --version-name 0.3 \
   "$OUT/res.zip"
 
 # 3. R.java -> class (neu co)
@@ -66,7 +67,7 @@ if [ ! -f "$OUT/debug.keystore" ]; then
     -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
     -validity 10000 -dname "CN=Android Debug,O=QuangDev,C=VN" >/dev/null 2>&1
 fi
-APK="$DIST/QuangDevOnThi10-v0.2.apk"
+APK="$DIST/QuangDevOnThi10-v0.3.apk"
 "$BT/apksigner" sign --ks "$OUT/debug.keystore" --ks-pass pass:android \
   --key-pass pass:android --out "$APK" "$OUT/app-aligned.apk"
 "$BT/apksigner" verify --print-certs "$APK" | head -3

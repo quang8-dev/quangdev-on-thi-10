@@ -1,6 +1,6 @@
 package main
 
-// QuangDev Ôn Thi 10 v0.2 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
+// QuangDev Ôn Thi 10 v0.3 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
 // một file .exe Windows offline, giao diện web tiếng Việt.
 // Dữ liệu chuyên đề + câu hỏi nhúng bằng go:embed (data/topics.json,
 // data/questions.json); tiến độ học sinh lưu JSON trong thư mục data
@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const version = "0.2.0"
+const version = "0.3.0"
 
 // Mật khẩu quản trị mặc định bản DEV theo quy ước năm viết phần mềm.
 // Trước khi bán phải đổi khóa chính thức bằng mật khẩu thật (xem RELEASE.md).
@@ -32,6 +32,9 @@ var embeddedTopics []byte
 
 //go:embed data/questions.json
 var embeddedQuestions []byte
+
+//go:embed data/study.json
+var embeddedStudy []byte
 
 //go:embed assets/icon.png
 var iconPNG []byte
@@ -172,9 +175,13 @@ type Store struct {
 	WrongBook          map[string][]WrongEntry `json:"wrong_book"` // studentID -> entries
 	Marked             map[string][]string     `json:"marked"`     // studentID -> questionIDs khó
 	PersonalQuestions  []Question              `json:"personal_questions,omitempty"`
-	Customers          []Customer              `json:"customers,omitempty"`
-	GeminiKeyEnc       string                  `json:"gemini_key_enc,omitempty"` // AES-GCM, không hiện lại
-	GeminiModel        string                  `json:"gemini_model,omitempty"`
+	// v0.3: tiến độ flashcard + lịch sử nghe theo học sinh (dữ liệu cũ
+	// không có hai field này vẫn đọc được, mặc định trống).
+	FlashProgress map[string]map[string]FlashState `json:"flash_progress,omitempty"`
+	ListeningLog  map[string][]ListeningRec        `json:"listening_log,omitempty"`
+	Customers     []Customer                       `json:"customers,omitempty"`
+	GeminiKeyEnc  string                           `json:"gemini_key_enc,omitempty"` // AES-GCM, không hiện lại
+	GeminiModel   string                           `json:"gemini_model,omitempty"`
 }
 
 type App struct {
@@ -183,6 +190,7 @@ type App struct {
 	store     Store
 	topics    []Topic
 	questions []Question // ngân hàng gốc nhúng
+	study     StudyData  // từ vựng/dẫn chứng/bài nghe v0.3
 	tokens    map[string]time.Time
 }
 
@@ -233,6 +241,7 @@ func loadApp(dir string) (*App, error) {
 	if err := json.Unmarshal(embeddedQuestions, &a.questions); err != nil {
 		return nil, fmt.Errorf("data/questions.json không đọc được: %w", err)
 	}
+	a.study = loadStudyData()
 	path := filepath.Join(dir, "on-thi-10.json")
 	raw, err := os.ReadFile(path)
 	if err == nil && len(raw) > 0 {
@@ -253,6 +262,12 @@ func loadApp(dir string) (*App, error) {
 	}
 	if a.store.Marked == nil {
 		a.store.Marked = map[string][]string{}
+	}
+	if a.store.FlashProgress == nil {
+		a.store.FlashProgress = map[string]map[string]FlashState{}
+	}
+	if a.store.ListeningLog == nil {
+		a.store.ListeningLog = map[string][]ListeningRec{}
 	}
 	if a.store.Students == nil {
 		a.store.Students = []Student{}

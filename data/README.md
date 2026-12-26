@@ -1,4 +1,4 @@
-# Ngân hàng câu hỏi + kiến thức — QuangDev Ôn Thi 10 v0.2
+# Ngân hàng câu hỏi + kiến thức — QuangDev Ôn Thi 10 v0.3
 
 Dữ liệu gốc, tự biên soạn bằng script tham số hoá (`generate_questions.py` cho 970 câu v0.1 và `generate_questions_v2.py` cho phần mở rộng v0.2, seed cố định); không sao chép nguyên văn đề thi/tài liệu có bản quyền. Chạy `python3 generate_questions_v2.py` để tái tạo `questions.json`, file README này và đồng bộ bản sao sang `android-app/app/src/main/assets/questions.json`. 970 câu cũ và ID cũ được giữ nguyên; ID mới tiếp nối số theo từng môn.
 
@@ -77,3 +77,12 @@ Trường bắt buộc: `id, subject, topic, level, type, question, options, ans
 - Ngữ văn: danh mục tác phẩm lớp 9 theo chương trình mới có thể khác nhau giữa các bộ sách; cần đối chiếu bộ sách trường đang học (đã ghi trong chuyên đề `tac-pham-lop-9`).
 - Toán: đáp án được script tính từ tham số (không gõ tay kết quả); script tự kiểm chứng không trùng id/câu hỏi, đáp án hợp lệ theo từng dạng, `ghep-noi`/`sap-xep` là hoán vị, `dung-sai` đúng độ dài `items`, mỗi dạng mới ≥ 40 câu, mỗi môn ≥ 600 câu, tổng ≥ 1.800 câu.
 - Câu tự luận/viết đoạn có đáp án mẫu dạng dàn ý trong trường `answer`.
+
+## Dữ liệu học v0.3 (`study.json`)
+
+Tự biên soạn, sinh bởi `generate_study.py` (chạy lại để tái tạo `study.json`):
+`vocab` 320 từ vựng Tiếng Anh theo 11 chủ đề lớp 9 (từ/loại từ/nghĩa/ví dụ),
+`literature` 24 thẻ dẫn chứng Ngữ văn (tác phẩm/tác giả/mặt trước gợi nhớ/
+mặt sau dẫn chứng), `listening` 30 bài nghe (câu/đoạn + bản điền từ `cloze`
+với `_____` + đáp án từ còn thiếu). Thẻ flashcard công thức Toán lấy từ
+`formulas` của `topics.json` (36 thẻ). Tổng flashcard: 380 thẻ.

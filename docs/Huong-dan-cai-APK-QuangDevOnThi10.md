@@ -1,6 +1,6 @@
-# Hướng dẫn cài QuangDev Ôn Thi 10 trên điện thoại Android (v0.2)
+# Hướng dẫn cài QuangDev Ôn Thi 10 trên điện thoại Android (v0.3)
 
-File cài: **QuangDevOnThi10-v0.2.apk** — app ôn thi vào lớp 10 (Toán / Ngữ văn /
+File cài: **QuangDevOnThi10-v0.3.apk** — app ôn thi vào lớp 10 (Toán / Ngữ văn /
 Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, không cần mạng.
 
 ## Yêu cầu
@@ -10,7 +10,7 @@ Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, khô
 
 ## Cách cài (5 phút)
 
-1. Chép file `QuangDevOnThi10-v0.2.apk` vào điện thoại (qua Zalo, email, cáp USB,
+1. Chép file `QuangDevOnThi10-v0.3.apk` vào điện thoại (qua Zalo, email, cáp USB,
    Google Drive…), rồi mở file đó trong ứng dụng **Tệp / Files** hoặc ngay trong
    Zalo/email.
 2. Nếu máy báo **"Vì lý do bảo mật, điện thoại không được phép cài ứng dụng
@@ -42,7 +42,18 @@ Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, khô
 - **Sổ câu sai**: câu sai tự vào sổ; luyện lại đúng sẽ tự rời sổ. Bấm ☆ để
   **đánh dấu câu khó**.
 - **Biểu đồ mạnh/yếu**: xem môn/chuyên đề nào yếu để ôn trước.
+- **Flashcard**: công thức Toán, 320 từ vựng Anh theo chủ đề, dẫn chứng
+  Văn; lật thẻ, thuộc/chưa thuộc, ôn ngắt quãng 1/3/7 ngày.
+- **Nghe tiếng Anh**: chép chính tả + điền từ, chấm ngay, chỉnh tốc độ.
+  Dùng giọng đọc (TTS) của điện thoại — **cần giọng tiếng Anh trên máy**
+  (Cài đặt → Ngôn ngữ → Chuyển văn bản thành giọng nói → cài giọng English).
+- **Sổ tay & phiếu bài tập**: in/lưu PDF qua Android Print hoặc chia sẻ
+  text/HTML; đáp án ở trang cuối.
+- **Kho đề mẫu tỉnh/năm**: Hà Nội/TP.HCM/Đà Nẵng × 3 năm học × 3 môn, ma
+  trận + seed cố định. Đề mẫu tự biên soạn theo cấu trúc tham khảo, không
+  phải đề chính thức.
 - Tiến độ lưu ngay trên điện thoại; gỡ app sẽ mất tiến độ nếu chưa xuất đồng bộ.
+  Cài v0.3 đè v0.2 giữ nguyên tiến độ cũ.
 
 ## Đồng bộ tiến độ với máy tính (Windows)
 
@@ -52,7 +63,7 @@ Trong app: **🔄 Đồng bộ tiến độ với máy tính**.
   `quangdev-on-thi-10-tien-do.json` rồi mang sang máy tính.
 - **Nhập**: dán chuỗi JSON hoặc chọn file `.json` xuất từ máy tính/điện thoại
   khác. Dữ liệu được **gộp thêm**, nhập lại cùng file không bị nhân đôi.
-- Giới hạn v0.2: đồng bộ thủ công bằng file/chuỗi JSON, chưa tự động qua mạng.
+- Giới hạn v0.3: đồng bộ thủ công bằng file/chuỗi JSON, chưa tự động qua mạng.
   File dùng đúng định dạng dữ liệu của bản Windows
   (`students/attempts/wrong_book/marked`).
 
@@ -63,5 +74,5 @@ Trong app: **🔄 Đồng bộ tiến độ với máy tính**.
 - Cài bản mới đè lên bản cũ (cùng chữ ký) sẽ giữ nguyên tiến độ.
 
 ---
-QuangDev Ôn Thi 10 v0.2 • Trợ lý Thơm AI • Bản ký debug để cài thử trực tiếp,
+QuangDev Ôn Thi 10 v0.3 • Trợ lý Thơm AI • Bản ký debug để cài thử trực tiếp,
 chưa đăng Google Play.
