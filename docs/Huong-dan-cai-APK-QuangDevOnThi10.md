@@ -1,0 +1,67 @@
+# Hướng dẫn cài QuangDev Ôn Thi 10 trên điện thoại Android (v0.1)
+
+File cài: **QuangDevOnThi10-v0.1.apk** — app ôn thi vào lớp 10 (Toán / Ngữ văn /
+Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, không cần mạng.
+
+## Yêu cầu
+
+- Điện thoại/máy tính bảng Android **8.0 trở lên**.
+- Khoảng vài MB bộ nhớ trống.
+
+## Cách cài (5 phút)
+
+1. Chép file `QuangDevOnThi10-v0.1.apk` vào điện thoại (qua Zalo, email, cáp USB,
+   Google Drive…), rồi mở file đó trong ứng dụng **Tệp / Files** hoặc ngay trong
+   Zalo/email.
+2. Nếu máy báo **"Vì lý do bảo mật, điện thoại không được phép cài ứng dụng
+   không xác định từ nguồn này"** → bấm **Cài đặt** trong hộp thoại → bật
+   **Cho phép từ nguồn này** → quay lại bấm **Cài đặt**.
+   - Samsung: *Cài đặt → Sinh trắc học và bảo mật → Cài đặt ứng dụng không xác định*
+     → chọn ứng dụng bạn dùng để mở file (Zalo/Files) → bật *Cho phép*.
+   - Xiaomi/Redmi: *Cài đặt → Bảo vệ quyền riêng tư → Quyền đặc biệt → Cài đặt
+     ứng dụng không xác định* → chọn ứng dụng mở file → bật *Cho phép*.
+   - Oppo/Vivo/Realme: làm tương tự trong *Cài đặt → Bảo mật* hoặc bấm nút
+     **Cài đặt** ngay trong hộp thoại cảnh báo.
+3. Nếu **Play Protect** hiện cảnh báo "Ứng dụng chưa được nhận diện / có thể gây
+   hại" (vì app chưa đăng Google Play) → bấm **Vẫn cài đặt** (hoặc **Chi tiết →
+   Vẫn cài đặt**). Đây là cảnh báo mặc định với mọi file APK cài ngoài Play Store.
+4. Cài xong bấm **Mở**, hoặc tìm biểu tượng **QuangDev Ôn Thi 10** (hình Thơm AI)
+   trên màn hình chính.
+
+> Chỉ cài file APK nhận từ QuangDev/Thơm AI. Không cài file cùng tên từ nguồn lạ.
+
+## Dùng nhanh
+
+- **Học kiến thức**: chọn môn → chuyên đề → *Kiến thức* (lý thuyết, công thức,
+  ví dụ mẫu, lỗi hay gặp, mẹo làm bài).
+- **Luyện ngay**: 10 câu/chuyên đề, chấm ngay từng câu kèm giải thích.
+- **Test nhanh 15 phút**: 15 câu bấm giờ, chấm thang 10.
+- **Thi thử**: Toán 120 phút/25 câu, Ngữ văn 120 phút/15 câu, Tiếng Anh
+  60 phút/40 câu. Câu tự luận hiện **đáp án mẫu để tự chấm** (đạt 1 / một phần
+  0,5 / chưa đạt 0).
+- **Sổ câu sai**: câu sai tự vào sổ; luyện lại đúng sẽ tự rời sổ. Bấm ☆ để
+  **đánh dấu câu khó**.
+- **Biểu đồ mạnh/yếu**: xem môn/chuyên đề nào yếu để ôn trước.
+- Tiến độ lưu ngay trên điện thoại; gỡ app sẽ mất tiến độ nếu chưa xuất đồng bộ.
+
+## Đồng bộ tiến độ với máy tính (Windows)
+
+Trong app: **🔄 Đồng bộ tiến độ với máy tính**.
+
+- **Xuất**: sao chép chuỗi JSON, chia sẻ qua Zalo/email, hoặc lưu thành file
+  `quangdev-on-thi-10-tien-do.json` rồi mang sang máy tính.
+- **Nhập**: dán chuỗi JSON hoặc chọn file `.json` xuất từ máy tính/điện thoại
+  khác. Dữ liệu được **gộp thêm**, nhập lại cùng file không bị nhân đôi.
+- Giới hạn v0.1: đồng bộ thủ công bằng file/chuỗi JSON, chưa tự động qua mạng.
+  File dùng đúng định dạng dữ liệu của bản Windows
+  (`students/attempts/wrong_book/marked`).
+
+## Gỡ cài đặt / cập nhật
+
+- Gỡ như app thường (giữ biểu tượng → Gỡ cài đặt). Nhớ xuất tiến độ trước nếu
+  muốn giữ.
+- Cài bản mới đè lên bản cũ (cùng chữ ký) sẽ giữ nguyên tiến độ.
+
+---
+QuangDev Ôn Thi 10 v0.1 • Trợ lý Thơm AI • Bản ký debug để cài thử trực tiếp,
+chưa đăng Google Play.

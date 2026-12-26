@@ -1,0 +1,302 @@
+package main
+
+// QuangDev Ôn Thi 10 v0.1 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
+// một file .exe Windows offline, giao diện web tiếng Việt.
+// Dữ liệu chuyên đề + câu hỏi nhúng bằng go:embed (data/topics.json,
+// data/questions.json); tiến độ học sinh lưu JSON trong thư mục data
+// cạnh exe, không ghi được thì chuyển sang AppData.
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+const version = "0.1.0"
+
+// Mật khẩu quản trị mặc định bản DEV theo quy ước năm viết phần mềm.
+// Trước khi bán phải đổi khóa chính thức bằng mật khẩu thật (xem RELEASE.md).
+const defaultAdminPassword = "QuangDev-Dev-2026"
+
+//go:embed data/topics.json
+var embeddedTopics []byte
+
+//go:embed data/questions.json
+var embeddedQuestions []byte
+
+//go:embed assets/icon.png
+var iconPNG []byte
+
+// ---- Ngân hàng kiến thức (schema dùng chung với agent dữ liệu) ----
+
+type TopicExample struct {
+	Q string `json:"q"`
+	A string `json:"a"`
+}
+
+type Topic struct {
+	ID       string       `json:"id"`
+	Subject  string       `json:"subject"` // toan | van | anh
+	Name     string       `json:"name"`
+	Theory   string       `json:"theory"`
+	Formulas []string     `json:"formulas"`
+	Example  TopicExample `json:"example"`
+	Errors   []string     `json:"errors"`
+	Tips     []string     `json:"tips"`
+}
+
+type Question struct {
+	ID          string   `json:"id"`
+	Subject     string   `json:"subject"`
+	Topic       string   `json:"topic"`
+	Level       string   `json:"level"` // nhan-biet|thong-hieu|van-dung|van-dung-cao
+	Type        string   `json:"type"`  // trac-nghiem|tu-luan|dien-dap-an
+	Question    string   `json:"question"`
+	Options     []string `json:"options"`
+	Answer      string   `json:"answer"`
+	Explanation string   `json:"explanation"`
+	Personal    bool     `json:"personal,omitempty"` // câu AI sinh, ngân hàng cá nhân
+}
+
+var subjectNames = map[string]string{"toan": "Toán", "van": "Ngữ văn", "anh": "Tiếng Anh"}
+var levelNames = map[string]string{
+	"nhan-biet": "Nhận biết", "thong-hieu": "Thông hiểu",
+	"van-dung": "Vận dụng", "van-dung-cao": "Vận dụng cao",
+}
+var levelOrder = []string{"nhan-biet", "thong-hieu", "van-dung", "van-dung-cao"}
+
+// ---- Dữ liệu người dùng ----
+
+type Student struct {
+	ID           string    `json:"id"`
+	Name         string    `json:"name"`
+	ExamDate     string    `json:"exam_date"` // YYYY-MM-DD
+	TargetScore  float64   `json:"target_score"`
+	DailyGoalMin int       `json:"daily_goal_min"`
+	ReminderAt   string    `json:"reminder_at"` // HH:MM, nhắc trong app
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+type AnswerRec struct {
+	QuestionID string  `json:"question_id"`
+	Subject    string  `json:"subject"`
+	Topic      string  `json:"topic"`
+	Level      string  `json:"level"`
+	Type       string  `json:"type"`
+	Given      string  `json:"given"`
+	Correct    bool    `json:"correct"`
+	Points     float64 `json:"points"`     // điểm đạt được
+	MaxPoints  float64 `json:"max_points"` // điểm tối đa của câu
+	SelfGraded bool    `json:"self_graded,omitempty"`
+}
+
+type Attempt struct {
+	ID          string      `json:"id"`
+	StudentID   string      `json:"student_id"`
+	Kind        string      `json:"kind"` // luyen|test-nhanh|thi-thu|lam-lai
+	Subject     string      `json:"subject"`
+	Topic       string      `json:"topic,omitempty"`
+	StartedAt   time.Time   `json:"started_at"`
+	FinishedAt  time.Time   `json:"finished_at"`
+	DurationSec int         `json:"duration_sec"`
+	Score10     float64     `json:"score10"`
+	Correct     int         `json:"correct"`
+	Total       int         `json:"total"`
+	Answers     []AnswerRec `json:"answers"`
+}
+
+type WrongEntry struct {
+	QuestionID string    `json:"question_id"`
+	Subject    string    `json:"subject"`
+	Topic      string    `json:"topic"`
+	Level      string    `json:"level"`
+	WrongCount int       `json:"wrong_count"`
+	LastWrong  time.Time `json:"last_wrong"`
+	Note       string    `json:"note,omitempty"`
+}
+
+type Customer struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Phone     string `json:"phone,omitempty"`
+	Plan      string `json:"plan"`
+	AmountVND int64  `json:"amount_vnd"`
+	MachineID string `json:"machine_id,omitempty"`
+	LicenseID string `json:"license_id,omitempty"`
+	Date      string `json:"date"` // YYYY-MM-DD
+	Note      string `json:"note,omitempty"`
+}
+
+type Store struct {
+	AdminHash          string                  `json:"admin_hash"`
+	TrialStart         int64                   `json:"trial_start"`
+	LicenseKey         string                  `json:"license_key,omitempty"`
+	LicensePlans       []LicensePlan           `json:"license_plans,omitempty"`
+	PurchaseInfo       map[string]string       `json:"purchase_info,omitempty"`
+	RevokedIDs         []string                `json:"revoked_ids,omitempty"`
+	RevocationIssuedAt int64                   `json:"revocation_issued_at,omitempty"`
+	Students           []Student               `json:"students"`
+	Attempts           []Attempt               `json:"attempts"`
+	WrongBook          map[string][]WrongEntry `json:"wrong_book"` // studentID -> entries
+	Marked             map[string][]string     `json:"marked"`     // studentID -> questionIDs khó
+	PersonalQuestions  []Question              `json:"personal_questions,omitempty"`
+	Customers          []Customer              `json:"customers,omitempty"`
+	GeminiKeyEnc       string                  `json:"gemini_key_enc,omitempty"` // AES-GCM, không hiện lại
+	GeminiModel        string                  `json:"gemini_model,omitempty"`
+}
+
+type App struct {
+	mu        sync.Mutex
+	dataDir   string
+	store     Store
+	topics    []Topic
+	questions []Question // ngân hàng gốc nhúng
+	tokens    map[string]time.Time
+}
+
+func hashSecret(s string) string {
+	sum := sha256.Sum256([]byte("quangdev-on-thi-10|" + s))
+	return hex.EncodeToString(sum[:])
+}
+
+func randID(prefix string) string {
+	b := make([]byte, 6)
+	_, _ = rand.Read(b)
+	return prefix + hex.EncodeToString(b)
+}
+
+// dataDir: thư mục data cạnh exe nếu ghi được, không thì AppData
+// (Windows: %APPDATA%\QuangDevOnThi10\data; máy khác ~/.config/...).
+// QUANGDEV_ON_THI_10_DATA ghi đè (dùng khi kiểm thử).
+func dataDir() string {
+	if d := os.Getenv("QUANGDEV_ON_THI_10_DATA"); d != "" {
+		os.MkdirAll(d, 0o755)
+		return d
+	}
+	if exe, err := os.Executable(); err == nil {
+		dir := filepath.Join(filepath.Dir(exe), "data")
+		if os.MkdirAll(dir, 0o755) == nil {
+			probe := filepath.Join(dir, ".probe")
+			if os.WriteFile(probe, []byte("ok"), 0o644) == nil {
+				os.Remove(probe)
+				return dir
+			}
+		}
+	}
+	base, err := os.UserConfigDir()
+	if err != nil || base == "" {
+		home, _ := os.UserHomeDir()
+		base = filepath.Join(home, ".config")
+	}
+	dir := filepath.Join(base, "QuangDevOnThi10", "data")
+	os.MkdirAll(dir, 0o755)
+	return dir
+}
+
+func loadApp(dir string) (*App, error) {
+	a := &App{dataDir: dir, tokens: map[string]time.Time{}}
+	if err := json.Unmarshal(embeddedTopics, &a.topics); err != nil {
+		return nil, fmt.Errorf("data/topics.json không đọc được: %w", err)
+	}
+	if err := json.Unmarshal(embeddedQuestions, &a.questions); err != nil {
+		return nil, fmt.Errorf("data/questions.json không đọc được: %w", err)
+	}
+	path := filepath.Join(dir, "on-thi-10.json")
+	raw, err := os.ReadFile(path)
+	if err == nil && len(raw) > 0 {
+		if err := json.Unmarshal(raw, &a.store); err != nil {
+			// Giữ bản hỏng để khôi phục tay, bắt đầu dữ liệu mới.
+			os.Rename(path, path+".hong-"+time.Now().Format("20060102-150405"))
+			a.store = Store{}
+		}
+	}
+	if a.store.AdminHash == "" {
+		a.store.AdminHash = hashSecret(defaultAdminPassword)
+	}
+	if a.store.TrialStart == 0 {
+		a.store.TrialStart = time.Now().Unix()
+	}
+	if a.store.WrongBook == nil {
+		a.store.WrongBook = map[string][]WrongEntry{}
+	}
+	if a.store.Marked == nil {
+		a.store.Marked = map[string][]string{}
+	}
+	if a.store.Students == nil {
+		a.store.Students = []Student{}
+	}
+	if a.store.Attempts == nil {
+		a.store.Attempts = []Attempt{}
+	}
+	a.mu.Lock()
+	a.saveLocked()
+	a.mu.Unlock()
+	return a, nil
+}
+
+// saveLocked ghi nguyên tử; gọi khi đang giữ a.mu.
+func (a *App) saveLocked() {
+	raw, err := json.MarshalIndent(a.store, "", "  ")
+	if err != nil {
+		return
+	}
+	tmp := filepath.Join(a.dataDir, "on-thi-10.json.tmp")
+	if os.WriteFile(tmp, raw, 0o644) == nil {
+		os.Rename(tmp, filepath.Join(a.dataDir, "on-thi-10.json"))
+	}
+}
+
+// allQuestions = ngân hàng gốc + ngân hàng cá nhân (câu AI đã duyệt lưu).
+func (a *App) allQuestions() []Question {
+	out := make([]Question, 0, len(a.questions)+len(a.store.PersonalQuestions))
+	out = append(out, a.questions...)
+	out = append(out, a.store.PersonalQuestions...)
+	return out
+}
+
+func (a *App) questionByID(id string) (Question, bool) {
+	for _, q := range a.allQuestions() {
+		if q.ID == id {
+			return q, true
+		}
+	}
+	return Question{}, false
+}
+
+func (a *App) topicByID(id string) (Topic, bool) {
+	for _, t := range a.topics {
+		if t.ID == id {
+			return t, true
+		}
+	}
+	return Topic{}, false
+}
+
+func (a *App) studentByID(id string) *Student {
+	for i := range a.store.Students {
+		if a.store.Students[i].ID == id {
+			return &a.store.Students[i]
+		}
+	}
+	return nil
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func stringsTrim(s string) string { return strings.TrimSpace(s) }

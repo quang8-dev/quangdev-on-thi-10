@@ -1,0 +1,192 @@
+package main
+
+// Trợ lý AI: giải thích offline từ explanation + lý thuyết chuyên đề;
+// Gemini tuỳ chọn (người dùng tự nhập API key, lưu mã hoá AES-256-GCM
+// bằng khóa suy ra từ mã máy, không hiện lại, không ghi log) để sinh
+// câu hỏi mới — xem trước, duyệt rồi mới lưu vào ngân hàng cá nhân.
+
+import (
+	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+const defaultGeminiModel = "gemini-2.0-flash"
+
+// geminiBaseURL đổi được khi kiểm thử.
+var geminiBaseURL = "https://generativelanguage.googleapis.com"
+
+func geminiEncKey() []byte {
+	sum := sha256.Sum256([]byte("quangdev-on-thi-10-gemini|" + machineID()))
+	return sum[:]
+}
+
+func encryptSecret(plain string) (string, error) {
+	block, err := aes.NewCipher(geminiEncKey())
+	if err != nil {
+		return "", err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return "", err
+	}
+	ct := gcm.Seal(nil, nonce, []byte(plain), nil)
+	return base64.StdEncoding.EncodeToString(append(nonce, ct...)), nil
+}
+
+func decryptSecret(enc string) (string, error) {
+	raw, err := base64.StdEncoding.DecodeString(enc)
+	if err != nil {
+		return "", err
+	}
+	block, err := aes.NewCipher(geminiEncKey())
+	if err != nil {
+		return "", err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+	if len(raw) < gcm.NonceSize() {
+		return "", errors.New("dữ liệu mã hoá hỏng")
+	}
+	pt, err := gcm.Open(nil, raw[:gcm.NonceSize()], raw[gcm.NonceSize():], nil)
+	if err != nil {
+		return "", errors.New("không giải mã được API key (khác máy?) — nhập lại key")
+	}
+	return string(pt), nil
+}
+
+// offlineExplain: lời giải thích không cần mạng.
+func (a *App) offlineExplain(q Question) map[string]any {
+	out := map[string]any{
+		"question_id": q.ID, "question": q.Question, "answer": q.Answer,
+		"explanation": q.Explanation, "source": "offline",
+	}
+	if t, ok := a.topicByID(q.Topic); ok {
+		out["topic_name"] = t.Name
+		out["theory"] = t.Theory
+		out["formulas"] = t.Formulas
+		out["errors"] = t.Errors
+		out["tips"] = t.Tips
+	}
+	if strings.TrimSpace(q.Explanation) == "" {
+		out["explanation"] = "Câu này chưa có lời giải chi tiết. Hãy xem lại lý thuyết và công thức của chuyên đề bên dưới, rồi thử làm lại."
+	}
+	return out
+}
+
+// geminiGenerate gọi Gemini sinh câu hỏi theo chuyên đề/mức độ.
+// Trả về danh sách câu CHƯA lưu (xem trước). Lỗi báo rõ, không lộ key.
+func geminiGenerate(apiKey, model string, topic Topic, level string, count int) ([]Question, error) {
+	if strings.TrimSpace(apiKey) == "" {
+		return nil, errors.New("chưa nhập API key Gemini (mục Trợ lý AI → nhập key của bạn)")
+	}
+	if model == "" {
+		model = defaultGeminiModel
+	}
+	if count <= 0 || count > 20 {
+		count = 5
+	}
+	prompt := fmt.Sprintf(`Bạn là giáo viên ôn thi vào lớp 10 tại Việt Nam. Hãy tạo %d câu hỏi trắc nghiệm 4 lựa chọn môn %s, chuyên đề "%s", mức độ %s, bám chương trình lớp 9.
+Chỉ trả về JSON thuần (không markdown), dạng mảng, mỗi phần tử: {"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":"A","explanation":"lời giải ngắn gọn tiếng Việt"}.
+answer là một chữ cái A/B/C/D. Không trùng câu, đáp án đúng phân bố đều.`,
+		count, subjectNames[topic.Subject], topic.Name, levelNames[level])
+	body, _ := json.Marshal(map[string]any{
+		"contents":         []any{map[string]any{"parts": []any{map[string]any{"text": prompt}}}},
+		"generationConfig": map[string]any{"temperature": 0.7, "responseMimeType": "application/json"},
+	})
+	url := geminiBaseURL + "/v1beta/models/" + model + ":generateContent"
+	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-goog-api-key", apiKey)
+	client := &http.Client{Timeout: 60 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("không gọi được Gemini (kiểm tra mạng): %v", err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if resp.StatusCode != http.StatusOK {
+		var e struct {
+			Error struct {
+				Message string `json:"message"`
+				Status  string `json:"status"`
+			} `json:"error"`
+		}
+		json.Unmarshal(raw, &e)
+		msg := e.Error.Message
+		if msg == "" {
+			msg = resp.Status
+		}
+		switch resp.StatusCode {
+		case 400, 403:
+			return nil, fmt.Errorf("Gemini từ chối (API key sai hoặc model %q không dùng được): %s", model, msg)
+		case 429:
+			return nil, fmt.Errorf("Gemini hết hạn mức miễn phí tạm thời (429): %s — chờ một lúc rồi thử lại", msg)
+		default:
+			return nil, fmt.Errorf("Gemini lỗi %d: %s", resp.StatusCode, msg)
+		}
+	}
+	var out struct {
+		Candidates []struct {
+			Content struct {
+				Parts []struct {
+					Text string `json:"text"`
+				} `json:"parts"`
+			} `json:"content"`
+		} `json:"candidates"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil || len(out.Candidates) == 0 {
+		return nil, errors.New("Gemini trả về dữ liệu không đọc được, thử lại sau")
+	}
+	text := ""
+	for _, p := range out.Candidates[0].Content.Parts {
+		text += p.Text
+	}
+	text = strings.TrimSpace(strings.Trim(strings.TrimSpace(text), "`"))
+	text = strings.TrimPrefix(text, "json")
+	var gen []struct {
+		Question    string   `json:"question"`
+		Options     []string `json:"options"`
+		Answer      string   `json:"answer"`
+		Explanation string   `json:"explanation"`
+	}
+	if err := json.Unmarshal([]byte(strings.TrimSpace(text)), &gen); err != nil {
+		return nil, errors.New("Gemini trả về không đúng định dạng câu hỏi, thử sinh lại")
+	}
+	var qs []Question
+	for _, g := range gen {
+		ans := strings.ToUpper(strings.TrimSpace(g.Answer))
+		if g.Question == "" || len(g.Options) != 4 || len(ans) != 1 || ans[0] < 'A' || ans[0] > 'D' {
+			continue
+		}
+		qs = append(qs, Question{
+			ID: randID("ai-"), Subject: topic.Subject, Topic: topic.ID,
+			Level: level, Type: "trac-nghiem", Question: g.Question,
+			Options: g.Options, Answer: ans, Explanation: g.Explanation,
+			Personal: true,
+		})
+	}
+	if len(qs) == 0 {
+		return nil, errors.New("Gemini không sinh được câu hợp lệ nào, thử lại với số câu ít hơn")
+	}
+	return qs, nil
+}

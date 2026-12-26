@@ -1,0 +1,98 @@
+# Hướng dẫn cài đặt và sử dụng QuangDev Ôn Thi 10
+
+QuangDev Ôn Thi 10 giúp học sinh lớp 9 ôn thi vào lớp 10 ba môn **Toán,
+Ngữ văn, Tiếng Anh**: học kiến thức theo chuyên đề, luyện theo mức độ,
+test nhanh 15 phút, thi thử bấm giờ như thật, sổ tay câu sai, kế hoạch
+ôn theo ngày và trợ lý Thơm AI giải thích. Phần mềm chạy **offline** trên
+máy tính Windows, mở bằng trình duyệt; điện thoại cùng Wi-Fi cũng mở được.
+
+## 1. Cài đặt
+
+1. Chạy file `QuangDevOnThi10-Setup-v0.1.exe`.
+2. Chọn **1. Cài đặt / nâng cấp** (không cần quyền admin).
+3. Cài xong, bấm shortcut **QuangDev Ôn Thi 10** trên Desktop hoặc Start Menu.
+4. Trình duyệt tự mở trang của phần mềm (địa chỉ `http://127.0.0.1:8796/`).
+   Nếu cổng bận, phần mềm tự chuyển cổng kế tiếp.
+5. Điện thoại cùng Wi-Fi: mở trình duyệt, gõ `http://<IP-máy-tính>:8796/`
+   (IP máy tính xem trong cửa sổ phần mềm hoặc cài đặt mạng).
+
+Gỡ cài đặt: chạy lại file Setup chọn **2**, hoặc gỡ trong Windows
+Settings → Apps. **Dữ liệu học sinh được giữ lại** khi gỡ/cài lại.
+Chọn **3** trong Setup để tạo lại shortcut nếu bị mất.
+
+## 2. Bắt đầu học (học sinh, không cần mật khẩu)
+
+1. Ở Trang chủ, tạo **hồ sơ học sinh**: tên, ngày thi, mục tiêu điểm.
+2. Nhiều em dùng chung máy: mỗi em một hồ sơ, chọn tên ở góc trên.
+3. **Kiến thức**: đọc lý thuyết, công thức, ví dụ, lỗi hay mắc, mẹo theo
+   từng chuyên đề; có ô tìm kiếm.
+4. **Luyện tập**: chọn môn/chuyên đề/mức độ (nhận biết → vận dụng cao),
+   chấm ngay từng câu kèm giải thích.
+5. **Test nhanh 15 phút** và **Thi thử** bấm giờ như thật:
+   Toán 40 câu/120 phút, Tiếng Anh 50 câu/60 phút, Ngữ văn đọc hiểu +
+   tiếng Việt + nghị luận/120 phút (tự luận tự chấm theo đáp án mẫu bằng
+   thanh trượt %). Hết giờ app tự nộp. Nộp xong chấm thang 10, xem lại
+   từng câu, đáp án và lời giải.
+6. Câu làm sai tự vào **Sổ tay câu sai**; làm lại đúng sẽ tự ra khỏi sổ.
+   Bấm **Đánh dấu khó** để luyện riêng các câu khó.
+7. **Tiến độ**: điểm mạnh/yếu theo môn, chuyên đề, mức độ; lịch sử bài;
+   huy hiệu; **kế hoạch ôn theo ngày** đến ngày thi (đặt ngày thi và giờ
+   nhắc học trong hồ sơ — đến giờ mà chưa học, app nhắc ngay trong trang).
+
+## 3. Trợ lý Thơm AI
+
+- **Offline**: bấm "Thơm AI giải thích" ở bất kỳ câu nào để xem lời giải,
+  lý thuyết và mẹo của chuyên đề, không cần mạng.
+- **Gemini (tuỳ chọn)**: quản trị viên nhập API key Gemini của mình trong
+  mục Trợ lý AI để sinh câu hỏi mới theo chuyên đề. Key lưu **mã hoá
+  AES-GCM trên máy này**, không hiện lại. Câu sinh ra hiện để xem trước,
+  tick chọn rồi mới lưu vào ngân hàng cá nhân. Cần mạng khi sinh câu;
+  lỗi key/hết hạn mức sẽ được báo rõ.
+
+## 4. Bản quyền
+
+- Dùng thử **30 ngày** đầy đủ tính năng + **5 ngày ân hạn**.
+- Hết hạn: khóa tính năng quản lý (khách hàng/doanh thu, sinh câu AI, sửa
+  gói giá) nhưng **vẫn xem kiến thức và làm bài cơ bản** bình thường.
+- Mua key: mở mục **Bản quyền**, gửi **mã máy** cho người bán. Key gắn
+  **một máy**, nhận dạng chuỗi, file `.json` hoặc ảnh QR. Dán chuỗi/file
+  vào ô kích hoạt (quét QR bằng điện thoại rồi dán kết quả cũng được).
+- Gói gợi ý: 3 tháng / 6 tháng / 12 tháng / vĩnh viễn — giá xem trong mục
+  Bản quyền (giá chính thức do người bán chốt).
+
+## 5. Quản trị (phụ huynh / giáo viên / người bán)
+
+Bấm **Quản trị**, đăng nhập bằng mật khẩu quản trị mặc định của bản thử
+dạng `***-*-20**` (người bán cung cấp; hãy **đổi mật khẩu ngay** trong mục
+Quản trị). Quản trị dùng để:
+
+- Đổi mật khẩu quản trị; xoá hồ sơ học sinh.
+- **Tạo key bản quyền** cho khách (nhập tên khách, mã máy của khách, gói,
+  mật khẩu quản trị) — nhận chuỗi key + file + ảnh QR để gửi khách.
+- Xem **khách hàng và doanh thu** theo tháng; sửa gói giá và thông tin
+  liên hệ mua hàng.
+- Nhập API key Gemini; nhập file sao lưu tiến độ.
+- Bấm **Thoát hẳn** để tắt phần mềm hoàn toàn (đóng tab trình duyệt chưa
+  tắt phần mềm).
+
+## 6. Sao lưu tiến độ
+
+Mục Tiến độ → **Xuất file sao lưu JSON** (hồ sơ, bài làm, sổ tay, câu khó,
+ngân hàng cá nhân; không chứa mật khẩu/API key). Khôi phục bằng **Nhập
+file sao lưu** (cần đăng nhập quản trị), chọn gộp hoặc thay thế.
+
+## 7. Dữ liệu lưu ở đâu?
+
+Trong thư mục `data` cạnh file chương trình (thường là
+`%LOCALAPPDATA%\QuangDevOnThi10\data`). Nếu không ghi được cạnh chương
+trình, app tự chuyển sang thư mục AppData của người dùng. Sao chép thư mục
+`data` là sao lưu toàn bộ.
+
+## 8. Câu hỏi thường gặp
+
+- **Trình duyệt không tự mở?** Mở tay địa chỉ in trong cửa sổ phần mềm.
+- **Điện thoại không vào được?** Kiểm tra cùng Wi-Fi, gõ đúng IP máy tính
+  và cổng; cho phép phần mềm qua Windows Firewall nếu được hỏi.
+- **Quên mật khẩu quản trị?** Liên hệ người bán để được hỗ trợ đặt lại.
+- **Key báo gắn máy khác?** Key gắn một máy; đổi máy cần liên hệ người bán
+  cấp key chuyển máy.

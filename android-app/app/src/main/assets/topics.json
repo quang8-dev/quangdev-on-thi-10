@@ -1,0 +1,547 @@
+[
+  {
+    "id": "can-thuc",
+    "subject": "toan",
+    "name": "Căn thức",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "Căn bậc hai số học của a≥0 là số không âm mà bình phương bằng a. Biểu thức dưới dấu căn phải không âm. Rút gọn căn bằng cách đưa thừa số là số chính phương ra ngoài dấu căn; trục căn ở mẫu bằng cách nhân tử và mẫu với biểu thức liên hợp. Với biểu thức chứa căn ở mẫu hoặc biến ở mẫu phải đặt điều kiện xác định trước khi biến đổi.",
+    "formulas": [
+      "√(a²)=|a|",
+      "√(ab)=√a·√b (a,b≥0)",
+      "√(a/b)=√a/√b (a≥0,b>0)",
+      "1/√a=√a/a (a>0)",
+      "(√a−√b)(√a+√b)=a−b"
+    ],
+    "example": {
+      "q": "Rút gọn √(50).",
+      "a": "√50=√(25·2)=5√2."
+    },
+    "errors": [
+      "Quên giá trị tuyệt đối: √(a²)=a cả khi a âm",
+      "Không đặt điều kiện xác định",
+      "Cộng căn như cộng số: √a+√b=√(a+b) (sai)"
+    ],
+    "tips": [
+      "Tách số dưới căn thành tích có thừa số chính phương",
+      "Luôn ghi điều kiện trước khi rút gọn biểu thức chứa biến"
+    ]
+  },
+  {
+    "id": "ham-so",
+    "subject": "toan",
+    "name": "Hàm số bậc nhất và bậc hai y=ax²",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "Hàm số bậc nhất y=ax+b (a≠0) có đồ thị là đường thẳng, a là hệ số góc, b là tung độ gốc. Hai đường thẳng song song khi hệ số góc bằng nhau và tung độ gốc khác nhau; cắt nhau khi hệ số góc khác nhau. Hàm số y=ax² (a≠0) có đồ thị parabol đỉnh O, đối xứng qua trục Oy; a>0 bề lõm hướng lên, a<0 hướng xuống. Điểm thuộc đồ thị khi tọa độ thỏa mãn công thức hàm số.",
+    "formulas": [
+      "y=ax+b: hệ số góc a, cắt Oy tại (0;b)",
+      "Song song: a=a', b≠b'",
+      "y=ax²: đỉnh (0;0), trục đối xứng Oy",
+      "Điểm M(x₀;y₀) thuộc đồ thị ⇔ y₀=f(x₀)"
+    ],
+    "example": {
+      "q": "Cho y=2x−3. Tính f(4).",
+      "a": "f(4)=2·4−3=5."
+    },
+    "errors": [
+      "Nhầm hệ số góc với tung độ gốc",
+      "Thay x, y ngược nhau khi kiểm tra điểm thuộc đồ thị"
+    ],
+    "tips": [
+      "Muốn tìm giao điểm hai đồ thị: cho hai biểu thức bằng nhau",
+      "Vẽ phác đồ thị để kiểm tra dấu của a"
+    ]
+  },
+  {
+    "id": "he-phuong-trinh",
+    "subject": "toan",
+    "name": "Hệ phương trình bậc nhất hai ẩn",
+    "level_hint": "Thông hiểu – Vận dụng",
+    "theory": "Hệ hai phương trình bậc nhất hai ẩn giải bằng phương pháp thế hoặc cộng đại số. Bài toán thực tế: chọn ẩn kèm điều kiện, biểu diễn các đại lượng, lập hệ từ hai mối quan hệ độc lập, giải và đối chiếu điều kiện rồi kết luận. Hệ có nghiệm duy nhất khi hai đường thẳng cắt nhau.",
+    "formulas": [
+      "Thế: rút một ẩn từ một phương trình rồi thay vào phương trình còn lại",
+      "Cộng đại số: nhân để hệ số một ẩn đối nhau rồi cộng",
+      "a/a'≠b/b' ⇒ hệ có nghiệm duy nhất"
+    ],
+    "example": {
+      "q": "Giải hệ x+y=7, x−y=1.",
+      "a": "Cộng hai phương trình: 2x=8 ⇒ x=4, y=3."
+    },
+    "errors": [
+      "Quên điều kiện của ẩn trong bài toán thực tế",
+      "Nhân một vế của phương trình mà quên vế còn lại"
+    ],
+    "tips": [
+      "Ưu tiên cộng đại số khi hệ số đã đối nhau hoặc bằng nhau",
+      "Thử lại nghiệm vào cả hai phương trình gốc"
+    ]
+  },
+  {
+    "id": "phuong-trinh-bac-hai-viete",
+    "subject": "toan",
+    "name": "Phương trình bậc hai và hệ thức Viète",
+    "level_hint": "Thông hiểu – Vận dụng cao",
+    "theory": "Phương trình ax²+bx+c=0 (a≠0) có biệt thức Δ=b²−4ac: Δ>0 hai nghiệm phân biệt, Δ=0 nghiệm kép, Δ<0 vô nghiệm. Khi có hai nghiệm x₁,x₂ thì x₁+x₂=−b/a và x₁x₂=c/a (Viète). Viète giúp tính biểu thức đối xứng của nghiệm, tìm hai số biết tổng–tích, xét dấu nghiệm và tìm tham số mà không cần giải trực tiếp.",
+    "formulas": [
+      "Δ=b²−4ac",
+      "x₁+x₂=−b/a",
+      "x₁x₂=c/a",
+      "x₁²+x₂²=(x₁+x₂)²−2x₁x₂",
+      "(x₁−x₂)²=(x₁+x₂)²−4x₁x₂"
+    ],
+    "example": {
+      "q": "x²−5x+6=0 có hai nghiệm, tính tổng và tích.",
+      "a": "Tổng =5, tích =6 (nghiệm 2 và 3)."
+    },
+    "errors": [
+      "Sai dấu tổng nghiệm: viết b/a thay vì −b/a",
+      "Dùng Viète khi chưa kiểm tra Δ≥0 với bài toán tham số"
+    ],
+    "tips": [
+      "Nhẩm nghiệm bằng tổng–tích khi hệ số nguyên nhỏ",
+      "Biểu thức đối xứng luôn đưa về tổng S và tích P"
+    ]
+  },
+  {
+    "id": "bat-dang-thuc",
+    "subject": "toan",
+    "name": "Bất đẳng thức và bất phương trình",
+    "level_hint": "Thông hiểu – Vận dụng cao",
+    "theory": "Khi nhân/chia hai vế bất đẳng thức với số âm phải đổi chiều. Bình phương một biểu thức luôn không âm nên (x−a)²+k≥k, dấu bằng tại x=a. Với hai số dương, trung bình cộng không nhỏ hơn trung bình nhân (AM–GM): x+y≥2√(xy). Giải bất phương trình bậc nhất đưa về dạng ax>b rồi chia, chú ý đổi chiều khi a âm.",
+    "formulas": [
+      "a>b, c<0 ⇒ ac<bc",
+      "(x−a)²+k≥k",
+      "x+y≥2√(xy) (x,y≥0)",
+      "|x|<a ⇔ −a<x<a (a>0)"
+    ],
+    "example": {
+      "q": "Tìm giá trị nhỏ nhất của x²−6x+10.",
+      "a": "x²−6x+10=(x−3)²+1≥1, nhỏ nhất bằng 1 tại x=3."
+    },
+    "errors": [
+      "Quên đổi chiều khi chia cho số âm",
+      "Kết luận cực trị mà không nêu điểm đạt dấu bằng"
+    ],
+    "tips": [
+      "Hoàn thành bình phương để tìm cực trị của tam thức",
+      "Kiểm tra điều kiện dấu bằng có thỏa mãn miền xác định không"
+    ]
+  },
+  {
+    "id": "duong-tron-goc",
+    "subject": "toan",
+    "name": "Đường tròn và các góc với đường tròn",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "Góc ở tâm bằng số đo cung bị chắn; góc nội tiếp bằng nửa số đo cung bị chắn, nên góc nội tiếp bằng nửa góc ở tâm cùng chắn một cung. Góc nội tiếp chắn nửa đường tròn là góc vuông. Tiếp tuyến vuông góc với bán kính tại tiếp điểm. Đường thẳng qua tâm vuông góc với dây cung thì đi qua trung điểm của dây; khoảng cách từ tâm đến dây, nửa dây và bán kính tạo thành tam giác vuông.",
+    "formulas": [
+      "Góc nội tiếp = ½ số đo cung bị chắn",
+      "Góc chắn nửa đường tròn = 90°",
+      "Tiếp tuyến ⊥ bán kính tại tiếp điểm",
+      "R²=d²+(dây/2)²",
+      "Chu vi 2πR, diện tích πR²"
+    ],
+    "example": {
+      "q": "Góc ở tâm chắn cung AB bằng 80°. Góc nội tiếp cùng chắn cung AB bằng bao nhiêu?",
+      "a": "40° (bằng nửa góc ở tâm)."
+    },
+    "errors": [
+      "Nhầm góc nội tiếp bằng góc ở tâm",
+      "Quên nhân đôi nửa dây khi tính độ dài dây"
+    ],
+    "tips": [
+      "Vẽ hình, đánh dấu cung bị chắn trước khi tính góc",
+      "Gặp dây cung: kẻ bán kính và đường vuông góc để tạo tam giác vuông"
+    ]
+  },
+  {
+    "id": "tu-giac-noi-tiep",
+    "subject": "toan",
+    "name": "Tứ giác nội tiếp",
+    "level_hint": "Thông hiểu – Vận dụng cao",
+    "theory": "Tứ giác nội tiếp là tứ giác có bốn đỉnh nằm trên một đường tròn. Tổng hai góc đối bằng 180°; góc ngoài tại một đỉnh bằng góc trong đối diện. Dấu hiệu nhận biết: tổng hai góc đối bằng 180°, hoặc hai đỉnh kề cùng nhìn một cạnh dưới hai góc bằng nhau. Hình chữ nhật, hình vuông, hình thang cân đều nội tiếp được.",
+    "formulas": [
+      "Â+Ĉ=180°, B̂+D̂=180°",
+      "Góc ngoài = góc trong đối diện",
+      "Hai đỉnh kề cùng nhìn một đoạn dưới góc bằng nhau ⇒ nội tiếp"
+    ],
+    "example": {
+      "q": "Tứ giác ABCD nội tiếp, Â=75°. Tính Ĉ.",
+      "a": "Ĉ=180°−75°=105°."
+    },
+    "errors": [
+      "Cộng hai góc kề thay vì hai góc đối",
+      "Chứng minh nội tiếp chỉ bằng một cặp góc bằng nhau không cùng nhìn một cạnh"
+    ],
+    "tips": [
+      "Muốn chứng minh nội tiếp, tìm cặp góc đối bù nhau hoặc hai góc cùng chắn một cung",
+      "Khai thác góc ngoài bằng góc đối để chuyển góc trong hình"
+    ]
+  },
+  {
+    "id": "hinh-khong-gian",
+    "subject": "toan",
+    "name": "Hình không gian: trụ, nón, cầu, hộp",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "Hình trụ: diện tích xung quanh 2πrh, thể tích πr²h. Hình nón: diện tích xung quanh πrl (l là đường sinh), thể tích ⅓πr²h, với l²=r²+h². Hình cầu bán kính R: diện tích 4πR², thể tích 4⁄3πR³. Hình hộp chữ nhật thể tích bằng tích ba kích thước; hình lập phương cạnh a có thể tích a³, diện tích toàn phần 6a². Chú ý đổi đơn vị và phân biệt bán kính với đường kính.",
+    "formulas": [
+      "Trụ: V=πr²h, Sxq=2πrh",
+      "Nón: V=⅓πr²h, Sxq=πrl, l²=r²+h²",
+      "Cầu: S=4πR², V=4⁄3πR³",
+      "Hộp: V=abc; lập phương: V=a³, Stp=6a²"
+    ],
+    "example": {
+      "q": "Hình trụ r=3, h=5. Tính thể tích.",
+      "a": "V=π·3²·5=45π (đơn vị thể tích)."
+    },
+    "errors": [
+      "Dùng đường kính thay cho bán kính",
+      "Quên hệ số ⅓ ở thể tích hình nón"
+    ],
+    "tips": [
+      "Ghi rõ r, h, l trước khi thay số",
+      "Kết quả chứa π thường để nguyên dạng kπ"
+    ]
+  },
+  {
+    "id": "xac-suat-thong-ke-toan-thuc-te",
+    "subject": "toan",
+    "name": "Xác suất, thống kê và toán thực tế",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "Xác suất của biến cố bằng số kết quả thuận lợi chia cho tổng số kết quả đồng khả năng. Số trung bình bằng tổng giá trị chia cho số giá trị; trung vị là giá trị ở giữa sau khi sắp xếp. Bài toán phần trăm: tăng p% nhân với (1+p/100), giảm p% nhân với (1−p/100); tăng rồi giảm cùng phần trăm không trở về giá ban đầu. Đọc kĩ đề để xác định đại lượng gốc khi tính phần trăm.",
+    "formulas": [
+      "P(A)=n(A)/n(Ω)",
+      "Trung bình = tổng/số lượng",
+      "Tăng p%: ×(1+p/100); giảm p%: ×(1−p/100)"
+    ],
+    "example": {
+      "q": "Tung một con xúc xắc, xác suất ra mặt chẵn?",
+      "a": "3/6=1/2."
+    },
+    "errors": [
+      "Không rút gọn phân số xác suất",
+      "Tính phần trăm trên sai đại lượng gốc",
+      "Quên sắp xếp khi tìm trung vị"
+    ],
+    "tips": [
+      "Liệt kê không gian mẫu khi số kết quả ít",
+      "Viết phép nhân hệ số cho bài toán tăng/giảm liên tiếp"
+    ]
+  },
+  {
+    "id": "doc-hieu",
+    "subject": "van",
+    "name": "Đọc hiểu văn bản",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "Đọc hiểu gồm nhận biết thông tin trực tiếp, hiểu nghĩa từ/câu trong ngữ cảnh, suy luận nội dung hàm ẩn và đánh giá quan điểm, nghệ thuật của văn bản. Cần bám vào chi tiết trong văn bản làm căn cứ, phân biệt ý chính với chi tiết minh họa, nhận ra biện pháp tu từ và tác dụng của nó trong đúng ngữ cảnh. Trả lời ngắn gọn, đủ ý, tránh chép lại cả đoạn.",
+    "formulas": [
+      "Ý chính = điều văn bản hướng tới, không phải một chi tiết lẻ",
+      "Căn cứ trả lời phải nằm trong văn bản",
+      "Tác dụng tu từ: gợi hình/gợi cảm + nhấn mạnh nội dung"
+    ],
+    "example": {
+      "q": "Câu hỏi 'chi tiết nào cho thấy nhân vật chăm chỉ?' cần trả lời thế nào?",
+      "a": "Nêu đúng chi tiết trong văn bản (hành động, lời nói) kèm một câu giải thích ngắn."
+    },
+    "errors": [
+      "Trả lời theo cảm nhận chung, không bám văn bản",
+      "Nhầm ý chính với một chi tiết minh họa"
+    ],
+    "tips": [
+      "Gạch chân từ khóa trong câu hỏi rồi đối chiếu đoạn văn",
+      "Trả lời theo mẫu: ý + dẫn chứng ngắn"
+    ]
+  },
+  {
+    "id": "tieng-viet",
+    "subject": "van",
+    "name": "Tiếng Việt: từ, câu, biện pháp tu từ, liên kết",
+    "level_hint": "Nhận biết – Thông hiểu",
+    "theory": "Ôn các đơn vị: từ loại (danh, động, tính từ...), thành phần câu (chủ ngữ, vị ngữ, trạng ngữ), các biện pháp tu từ (so sánh, ẩn dụ, nhân hóa, điệp, nói quá, liệt kê...), phép liên kết (lặp, thế, nối, liên tưởng), nghĩa tường minh và hàm ẩn, khởi ngữ, câu đặc biệt. Nhận diện phải kèm tác dụng trong ngữ cảnh cụ thể.",
+    "formulas": [
+      "So sánh: đối chiếu hai sự vật có nét tương đồng (thường có từ như/là)",
+      "Ẩn dụ: gọi tên sự vật này bằng tên sự vật khác có nét tương đồng",
+      "Nhân hóa: gán đặc điểm, hành động của người cho vật",
+      "Điệp: lặp từ/cấu trúc để nhấn mạnh"
+    ],
+    "example": {
+      "q": "'Mặt trời xuống biển như hòn lửa' dùng biện pháp gì?",
+      "a": "So sánh (mặt trời – hòn lửa, từ so sánh 'như')."
+    },
+    "errors": [
+      "Nhầm ẩn dụ với so sánh khi không có từ so sánh",
+      "Nêu tên biện pháp mà không nêu tác dụng"
+    ],
+    "tips": [
+      "Tìm dấu hiệu hình thức trước: từ 'như', sự lặp lại, vật mang hành động người",
+      "Tác dụng luôn gắn với nội dung câu/đoạn cụ thể"
+    ]
+  },
+  {
+    "id": "nghi-luan-xa-hoi",
+    "subject": "van",
+    "name": "Nghị luận xã hội",
+    "level_hint": "Thông hiểu – Vận dụng cao",
+    "theory": "Bài nghị luận xã hội bàn về một tư tưởng, đạo lí hoặc hiện tượng đời sống. Cấu trúc: mở bài giới thiệu vấn đề; thân bài giải thích khái niệm, phân tích biểu hiện/ý nghĩa (hoặc nguyên nhân–hậu quả), dẫn chứng thực tế, phản biện mặt trái; kết bài khẳng định và rút bài học, liên hệ bản thân. Luận điểm rõ, dẫn chứng tiêu biểu và xác thực, tránh kể lể lan man.",
+    "formulas": [
+      "Giải thích → Phân tích → Dẫn chứng → Phản biện → Bài học",
+      "Đoạn văn nghị luận: câu chủ đề + lí lẽ + dẫn chứng"
+    ],
+    "example": {
+      "q": "Vấn đề 'tính tự lập' cần giải thích thế nào ở đầu thân bài?",
+      "a": "Tự lập là tự chủ trong suy nghĩ, hành động, không ỷ lại vào người khác; tự chịu trách nhiệm với lựa chọn của mình."
+    },
+    "errors": [
+      "Dẫn chứng bịa hoặc quá chung chung",
+      "Chỉ nêu ý kiến, thiếu phân tích và phản biện"
+    ],
+    "tips": [
+      "Chuẩn bị sẵn dẫn chứng thật theo nhóm chủ đề: học tập, môi trường, công nghệ, lòng nhân ái",
+      "Mỗi luận điểm một đoạn, mở đoạn bằng câu chủ đề"
+    ]
+  },
+  {
+    "id": "nghi-luan-van-hoc",
+    "subject": "van",
+    "name": "Nghị luận văn học",
+    "level_hint": "Thông hiểu – Vận dụng cao",
+    "theory": "Nghị luận văn học phân tích một tác phẩm/đoạn trích/nhân vật/hình ảnh thơ. Cần nắm hoàn cảnh, nội dung chính, nghệ thuật đặc sắc (hình ảnh, ngôn ngữ, giọng điệu, kết cấu, điểm nhìn) và ý nghĩa tư tưởng. Khi phân tích phải bám chi tiết, trích dẫn ngắn làm dẫn chứng, tránh tóm tắt thay phân tích và tránh nhận xét chung chung không căn cứ.",
+    "formulas": [
+      "Phân tích = chi tiết + nhận xét về nghệ thuật + ý nghĩa",
+      "Nhân vật: ngoại hình/hành động/lời nói/tâm lí → phẩm chất",
+      "Thơ: hình ảnh + nhịp điệu + giọng điệu → cảm xúc, tư tưởng"
+    ],
+    "example": {
+      "q": "Phân tích một hình ảnh thơ cần những bước nào?",
+      "a": "Chỉ ra hình ảnh, nêu biện pháp nghệ thuật, giải thích ý nghĩa và cảm xúc/tư tưởng gửi gắm."
+    },
+    "errors": [
+      "Kể lại cốt truyện thay cho phân tích",
+      "Trích dẫn dài mà không nhận xét"
+    ],
+    "tips": [
+      "Lập dàn ý theo luận điểm trước khi viết",
+      "Mỗi nhận xét phải có một chi tiết/trích dẫn đỡ lưng"
+    ]
+  },
+  {
+    "id": "tac-pham-lop-9",
+    "subject": "van",
+    "name": "Tác phẩm trọng tâm lớp 9",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "Theo chương trình giáo dục phổ thông mới, danh mục tác phẩm cụ thể có thể khác nhau giữa các bộ sách (Kết nối tri thức với cuộc sống, Cánh Diều, Chân trời sáng tạo) và địa phương; học sinh cần đối chiếu sách đang học. Ngân hàng này ôn các tác phẩm kinh điển thường gặp ở lớp 9 (thơ, truyện hiện đại, truyện trung đại, Truyện Kiều) về tác giả, thể loại, nhân vật, chủ đề và nghệ thuật tiêu biểu.",
+    "formulas": [
+      "Mỗi tác phẩm nắm: tác giả – thể loại – hoàn cảnh – nội dung – nghệ thuật",
+      "Đối chiếu danh mục với bộ sách của trường mình"
+    ],
+    "example": {
+      "q": "'Lặng lẽ Sa Pa' của ai, nhân vật trung tâm là ai?",
+      "a": "Nguyễn Thành Long; anh thanh niên làm công tác khí tượng trên đỉnh Yên Sơn."
+    },
+    "errors": [
+      "Nhầm tác giả giữa các tác phẩm cùng thời kì",
+      "Học thuộc tóm tắt mà không nhớ chi tiết tiêu biểu"
+    ],
+    "tips": [
+      "Lập bảng tác phẩm: tác giả/thể loại/nhân vật/chủ đề để ôn nhanh",
+      "Gắn mỗi tác phẩm với 2–3 chi tiết không thể nhầm"
+    ]
+  },
+  {
+    "id": "mo-ket-bai-tieu-chi-cham",
+    "subject": "van",
+    "name": "Mở bài, kết bài và tiêu chí chấm",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "Mở bài trực tiếp giới thiệu thẳng vấn đề; mở bài gián tiếp dẫn dắt từ ý liên quan rồi vào vấn đề. Kết bài khẳng định lại vấn đề, nêu cảm nghĩ/bài học, tránh đưa ý mới. Bài thi thường chấm theo các tiêu chí: xác định đúng vấn đề, bố cục rõ, luận điểm và dẫn chứng thuyết phục, diễn đạt mạch lạc, chính tả–ngữ pháp, sáng tạo. Đọc kĩ đề để xác định yêu cầu về nội dung và hình thức (đoạn văn hay bài văn, dung lượng).",
+    "formulas": [
+      "Mở bài: giới thiệu vấn đề + định hướng triển khai",
+      "Kết bài: khẳng định + cảm nghĩ/bài học, không thêm ý mới",
+      "Chấm: đúng vấn đề – bố cục – lí lẽ/dẫn chứng – diễn đạt"
+    ],
+    "example": {
+      "q": "Kết bài có nên đưa thêm một luận điểm mới không?",
+      "a": "Không; kết bài chỉ khẳng định lại và mở rộng cảm nghĩ/bài học."
+    },
+    "errors": [
+      "Mở bài lan man, không nêu vấn đề",
+      "Kết bài lặp nguyên văn mở bài hoặc thêm ý mới"
+    ],
+    "tips": [
+      "Viết mở/kết bài sau khi đã có dàn ý thân bài",
+      "Dành 3–5 phút cuối soát chính tả và dấu câu"
+    ]
+  },
+  {
+    "id": "thi-dong-tu",
+    "subject": "anh",
+    "name": "Thì của động từ",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "Hiện tại đơn diễn tả thói quen/sự thật (always, every day); hiện tại tiếp diễn việc đang xảy ra (now, at the moment); hiện tại hoàn thành việc bắt đầu trong quá khứ còn liên quan hiện tại (since, for, already, just); quá khứ đơn việc đã kết thúc (yesterday, ago); tương lai đơn quyết định/dự đoán (will); be going to kế hoạch đã định. Chú ý chia động từ theo chủ ngữ và dạng bất quy tắc.",
+    "formulas": [
+      "S+Vs/es (hiện tại đơn)",
+      "S+am/is/are+V-ing",
+      "S+have/has+V3/ed",
+      "S+V2/ed (quá khứ đơn)",
+      "S+will+V"
+    ],
+    "example": {
+      "q": "She ___ (live) here since 2020.",
+      "a": "has lived (since + mốc thời gian → hiện tại hoàn thành)."
+    },
+    "errors": [
+      "Dùng quá khứ đơn với since/for",
+      "Quên thêm -s/-es với chủ ngữ số ít"
+    ],
+    "tips": [
+      "Tìm trạng từ chỉ thời gian trước khi chọn thì",
+      "Học bảng động từ bất quy tắc theo nhóm"
+    ]
+  },
+  {
+    "id": "dieu-kien-bi-dong",
+    "subject": "anh",
+    "name": "Câu điều kiện và câu bị động",
+    "level_hint": "Thông hiểu – Vận dụng",
+    "theory": "Điều kiện loại 1 (có thể xảy ra): If+S+V(hiện tại), S+will+V. Loại 2 (không thật ở hiện tại): If+S+V2/ed (were cho mọi ngôi), S+would+V. Loại 3 (không thật ở quá khứ): If+S+had+V3, S+would have+V3. Câu bị động: be (chia theo thì) + V3/ed, tân ngữ của câu chủ động làm chủ ngữ; by+O chỉ giữ khi cần thiết.",
+    "formulas": [
+      "Loại 1: If+HTĐ, will+V",
+      "Loại 2: If+QKĐ (were), would+V",
+      "Loại 3: If+had+V3, would have+V3",
+      "Bị động: S+be+V3/ed+(by O)"
+    ],
+    "example": {
+      "q": "Chuyển sang bị động: They built this bridge in 2010.",
+      "a": "This bridge was built in 2010."
+    },
+    "errors": [
+      "Nhầm thì của be trong câu bị động",
+      "Dùng will trong mệnh đề If loại 1"
+    ],
+    "tips": [
+      "Xác định thì của câu gốc trước khi chuyển bị động",
+      "Nhớ unless = if...not"
+    ]
+  },
+  {
+    "id": "menh-de-quan-he",
+    "subject": "anh",
+    "name": "Mệnh đề quan hệ",
+    "level_hint": "Thông hiểu – Vận dụng",
+    "theory": "Who thay cho người làm chủ ngữ/tân ngữ, whom cho người làm tân ngữ (trang trọng), which cho vật, whose chỉ sở hữu, where chỉ nơi chốn, when chỉ thời gian, why chỉ lí do. That dùng được cho cả người và vật trong mệnh đề xác định. Mệnh đề không xác định (có dấu phẩy, bổ sung thông tin) không dùng that và không lược bỏ đại từ quan hệ.",
+    "formulas": [
+      "who: người (chủ ngữ)",
+      "which: vật",
+      "whose+N: sở hữu",
+      "where/when: nơi chốn/thời gian",
+      "Không dùng that sau dấu phẩy"
+    ],
+    "example": {
+      "q": "The man ___ lives next door is a doctor.",
+      "a": "who (thay cho người, làm chủ ngữ)."
+    },
+    "errors": [
+      "Dùng which cho người",
+      "Dùng that trong mệnh đề không xác định"
+    ],
+    "tips": [
+      "Xác định danh từ được bổ nghĩa là người hay vật, vai trò trong mệnh đề",
+      "Thấy dấu phẩy → loại that ngay"
+    ]
+  },
+  {
+    "id": "so-sanh",
+    "subject": "anh",
+    "name": "So sánh",
+    "level_hint": "Nhận biết – Vận dụng",
+    "theory": "So sánh hơn: tính từ ngắn thêm -er+than, tính từ dài dùng more+adj+than. So sánh nhất: the+adj-est / the most+adj. So sánh bằng: as+adj+as; không bằng: not as/so+adj+as. Một số dạng bất quy tắc: good–better–best, bad–worse–worst, far–farther/further. Cấu trúc the+so sánh hơn, the+so sánh hơn diễn tả 'càng... càng...'.",
+    "formulas": [
+      "adj-er/more adj + than",
+      "the adj-est/the most adj",
+      "as adj as",
+      "good→better→best; bad→worse→worst"
+    ],
+    "example": {
+      "q": "This exercise is ___ (difficult) than that one.",
+      "a": "more difficult."
+    },
+    "errors": [
+      "Dùng kép: more better",
+      "Quên the trước so sánh nhất"
+    ],
+    "tips": [
+      "Đếm âm tiết để chọn -er hay more",
+      "Nhớ nhóm bất quy tắc good/bad/far/many"
+    ]
+  },
+  {
+    "id": "gioi-tu-phrasal",
+    "subject": "anh",
+    "name": "Giới từ và cụm động từ (phrasal verbs)",
+    "level_hint": "Nhận biết – Thông hiểu",
+    "theory": "Giới từ thời gian: at+ giờ, on+ ngày/thứ, in+ tháng/năm/buổi. Giới từ nơi chốn: at điểm, on bề mặt, in không gian kín. Nhiều động từ/tính từ đi cố định với giới từ: interested in, good at, depend on, look forward to+V-ing. Phrasal verb gồm động từ + tiểu từ, nghĩa thường khác động từ gốc: look after (chăm sóc), give up (từ bỏ), turn off (tắt), take part in (tham gia).",
+    "formulas": [
+      "at+time, on+day/date, in+month/year",
+      "interested in, good at, proud of",
+      "look after, give up, turn on/off, take off"
+    ],
+    "example": {
+      "q": "She is interested ___ music.",
+      "a": "in."
+    },
+    "errors": [
+      "Dịch từng chữ phrasal verb theo nghĩa gốc",
+      "Nhầm in/on/at với thời gian"
+    ],
+    "tips": [
+      "Học cụm cố định theo câu ví dụ, không học từ lẻ",
+      "Gom phrasal verb theo động từ gốc: look, take, get, turn"
+    ]
+  },
+  {
+    "id": "tu-vung-phat-am",
+    "subject": "anh",
+    "name": "Từ vựng và phát âm",
+    "level_hint": "Nhận biết – Thông hiểu",
+    "theory": "Từ vựng ôn theo chủ đề (trường học, môi trường, công nghệ, sức khỏe, nghề nghiệp) gồm nghĩa, từ loại, từ đồng nghĩa/trái nghĩa và dạng từ (word form). Phát âm chú ý đuôi -ed (/t/,/d/,/ɪd/), đuôi -s/-es (/s/,/z/,/ɪz/) và trọng âm: thường nhấn âm tiết đầu với danh từ/tính từ hai âm tiết, âm tiết thứ hai với động từ hai âm tiết (có ngoại lệ).",
+    "formulas": [
+      "-ed: /t/ sau âm vô thanh, /d/ sau âm hữu thanh, /ɪd/ sau t/d",
+      "-s: /s/, /z/, /ɪz/ sau s,x,z,ch,sh",
+      "Word form: decide→decision, happy→happiness"
+    ],
+    "example": {
+      "q": "Đuôi -ed trong 'wanted' đọc là gì?",
+      "a": "/ɪd/ vì động từ kết thúc bằng âm /t/."
+    },
+    "errors": [
+      "Đọc mọi đuôi -ed thành /ɪd/",
+      "Nhầm từ loại khi làm bài word form"
+    ],
+    "tips": [
+      "Xác định từ loại cần điền theo vị trí trong câu trước",
+      "Đọc to từ mới kèm trọng âm"
+    ]
+  },
+  {
+    "id": "doc-hieu-viet-lai-cau",
+    "subject": "anh",
+    "name": "Đọc hiểu và viết lại câu",
+    "level_hint": "Thông hiểu – Vận dụng cao",
+    "theory": "Đọc hiểu: tìm ý chính, chi tiết, suy luận và nghĩa từ trong ngữ cảnh; câu hỏi thường paraphrase thay vì chép nguyên văn. Viết lại câu giữ nguyên nghĩa với cấu trúc cho sẵn: too...to ↔ so...that, because ↔ because of, although ↔ despite/in spite of, reported speech (lùi thì), unless ↔ if...not, so sánh ↔ phủ định so sánh bằng. Kiểm tra thì, chủ ngữ và giới từ sau khi viết lại.",
+    "formulas": [
+      "too+adj+to V = so+adj+that+S+can't V",
+      "although+S+V = despite+N/V-ing",
+      "unless = if...not",
+      "Tường thuật: lùi thì, đổi đại từ/trạng từ"
+    ],
+    "example": {
+      "q": "Viết lại: He is too young to drive. → He is so young that...",
+      "a": "He is so young that he cannot drive."
+    },
+    "errors": [
+      "Quên lùi thì trong câu tường thuật",
+      "Dùng despite+S+V (sai: despite+N/V-ing)"
+    ],
+    "tips": [
+      "Gạch chân từ khóa trong câu hỏi đọc hiểu rồi dò đoạn văn",
+      "Viết lại xong đọc lại so nghĩa với câu gốc"
+    ]
+  }
+]
