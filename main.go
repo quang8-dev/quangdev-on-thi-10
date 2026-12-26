@@ -168,6 +168,7 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("/api/ai/explain", a.aiExplain)
 	mux.HandleFunc("/api/ai/key", a.aiKey)
 	mux.HandleFunc("/api/ai/generate", a.aiGenerate)
+	mux.HandleFunc("/api/ai/proxy-ping", a.aiProxyPing)
 	mux.HandleFunc("/api/ai/save", a.aiSave)
 	mux.HandleFunc("/api/license", a.licenseInfo)
 	mux.HandleFunc("/api/license/activate", a.licenseActivate)
@@ -260,10 +261,19 @@ func (a *App) bootstrap(w http.ResponseWriter, r *http.Request) {
 		"students": a.store.Students, "license": a.licenseStatus(time.Now()),
 		"plans": a.store.licensePlans(), "purchase_info": a.store.purchaseInfo(),
 		"gemini_set": a.store.GeminiKeyEnc != "", "gemini_model": geminiModelOf(a.store),
-		"gemini_models":       geminiModelSuggestions,
+		"gemini_models": geminiModelSuggestions,
+		"ai_mode":       aiModeOf(a.store), "proxy_url": a.store.ProxyURL,
+		"proxy_code_set":      a.store.ProxyCodeEnc != "",
 		"is_default_password": a.store.AdminHash == hashSecret(defaultAdminPassword),
 		"machine_id":          machineID(),
 	})
+}
+
+func aiModeOf(s Store) string {
+	if s.AIMode == "proxy" {
+		return "proxy"
+	}
+	return "own"
 }
 
 func geminiModelOf(s Store) string {
@@ -813,11 +823,33 @@ func (a *App) aiKey(w http.ResponseWriter, r *http.Request) {
 	if !a.requireAdmin(w, r) {
 		return
 	}
-	var in struct{ Key, Model string }
+	var in struct {
+		Key       string `json:"key"`
+		Model     string `json:"model"`
+		Mode      string `json:"mode"` // own | proxy
+		ProxyURL  string `json:"proxy_url"`
+		ProxyCode string `json:"proxy_code"` // rỗng = giữ nguyên; "DELETE" = xoá
+	}
 	readJSON(r, &in)
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if strings.TrimSpace(in.Key) == "" && in.Model == "" {
+	if in.Mode == "proxy" || in.Mode == "own" {
+		a.store.AIMode = in.Mode
+	}
+	if in.ProxyURL != "" {
+		a.store.ProxyURL = strings.TrimRight(strings.TrimSpace(in.ProxyURL), "/")
+	}
+	if in.ProxyCode == "DELETE" {
+		a.store.ProxyCodeEnc = ""
+	} else if strings.TrimSpace(in.ProxyCode) != "" {
+		enc, err := encryptSecret(strings.TrimSpace(in.ProxyCode))
+		if err != nil {
+			writeErr(w, 500, "Không mã hoá được mã truy cập lớp")
+			return
+		}
+		a.store.ProxyCodeEnc = enc
+	}
+	if strings.TrimSpace(in.Key) == "" && in.Model == "" && in.Mode == "" && in.ProxyURL == "" && in.ProxyCode == "" {
 		a.store.GeminiKeyEnc = ""
 		a.saveLocked()
 		writeJSON(w, map[string]any{"ok": true, "gemini_set": false})
@@ -836,7 +868,36 @@ func (a *App) aiKey(w http.ResponseWriter, r *http.Request) {
 	}
 	a.saveLocked()
 	// Không bao giờ trả key về giao diện.
-	writeJSON(w, map[string]any{"ok": true, "gemini_set": a.store.GeminiKeyEnc != "", "gemini_model": geminiModelOf(a.store)})
+	writeJSON(w, map[string]any{"ok": true, "gemini_set": a.store.GeminiKeyEnc != "", "gemini_model": geminiModelOf(a.store), "ai_mode": aiModeOf(a.store), "proxy_url": a.store.ProxyURL, "proxy_code_set": a.store.ProxyCodeEnc != ""})
+}
+
+// aiProxyPing kiểm tra kết nối máy chủ QuangDev bằng cấu hình đã lưu
+// (hoặc địa chỉ/mã vừa nhập chưa lưu) — không tốn lượt AI.
+func (a *App) aiProxyPing(w http.ResponseWriter, r *http.Request) {
+	if !a.requireAdmin(w, r) {
+		return
+	}
+	var in struct {
+		ProxyURL  string `json:"proxy_url"`
+		ProxyCode string `json:"proxy_code"`
+	}
+	readJSON(r, &in)
+	a.mu.Lock()
+	client := aiClientOf(a.store)
+	a.mu.Unlock()
+	client.Mode = "proxy"
+	if strings.TrimSpace(in.ProxyURL) != "" {
+		client.ProxyURL = in.ProxyURL
+	}
+	if strings.TrimSpace(in.ProxyCode) != "" {
+		client.ProxyCode = in.ProxyCode
+	}
+	note, err := proxyCall(client, "ping", "")
+	if err != nil {
+		writeErr(w, 502, err.Error())
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "note": note})
 }
 
 func (a *App) aiGenerate(w http.ResponseWriter, r *http.Request) {
@@ -851,7 +912,7 @@ func (a *App) aiGenerate(w http.ResponseWriter, r *http.Request) {
 	readJSON(r, &in)
 	a.mu.Lock()
 	topic, ok := a.topicByID(in.Topic)
-	enc, model := a.store.GeminiKeyEnc, geminiModelOf(a.store)
+	client := aiClientOf(a.store)
 	a.mu.Unlock()
 	if !ok {
 		writeErr(w, 400, "Chọn chuyên đề để sinh câu hỏi")
@@ -860,16 +921,11 @@ func (a *App) aiGenerate(w http.ResponseWriter, r *http.Request) {
 	if levelNames[in.Level] == "" {
 		in.Level = "thong-hieu"
 	}
-	if enc == "" {
-		writeErr(w, 400, "Chưa nhập API key Gemini. Nhập key của bạn ở mục Trợ lý AI (key lưu mã hoá trên máy này, không hiện lại).")
+	if !client.ready() {
+		writeErr(w, 400, client.notReadyMsg())
 		return
 	}
-	key, err := decryptSecret(enc)
-	if err != nil {
-		writeErr(w, 400, err.Error())
-		return
-	}
-	qs, err := geminiGenerate(key, model, topic, in.Level, in.Count)
+	qs, err := generateWithAI(client, topic, in.Level, in.Count)
 	if err != nil {
 		writeErr(w, 502, err.Error())
 		return

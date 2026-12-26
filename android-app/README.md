@@ -1,4 +1,4 @@
-# QuangDev Ôn Thi 10 — Android v0.6.1
+# QuangDev Ôn Thi 10 — Android v0.7
 
 v0.6.1: model Gemini mặc định **gemini-3.8-flash** (chọn model khác trong màn hình chấm văn), app không nhúng sẵn API key — tự nhập key trong app, lưu mã hoá trên máy.
 
@@ -28,7 +28,7 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
   để chấm. Lịch sử luyện nói lưu tiến độ.
 - Xuất/nhập JSON kèm `essay_log`/`speaking_log` (map theo học sinh như
   Windows khi xuất; nhập chấp nhận cả map lẫn mảng), tiến độ cũ giữ
-  nguyên. versionName 0.6.1, versionCode 7.
+  nguyên. versionName 0.7, versionCode 8.
 
 ## Tính năng v0.5
 
@@ -108,7 +108,7 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
 - Đồng bộ JSON xuất/nhập kèm lịch ôn (`review` + `next_review`/`review_stage`
   trong `wrong_book`); nhập gộp giữ lịch đến hạn sớm hơn.
 
-- Package: `com.quangdev.onthi10`, versionName 0.6.1, versionCode 7, minSdk 26, targetSdk 34.
+- Package: `com.quangdev.onthi10`, versionName 0.7, versionCode 8, minSdk 26, targetSdk 34.
 - Kotlin thuần, không AndroidX/thư viện ngoài; dữ liệu nhúng từ `../data/topics.json`
   + `../data/questions.json` (cùng schema bản Windows) vào assets lúc build.
 - Đồng bộ Windows: xuất/nhập JSON (sao chép, chia sẻ, lưu/chọn file) dùng đúng
@@ -120,7 +120,7 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
 
 ```bash
 bash build-manual.sh   # aapt2 + kotlinc + d8 + apksigner, ký debug
-# -> ~/workspace/your_files/QuangDevOnThi10-v0.6.1.apk
+# -> ~/workspace/your_files/QuangDevOnThi10-v0.7.apk
 ```
 
 Dùng toolchain tại `~/workspace/quangdev-kids-apk-build/toolchain/` (JDK 17, SDK 34),
@@ -132,3 +132,5 @@ d8 + apksigner), ký debug, `aapt dump badging` xác nhận versionCode 6/
 versionName 0.6 và quyền RECORD_AUDIO. Chưa chạy trên thiết bị Android
 thật (TTS tiếng Anh, SpeechRecognizer/micro, Gemini bằng key thật, in
 ấn, thông báo nhắc học cần kiểm chứng trên máy thật).
+
+v0.7: chấm bài văn AI chọn được chế độ **🏫 Máy chủ QuangDev** (nhập địa chỉ máy chủ + mã lớp ở màn hình Chấm bài văn, mã lớp lưu mã hoá AndroidKeyStore) hoặc **🔑 Key riêng** như trước. Chưa có máy chủ thật thì dùng key riêng/offline.

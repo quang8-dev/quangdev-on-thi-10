@@ -556,7 +556,11 @@ func parseEssayGradeJSON(text, essay string) (EssayGrade, error) {
 }
 
 func geminiGradeEssay(apiKey, model, kind, prompt, essay string) (EssayGrade, error) {
-	text, err := geminiCallText(apiKey, model, essayGeminiPrompt(kind, prompt, essay), 0.4)
+	return gradeEssayAI(aiClient{Mode: "own", APIKey: apiKey, Model: model}, kind, prompt, essay)
+}
+
+func gradeEssayAI(c aiClient, kind, prompt, essay string) (EssayGrade, error) {
+	text, err := c.call("grade-essay", essayGeminiPrompt(kind, prompt, essay), 0.4)
 	if err != nil {
 		return EssayGrade{}, err
 	}
@@ -732,12 +736,12 @@ func scorePronunciation(target, heard string) SpeakingResult {
 
 func (a *App) essayPromptsList(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
-	geminiSet := a.store.GeminiKeyEnc != ""
+	client := aiClientOf(a.store)
 	a.mu.Unlock()
 	writeJSON(w, map[string]any{"criteria": essayCriteria, "prompts": essayPrompts,
-		"kinds": essayKindNames, "gemini_set": geminiSet,
-		"note": "Có API key Gemini (mục Trợ lý AI) + mạng: chấm sâu từng tiêu chí. " +
-			"Không có key: chấm offline theo rubric tự chấm + kiểm tra độ dài/cấu trúc cơ bản."})
+		"kinds": essayKindNames, "gemini_set": client.ready(), "ai_mode": client.Mode,
+		"note": "Có AI (key riêng hoặc máy chủ QuangDev, mục Trợ lý AI) + mạng: chấm sâu từng tiêu chí. " +
+			"Chưa cấu hình AI: chấm offline theo rubric tự chấm + kiểm tra độ dài/cấu trúc cơ bản."})
 }
 
 func (a *App) essayGrade(w http.ResponseWriter, r *http.Request) {
@@ -786,31 +790,25 @@ func (a *App) essayGrade(w http.ResponseWriter, r *http.Request) {
 	}
 
 	a.mu.Lock()
-	enc, model := a.store.GeminiKeyEnc, geminiModelOf(a.store)
+	client := aiClientOf(a.store)
 	a.mu.Unlock()
 
 	var grade EssayGrade
 	switch {
 	case mode == "offline":
 		grade = gradeEssayOffline(kind, prompt, essay, in.SelfRubric)
-	case mode == "gemini" && enc == "":
-		writeErr(w, 400, "Chưa nhập API key Gemini nên chưa chấm bằng AI được. "+
-			"Quản trị viên nhập key ở mục Trợ lý AI (key lưu mã hoá trên máy này), "+
-			"hoặc bấm Chấm offline theo rubric để chấm không cần key/mạng.")
+	case mode == "gemini" && !client.ready():
+		writeErr(w, 400, "Chưa cấu hình AI nên chưa chấm bằng AI được. "+
+			client.notReadyMsg()+" Hoặc bấm Chấm offline theo rubric để chấm không cần mạng.")
 		return
-	case mode == "gemini" || (mode == "auto" && enc != ""):
-		key, err := decryptSecret(enc)
+	case mode == "gemini" || (mode == "auto" && client.ready()):
+		g, err := gradeEssayAI(client, kind, prompt, essay)
 		if err != nil {
-			writeErr(w, 400, err.Error()+" — hoặc chấm offline theo rubric.")
-			return
-		}
-		g, err := geminiGradeEssay(key, model, kind, prompt, essay)
-		if err != nil {
-			writeErr(w, 502, err.Error()+" — kiểm tra key/mạng rồi thử lại, hoặc chấm offline theo rubric.")
+			writeErr(w, 502, err.Error()+" — kiểm tra cấu hình AI/mạng rồi thử lại, hoặc chấm offline theo rubric.")
 			return
 		}
 		grade = g
-	default: // auto + chưa có key
+	default: // auto + chưa cấu hình AI
 		grade = gradeEssayOffline(kind, prompt, essay, in.SelfRubric)
 	}
 
@@ -833,7 +831,7 @@ func (a *App) essayGrade(w http.ResponseWriter, r *http.Request) {
 		a.mu.Unlock()
 	}
 	writeJSON(w, map[string]any{"grade": grade, "record_id": rec.ID, "saved": saved,
-		"gemini_set": enc != ""})
+		"gemini_set": client.ready(), "ai_mode": client.Mode})
 }
 
 func (a *App) essayHistory(w http.ResponseWriter, r *http.Request) {

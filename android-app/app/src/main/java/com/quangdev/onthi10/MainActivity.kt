@@ -2661,6 +2661,48 @@ class MainActivity : Activity() {
         } catch (e: Exception) { "" }
     }
 
+    // v0.7: chế độ AI — "proxy" máy chủ QuangDev (mã lớp) hoặc "own" key riêng.
+    private fun aiModeKt() =
+        getSharedPreferences("onthi10", MODE_PRIVATE).getString("ai_mode", "own") ?: "own"
+    private fun proxyUrlKt() =
+        getSharedPreferences("onthi10", MODE_PRIVATE).getString("proxy_url", "") ?: ""
+    private fun saveSecretKt(pref: String, value: String) {
+        val prefs = getSharedPreferences("onthi10-secrets", MODE_PRIVATE)
+        if (value.isBlank()) { prefs.edit().remove(pref).apply(); return }
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, geminiSecretKey())
+        val enc = android.util.Base64.encodeToString(cipher.iv, android.util.Base64.NO_WRAP) + ":" +
+            android.util.Base64.encodeToString(
+                cipher.doFinal(value.toByteArray(Charsets.UTF_8)), android.util.Base64.NO_WRAP)
+        prefs.edit().putString(pref, enc).apply()
+    }
+    private fun loadSecretKt(pref: String): String {
+        val enc = getSharedPreferences("onthi10-secrets", MODE_PRIVATE)
+            .getString(pref, null) ?: return ""
+        return try {
+            val parts = enc.split(":")
+            val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, geminiSecretKey(),
+                javax.crypto.spec.GCMParameterSpec(128,
+                    android.util.Base64.decode(parts[0], android.util.Base64.NO_WRAP)))
+            String(cipher.doFinal(android.util.Base64.decode(parts[1], android.util.Base64.NO_WRAP)),
+                Charsets.UTF_8)
+        } catch (e: Exception) { "" }
+    }
+    private fun proxyCodeKt() = loadSecretKt("proxy_code_enc")
+    private fun deviceIdKt(): String {
+        val prefs = getSharedPreferences("onthi10", MODE_PRIVATE)
+        var id = prefs.getString("device_id", null)
+        if (id.isNullOrBlank()) {
+            id = "android-" + java.util.UUID.randomUUID().toString().take(12)
+            prefs.edit().putString("device_id", id).apply()
+        }
+        return id
+    }
+    private fun aiReadyKt() = if (aiModeKt() == "proxy")
+        proxyUrlKt().isNotBlank() && proxyCodeKt().isNotBlank()
+        else loadGeminiKeyKt().isNotBlank()
+
     private fun countMarkersKt(lower: String, markers: List<String>) =
         markers.sumOf { lower.split(it).size - 1 }
 
@@ -2756,6 +2798,7 @@ class MainActivity : Activity() {
     // Gọi Gemini trên luồng nền; onDone nhận (tổng điểm, text kết quả) hoặc lỗi rõ ràng.
     private fun gradeEssayGeminiKt(kind: String, prompt: String, essay: String,
             onDone: (Double?, String) -> Unit) {
+        if (aiModeKt() == "proxy") { gradeEssayProxyKt(kind, prompt, essay, onDone); return }
         val key = loadGeminiKeyKt()
         if (key.isBlank()) {
             onDone(null, "Chưa nhập API key Gemini trong app. Bấm \"Nhập API key Gemini\" " +
@@ -2844,6 +2887,67 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    // Chấm văn qua máy chủ QuangDev: chỉ gửi mã lớp + mã thiết bị,
+    // API key nằm trên máy chủ, không lộ về điện thoại.
+    private fun gradeEssayProxyKt(kind: String, prompt: String, essay: String,
+            onDone: (Double?, String) -> Unit) {
+        val base = proxyUrlKt().trim().trimEnd('/')
+        val code = proxyCodeKt()
+        if (base.isBlank() || code.isBlank()) {
+            onDone(null, "Chưa nhập địa chỉ máy chủ QuangDev + mã truy cập lớp. " +
+                "Nhập ở màn hình Chấm bài văn, hoặc chấm offline theo rubric.")
+            return
+        }
+        Thread {
+            try {
+                val body = JSONObject().put("code", code).put("device_id", deviceIdKt())
+                    .put("kind", "grade-essay")
+                    .put("prompt", essayGeminiPromptKt(kind, prompt, essay))
+                val conn = java.net.URL("$base/api/ai").openConnection() as java.net.HttpURLConnection
+                conn.requestMethod = "POST"; conn.connectTimeout = 30000; conn.readTimeout = 100000
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.doOutput = true
+                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                val httpCode = conn.responseCode
+                val raw = (if (httpCode == 200) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                val out = try { JSONObject(raw) } catch (e: Exception) { JSONObject() }
+                if (httpCode != 200) {
+                    val msg = out.optString("error").ifBlank { "Máy chủ AI lỗi $httpCode" }
+                    handler.post { onDone(null, msg) }
+                    return@Thread
+                }
+                val text = out.optString("text")
+                val jsonText = text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1)
+                val g = JSONObject(jsonText)
+                val byId = mutableMapOf<String, JSONObject>()
+                val critArr = g.optJSONArray("criteria") ?: JSONArray()
+                for (i in 0 until critArr.length()) {
+                    val c = critArr.optJSONObject(i) ?: continue
+                    byId[c.optString("id")] = c
+                }
+                val sb = StringBuilder(); var total = 0.0
+                for (c in essayCriteriaKt) {
+                    val maxPts = c[2].toDouble()
+                    val got = byId[c[0]]
+                    val score = if (got == null) 0.0
+                        else round(min(maxPts, max(0.0, got.optDouble("score"))) * 100) / 100
+                    total += score
+                    sb.append("• ${c[1]}: $score/$maxPts — ${got?.optString("comment") ?: "AI không chấm tiêu chí này"}\n")
+                }
+                total = round(total * 100) / 100
+                sb.append("\nNhận xét chung: ${g.optString("comment")}\n")
+                val improved = g.optString("improved_essay")
+                if (improved.isNotBlank()) sb.append("\nBài mẫu cải thiện:\n$improved\n")
+                sb.append("\nĐiểm do AI chấm qua máy chủ QuangDev — tham khảo để sửa bài, không thay điểm của giáo viên.")
+                handler.post { onDone(total, sb.toString()) }
+            } catch (e: Exception) {
+                handler.post { onDone(null,
+                    "Không kết nối được máy chủ AI $base (kiểm tra địa chỉ/mạng/máy chủ đã bật chưa). Hoặc chấm offline theo rubric.") }
+            }
+        }.start()
+    }
+
     private fun showEssayHome() {
         clear { showHome() }
         header("✍️ Chấm bài văn theo tiêu chí",
@@ -2872,7 +2976,48 @@ class MainActivity : Activity() {
                 }.setNegativeButton("Hủy", null).show()
         })
         keyCard.addView(space(6))
-        keyCard.addView(tv("Model Gemini: ${geminiModelKt()} (mặc định gemini-3.8-flash)", 15f, navy, true))
+        keyCard.addView(tv("Chế độ AI: " + if (aiModeKt() == "proxy")
+            "🏫 Máy chủ QuangDev (mã lớp)" else "🔑 Key riêng", 15f, navy, true))
+        keyCard.addView(btn("🔀 Đổi chế độ AI (máy chủ QuangDev / key riêng)", false) {
+            val items = arrayOf("🏫 Máy chủ QuangDev — mã lớp, không cần API key",
+                "🔑 Key riêng — tự nhập Gemini API key")
+            AlertDialog.Builder(this).setTitle("Chế độ AI")
+                .setSingleChoiceItems(items, if (aiModeKt() == "proxy") 0 else 1) { d, which ->
+                    getSharedPreferences("onthi10", MODE_PRIVATE).edit()
+                        .putString("ai_mode", if (which == 0) "proxy" else "own").apply()
+                    d.dismiss(); showEssayHome()
+                }.setNegativeButton("Hủy", null).show()
+        })
+        keyCard.addView(tv("Máy chủ QuangDev: " + proxyUrlKt().ifBlank { "chưa nhập địa chỉ" } +
+            " · mã lớp: " + if (proxyCodeKt().isNotBlank()) "đã nhập ✓ (mã hoá, không hiện lại)" else "chưa nhập",
+            15f, navy, true))
+        keyCard.addView(btn("🏫 Nhập địa chỉ máy chủ + mã lớp", false) {
+            val layout = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL }
+            val urlEt = EditText(this).apply {
+                hint = "https://ai.example.vn hoặc http://192.168.1.10:8899"
+                setText(proxyUrlKt()) }
+            val codeEt = EditText(this).apply {
+                hint = "Mã truy cập lớp QD-XXXX-XXXX (để trống = giữ nguyên)"
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+            layout.addView(urlEt); layout.addView(codeEt)
+            AlertDialog.Builder(this).setTitle("Máy chủ QuangDev").setView(layout)
+                .setMessage("API key nằm trên máy chủ của giáo viên; điện thoại chỉ giữ mã lớp lưu mã hoá.")
+                .setPositiveButton("Lưu") { _, _ ->
+                    getSharedPreferences("onthi10", MODE_PRIVATE).edit()
+                        .putString("proxy_url", urlEt.text.toString().trim().trimEnd('/'))
+                        .putString("ai_mode", "proxy").apply()
+                    if (codeEt.text.toString().isNotBlank()) {
+                        try { saveSecretKt("proxy_code_enc", codeEt.text.toString().trim()) }
+                        catch (e: Exception) {
+                            Toast.makeText(this, "Không lưu được mã lớp: ${e.message}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    showEssayHome()
+                }.setNegativeButton("Hủy", null).show()
+        })
+        keyCard.addView(space(6))
+        keyCard.addView(tv("Model Gemini (key riêng): ${geminiModelKt()} (mặc định gemini-3.8-flash)", 15f, navy, true))
         keyCard.addView(btn("🤖 Chọn model Gemini", false) {
             val items = geminiModelsKt.toTypedArray()
             AlertDialog.Builder(this).setTitle("Model Gemini")

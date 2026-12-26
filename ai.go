@@ -188,6 +188,10 @@ func geminiCallText(apiKey, model, prompt string, temperature float64) (string, 
 // geminiGenerate gọi Gemini sinh câu hỏi theo chuyên đề/mức độ.
 // Trả về danh sách câu CHƯA lưu (xem trước). Lỗi báo rõ, không lộ key.
 func geminiGenerate(apiKey, model string, topic Topic, level string, count int) ([]Question, error) {
+	return generateWithAI(aiClient{Mode: "own", APIKey: apiKey, Model: model}, topic, level, count)
+}
+
+func generateWithAI(c aiClient, topic Topic, level string, count int) ([]Question, error) {
 	if count <= 0 || count > 20 {
 		count = 5
 	}
@@ -195,7 +199,7 @@ func geminiGenerate(apiKey, model string, topic Topic, level string, count int) 
 Chỉ trả về JSON thuần (không markdown), dạng mảng, mỗi phần tử: {"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":"A","explanation":"lời giải ngắn gọn tiếng Việt"}.
 answer là một chữ cái A/B/C/D. Không trùng câu, đáp án đúng phân bố đều.`,
 		count, subjectNames[topic.Subject], topic.Name, levelNames[level])
-	text, err := geminiCallText(apiKey, model, prompt, 0.7)
+	text, err := c.call("generate", prompt, 0.7)
 	if err != nil {
 		return nil, err
 	}
@@ -227,4 +231,108 @@ answer là một chữ cái A/B/C/D. Không trùng câu, đáp án đúng phân 
 		return nil, errors.New("Gemini không sinh được câu hợp lệ nào, thử lại với số câu ít hơn")
 	}
 	return qs, nil
+}
+
+// ---- v0.7: hai chế độ AI — key riêng hoặc máy chủ QuangDev (proxy) ----
+
+// aiClient là cấu hình gọi AI đã giải mã trong bộ nhớ (không lưu rõ).
+type aiClient struct {
+	Mode      string // "own" (key riêng) | "proxy" (máy chủ QuangDev)
+	APIKey    string
+	Model     string
+	ProxyURL  string
+	ProxyCode string
+	DeviceID  string
+}
+
+func (c aiClient) ready() bool {
+	if c.Mode == "proxy" {
+		return strings.TrimSpace(c.ProxyURL) != "" && strings.TrimSpace(c.ProxyCode) != ""
+	}
+	return strings.TrimSpace(c.APIKey) != ""
+}
+
+func (c aiClient) notReadyMsg() string {
+	if c.Mode == "proxy" {
+		return "Chưa nhập địa chỉ máy chủ QuangDev + mã truy cập lớp ở mục Trợ lý AI"
+	}
+	return "Chưa nhập API key Gemini. Nhập key của bạn ở mục Trợ lý AI (key lưu mã hoá trên máy này, không hiện lại), hoặc chuyển sang chế độ máy chủ QuangDev nhập mã lớp."
+}
+
+// call gửi một prompt qua chế độ đã chọn, trả văn bản thuần.
+func (c aiClient) call(kind, prompt string, temperature float64) (string, error) {
+	if c.Mode == "proxy" {
+		return proxyCall(c, kind, prompt)
+	}
+	return geminiCallText(c.APIKey, c.Model, prompt, temperature)
+}
+
+// proxyCall gọi máy chủ AI trung gian; học sinh chỉ dùng mã lớp,
+// API key nằm trên máy chủ, không lộ về app.
+func proxyCall(c aiClient, kind, prompt string) (string, error) {
+	base := strings.TrimRight(strings.TrimSpace(c.ProxyURL), "/")
+	if base == "" || strings.TrimSpace(c.ProxyCode) == "" {
+		return "", errors.New(c.notReadyMsg())
+	}
+	body, _ := json.Marshal(map[string]any{
+		"code": strings.TrimSpace(c.ProxyCode), "device_id": c.DeviceID,
+		"kind": kind, "prompt": prompt,
+	})
+	req, err := http.NewRequest(http.MethodPost, base+"/api/ai", bytes.NewReader(body))
+	if err != nil {
+		return "", fmt.Errorf("địa chỉ máy chủ AI không hợp lệ: %s", base)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	client := &http.Client{Timeout: 100 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("không kết nối được máy chủ AI %s (kiểm tra địa chỉ, mạng, máy chủ đã bật chưa)", base)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	var out struct {
+		OK    bool   `json:"ok"`
+		Text  string `json:"text"`
+		Error string `json:"error"`
+		Label string `json:"label"`
+		Model string `json:"model"`
+		Note  string `json:"note"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return "", fmt.Errorf("máy chủ AI trả về dữ liệu không đọc được (địa chỉ %s có đúng máy chủ QuangDev không?)", base)
+	}
+	if resp.StatusCode != http.StatusOK || out.Error != "" {
+		msg := out.Error
+		if msg == "" {
+			msg = resp.Status
+		}
+		return "", errors.New(msg)
+	}
+	if kind == "ping" {
+		return out.Note + " (" + out.Label + ", model " + out.Model + ")", nil
+	}
+	if strings.TrimSpace(out.Text) == "" {
+		return "", errors.New("máy chủ AI trả về nội dung trống, thử lại sau")
+	}
+	return out.Text, nil
+}
+
+// aiClientOf dựng cấu hình AI từ store (giải mã key/mã lớp trong RAM).
+func aiClientOf(s Store) aiClient {
+	c := aiClient{Mode: s.AIMode, Model: geminiModelOf(s),
+		ProxyURL: s.ProxyURL, DeviceID: machineID()}
+	if c.Mode != "proxy" {
+		c.Mode = "own"
+	}
+	if s.GeminiKeyEnc != "" {
+		if k, err := decryptSecret(s.GeminiKeyEnc); err == nil {
+			c.APIKey = k
+		}
+	}
+	if s.ProxyCodeEnc != "" {
+		if k, err := decryptSecret(s.ProxyCodeEnc); err == nil {
+			c.ProxyCode = k
+		}
+	}
+	return c
 }

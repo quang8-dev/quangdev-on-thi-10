@@ -8,7 +8,7 @@ máy tính Windows, mở bằng trình duyệt; điện thoại cùng Wi-Fi cũn
 
 ## 1. Cài đặt
 
-1. Chạy file `QuangDevOnThi10-Setup-v0.6.1.exe`.
+1. Chạy file `QuangDevOnThi10-Setup-v0.7.exe`.
 2. Chọn **1. Cài đặt / nâng cấp** (không cần quyền admin).
 3. Cài xong, bấm shortcut **QuangDev Ôn Thi 10** trên Desktop hoặc Start Menu.
 4. Trình duyệt tự mở trang của phần mềm (địa chỉ `http://127.0.0.1:8796/`).
@@ -227,3 +227,8 @@ trình, app tự chuyển sang thư mục AppData của người dùng. Sao ché
   v0.2–v0.6 đã hoàn thành: ngân hàng câu hỏi đa dạng (v0.2), flashcard/
   nghe/in ấn/kho đề (v0.3), lộ trình/báo cáo phụ huynh/lớp học (v0.4),
   phòng thi/thi đấu (v0.5), chấm văn AI/luyện nói (v0.6).
+
+## Điểm mới v0.7 — Máy chủ AI trung gian QuangDev
+
+- Hai chế độ AI: **🏫 Máy chủ QuangDev** (nhập địa chỉ máy chủ + mã truy cập lớp giáo viên cấp, học sinh không cần API key) hoặc **🔑 Key riêng** như trước. Chấm bài văn, sinh câu hỏi, giải thích AI đi qua máy chủ khi chọn chế độ máy chủ; mã lớp lưu mã hoá trên máy, lỗi kết nối/mã sai/hết lượt báo rõ.
+- Máy chủ riêng ở thư mục `ai-proxy/` (gói `QuangDevAIProxy-v0.7.zip`): chủ máy chủ tự nhập Gemini API key trên trang quản trị máy chủ (lưu mã hoá, không hiện lại), model mặc định gemini-3.8-flash, tạo/thu hồi mã lớp, giới hạn lượt/token/thiết bị theo ngày, nhật ký không lưu nội dung bài làm, sao lưu cấu hình mã hoá. Chạy laptop ở nhà (mạng nội bộ/Tailscale) hoặc VPS + tên miền HTTPS — xem `ai-proxy/README.md`. Chưa có máy chủ thật thì tính năng chờ triển khai, app vẫn dùng key riêng/offline.

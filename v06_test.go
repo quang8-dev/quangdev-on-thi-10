@@ -282,7 +282,7 @@ func TestEssaySpeakingAPIAndBackup(t *testing.T) {
 	}
 	// Health version 0.6 + số câu mẫu.
 	_, raw = getTok(t, srv.URL+"/api/health", "")
-	if !strings.Contains(string(raw), `"version":"0.6.1"`) || !strings.Contains(string(raw), `"speaking_items"`) {
+	if !strings.Contains(string(raw), `"version":"0.7.0"`) || !strings.Contains(string(raw), `"speaking_items"`) {
 		t.Fatalf("health v0.6 sai: %s", raw)
 	}
 }
@@ -323,5 +323,64 @@ func TestGeminiDefaultModelV061(t *testing.T) {
 	cfg2 := geminiGenerationConfig("gemini-2.5-flash", 0.4)
 	if cfg2["temperature"] != 0.4 {
 		t.Fatal("model 2.x vẫn giữ temperature")
+	}
+}
+
+// v0.7: chấm văn/sinh câu qua máy chủ QuangDev (proxy giả lập) — app
+// chỉ gửi mã lớp + mã thiết bị, không gửi API key nào.
+func TestAIProxyClientMock(t *testing.T) {
+	var gotCode, gotDevice, gotKind string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Code     string `json:"code"`
+			DeviceID string `json:"device_id"`
+			Kind     string `json:"kind"`
+			Prompt   string `json:"prompt"`
+		}
+		json.NewDecoder(r.Body).Decode(&in)
+		gotCode, gotDevice, gotKind = in.Code, in.DeviceID, in.Kind
+		if r.Header.Get("x-goog-api-key") != "" {
+			t.Error("app không được gửi API key khi dùng máy chủ QuangDev")
+		}
+		if in.Code != "QD-TEST-1234" {
+			w.WriteHeader(401)
+			io.WriteString(w, `{"error":"Mã truy cập lớp không đúng"}`)
+			return
+		}
+		if in.Kind == "ping" {
+			io.WriteString(w, `{"ok":true,"label":"Lớp 9A","model":"gemini-3.8-flash","note":"Kết nối máy chủ AI thành công, mã lớp hợp lệ"}`)
+			return
+		}
+		io.WriteString(w, `{"ok":true,"text":"{\"criteria\":[{\"id\":\"noi-dung\",\"score\":2.5,\"comment\":\"tốt\"},{\"id\":\"cau-truc\",\"score\":1.5,\"comment\":\"ổn\"},{\"id\":\"dan-chung\",\"score\":1,\"comment\":\"thêm\"},{\"id\":\"dien-dat\",\"score\":1.5,\"comment\":\"mượt\"},{\"id\":\"chinh-ta\",\"score\":1,\"comment\":\"sạch\"}],\"comment\":\"Khá\",\"strengths\":[],\"improvements\":[],\"paragraph_tips\":[],\"improved_essay\":\"\"}","model":"gemini-3.8-flash","tokens_est":100}`)
+	}))
+	defer srv.Close()
+	c := aiClient{Mode: "proxy", ProxyURL: srv.URL, ProxyCode: "QD-TEST-1234", DeviceID: "may-test"}
+	if !c.ready() {
+		t.Fatal("client proxy đủ cấu hình phải ready")
+	}
+	note, err := proxyCall(c, "ping", "")
+	if err != nil || !strings.Contains(note, "Lớp 9A") {
+		t.Fatalf("ping proxy sai: %q %v", note, err)
+	}
+	g, err := gradeEssayAI(c, "nghi-luan-xa-hoi", "Lòng biết ơn", goodEssay)
+	if err != nil || g.Total10 != 7.5 || g.Source != "gemini" {
+		t.Fatalf("chấm văn qua proxy sai: %+v %v", g, err)
+	}
+	if gotCode != "QD-TEST-1234" || gotDevice != "may-test" || gotKind != "grade-essay" {
+		t.Fatalf("proxy nhận sai mã/thiết bị/loại: %q %q %q", gotCode, gotDevice, gotKind)
+	}
+	bad := aiClient{Mode: "proxy", ProxyURL: srv.URL, ProxyCode: "QD-SAI", DeviceID: "may-test"}
+	if _, err := proxyCall(bad, "ping", ""); err == nil || !strings.Contains(err.Error(), "không đúng") {
+		t.Fatalf("mã lớp sai phải báo rõ: %v", err)
+	}
+	down := aiClient{Mode: "proxy", ProxyURL: "http://127.0.0.1:1", ProxyCode: "QD-TEST-1234", DeviceID: "may-test"}
+	if _, err := proxyCall(down, "ping", ""); err == nil || !strings.Contains(err.Error(), "không kết nối được máy chủ AI") {
+		t.Fatalf("máy chủ tắt phải báo rõ: %v", err)
+	}
+	// Store -> client: mã lớp giải mã từ bản mã hoá, chế độ proxy giữ nguyên.
+	enc, _ := encryptSecret("QD-TEST-1234")
+	fromStore := aiClientOf(Store{AIMode: "proxy", ProxyURL: srv.URL, ProxyCodeEnc: enc})
+	if fromStore.Mode != "proxy" || fromStore.ProxyCode != "QD-TEST-1234" || !fromStore.ready() {
+		t.Fatalf("aiClientOf proxy sai: %+v", fromStore)
 	}
 }

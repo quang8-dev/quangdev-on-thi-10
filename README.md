@@ -39,7 +39,7 @@ Model Gemini mặc định từ v0.6.1: **gemini-3.8-flash** (chọn model khác
   và từ thừa. Không hỗ trợ nhận dạng thì hiện hướng dẫn + luyện đọc theo
   TTS và tự gõ câu đã đọc để chấm. Lịch sử luyện nói lưu tiến độ
   (tối đa 200 lượt/em), kèm sao lưu.
-- Tiến độ cũ giữ nguyên khi nâng cấp từ v0.5; version 0.6.1, Android
+- Tiến độ cũ giữ nguyên khi nâng cấp từ v0.5; version 0.7.0, Android
   versionName 0.6.1 / versionCode 7. Đây là giai đoạn cuối của lộ trình
   "làm hết" v0.2–v0.6 (xem các mục dưới).
 
@@ -177,7 +177,7 @@ Cần Go (máy này: `~/workspace/tools/go/bin`).
 export PATH="$HOME/workspace/tools/go/bin:$PATH"
 go vet ./... && go test ./...
 GOOS=windows GOARCH=amd64 go vet ./...
-VERSION=0.6.1 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.6.1.exe
+VERSION=0.7 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.7.exe
 ```
 
 Chạy thử trên Linux: `QUANGDEV_ON_THI_10_NO_BROWSER=1 go run .`
@@ -203,3 +203,8 @@ Menu, gỡ giữ dữ liệu.
   trình duyệt/Android (thường cần mạng) — app không lưu bản ghi. Bot token Telegram/mật
   khẩu SMTP cũng vậy (mã hoá AES-GCM, nhập lại khi đổi máy); app chỉ gửi
   báo cáo tới kênh phụ huynh tự cấu hình, không gửi dữ liệu nơi khác.
+
+## Điểm mới v0.7 — Máy chủ AI trung gian QuangDev
+
+- Hai chế độ AI: **🏫 Máy chủ QuangDev** (nhập địa chỉ máy chủ + mã truy cập lớp giáo viên cấp, học sinh không cần API key) hoặc **🔑 Key riêng** như trước. Chấm bài văn, sinh câu hỏi, giải thích AI đi qua máy chủ khi chọn chế độ máy chủ; mã lớp lưu mã hoá trên máy, lỗi kết nối/mã sai/hết lượt báo rõ.
+- Máy chủ riêng ở thư mục `ai-proxy/` (gói `QuangDevAIProxy-v0.7.zip`): chủ máy chủ tự nhập Gemini API key trên trang quản trị máy chủ (lưu mã hoá, không hiện lại), model mặc định gemini-3.8-flash, tạo/thu hồi mã lớp, giới hạn lượt/token/thiết bị theo ngày, nhật ký không lưu nội dung bài làm, sao lưu cấu hình mã hoá. Chạy laptop ở nhà (mạng nội bộ/Tailscale) hoặc VPS + tên miền HTTPS — xem `ai-proxy/README.md`. Chưa có máy chủ thật thì tính năng chờ triển khai, app vẫn dùng key riêng/offline.

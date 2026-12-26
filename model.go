@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const version = "0.6.1"
+const version = "0.7.0"
 
 // Mật khẩu quản trị mặc định bản DEV theo quy ước năm viết phần mềm.
 // Trước khi bán phải đổi khóa chính thức bằng mật khẩu thật (xem RELEASE.md).
@@ -187,6 +187,11 @@ type Store struct {
 	Customers     []Customer                       `json:"customers,omitempty"`
 	GeminiKeyEnc  string                           `json:"gemini_key_enc,omitempty"` // AES-GCM, không hiện lại
 	GeminiModel   string                           `json:"gemini_model,omitempty"`
+	// v0.7: chế độ AI qua máy chủ QuangDev (proxy) — mã lớp mã hoá
+	// AES-GCM như key, không xuất trong sao lưu tiến độ.
+	AIMode       string `json:"ai_mode,omitempty"` // own | proxy
+	ProxyURL     string `json:"proxy_url,omitempty"`
+	ProxyCodeEnc string `json:"proxy_code_enc,omitempty"`
 	// v0.4: báo cáo phụ huynh (token/mật khẩu SMTP mã hoá AES-GCM,
 	// không xuất trong sao lưu) + lớp học/bài giao của giáo viên.
 	ParentReport ParentReportConfig `json:"parent_report,omitempty"`

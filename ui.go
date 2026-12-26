@@ -623,12 +623,22 @@ function renderAI(){
  document.getElementById('tab-ai').innerHTML=
  '<div class="card"><h2>Thơm AI — trợ lý ôn thi</h2>'+
  '<p><b>Giải thích offline:</b> bấm nút “Thơm AI giải thích” ở bất kỳ câu hỏi nào khi luyện/thi — app dùng lời giải và lý thuyết chuyên đề có sẵn, không cần mạng.</p>'+
- '<h3>Gemini (tuỳ chọn, cần mạng)</h3>'+
- '<p class="mut">Tự nhập API key Gemini của bạn để sinh câu hỏi mới theo chuyên đề. Key lưu <b>mã hoá AES-GCM trên máy này</b>, không hiện lại, không gửi đi nơi khác ngoài Google Gemini. Câu sinh ra phải xem trước và duyệt mới lưu vào ngân hàng cá nhân. Cần đăng nhập quản trị.</p>'+
+ '<h3>AI qua mạng (tuỳ chọn) — chọn một trong hai chế độ</h3>'+
+ '<label>Chế độ AI</label><select id="aiMode">'+
+ '<option value="proxy"'+(boot.ai_mode==='proxy'?' selected':'')+'>🏫 Máy chủ QuangDev (mã lớp — học sinh không cần API key)</option>'+
+ '<option value="own"'+(boot.ai_mode!=='proxy'?' selected':'')+'>🔑 Key riêng của tôi (tự nhập Gemini API key)</option></select>'+
+ '<h4>🏫 Máy chủ QuangDev</h4>'+
+ '<p class="mut">Nhập địa chỉ máy chủ AI trung gian của giáo viên/trung tâm + mã truy cập lớp được cấp. API key nằm trên máy chủ, app chỉ giữ mã lớp (lưu <b>mã hoá trên máy này</b>, không hiện lại). Chưa có máy chủ thì dùng chế độ key riêng hoặc chấm offline.</p>'+
+ '<p>Trạng thái mã lớp: <b>'+(boot.proxy_code_set?'Đã nhập mã lớp':'Chưa nhập mã lớp')+'</b></p>'+
+ '<label>Địa chỉ máy chủ AI</label><input id="proxyUrl" placeholder="https://ai.example.vn hoặc http://192.168.1.10:8899" value="'+esc(boot.proxy_url||'')+'">'+
+ '<label>Mã truy cập lớp (để trống = giữ nguyên)</label><input id="proxyCode" type="password" placeholder="QD-XXXX-XXXX" autocomplete="off">'+
+ '<p><button class="btn ghost" onclick="pingProxy()">Kiểm tra kết nối máy chủ</button></p><p id="pingMsg" class="mut"></p>'+
+ '<h4>🔑 Key riêng</h4>'+
+ '<p class="mut">Tự nhập API key Gemini của bạn. Key lưu <b>mã hoá AES-GCM trên máy này</b>, không hiện lại, không gửi đi nơi khác ngoài Google Gemini. Cần đăng nhập quản trị.</p>'+
  '<p>Trạng thái key: <b>'+(boot.gemini_set?'Đã nhập key':'Chưa nhập key')+'</b> · model: '+esc(boot.gemini_model)+'</p>'+
- '<label>API key Gemini (để trống + bấm Lưu = xoá key)</label><input id="gemKey" type="password" placeholder="Dán API key tại đây" autocomplete="off">'+
+ '<label>API key Gemini (để trống = giữ nguyên)</label><input id="gemKey" type="password" placeholder="Dán API key tại đây" autocomplete="off">'+
  '<label>Model (mặc định gemini-3.8-flash, chọn gợi ý hoặc gõ tay)</label><input id="gemModel" list="gemModels" value="'+esc(boot.gemini_model)+'"><datalist id="gemModels">'+(boot.gemini_models||[]).map(function(m){return '<option value="'+esc(m)+'">'}).join('')+'</datalist>'+
- '<p><button class="btn" onclick="saveGeminiKey()">Lưu key (mã hoá)</button></p></div>'+
+ '<p><button class="btn" onclick="saveGeminiKey()">Lưu cấu hình AI (mã hoá)</button></p></div>'+
  '<div class="card"><h2>Sinh câu hỏi bằng Gemini</h2>'+
  '<label>Chuyên đề</label><select id="aiTopic">'+topicOptions('')+'</select>'+
  '<div class="row"><div><label>Mức độ</label><select id="aiLevel">'+
@@ -640,8 +650,14 @@ function renderAI(){
 var aiQuestions=[];
 function saveGeminiKey(){
  if(!token){alert('Đăng nhập quản trị trước nhé');showTab('admin');return}
- post('/api/ai/key',{key:document.getElementById('gemKey').value,model:document.getElementById('gemModel').value})
+ post('/api/ai/key',{key:document.getElementById('gemKey').value,model:document.getElementById('gemModel').value,mode:document.getElementById('aiMode').value,proxy_url:document.getElementById('proxyUrl').value,proxy_code:document.getElementById('proxyCode').value})
  .then(function(){return loadBoot()}).then(function(){renderAI();alert('Đã lưu')}).catch(function(e){alert(e.message)});
+}
+function pingProxy(){
+ if(!token){alert('Đăng nhập quản trị trước nhé');showTab('admin');return}
+ var m=document.getElementById('pingMsg');m.textContent='Đang kiểm tra kết nối máy chủ AI…';
+ post('/api/ai/proxy-ping',{proxy_url:document.getElementById('proxyUrl').value,proxy_code:document.getElementById('proxyCode').value})
+ .then(function(r){m.textContent='✅ '+r.note}).catch(function(e){m.textContent='❌ '+e.message});
 }
 function genAI(){
  if(!token){alert('Đăng nhập quản trị trước nhé');showTab('admin');return}
