@@ -64,6 +64,9 @@ func (a *App) requireManage(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
+// publicQuestion: câu hỏi gửi cho giao diện — có passage/items/rubric
+// để hiển thị mọi dạng câu, nhưng KHÔNG có answer/explanation (chỉ trả
+// sau khi kiểm tra/nộp bài). Blanks chỉ là SỐ chỗ trống dien-khuyet.
 type publicQuestion struct {
 	ID        string   `json:"id"`
 	Subject   string   `json:"subject"`
@@ -74,19 +77,48 @@ type publicQuestion struct {
 	Question  string   `json:"question"`
 	Options   []string `json:"options"`
 	Points    float64  `json:"points"`
+	Passage   string   `json:"passage,omitempty"`
+	GroupID   string   `json:"group_id,omitempty"`
+	Items     []string `json:"items,omitempty"`
+	Rubric    []string `json:"rubric,omitempty"`
+	Blanks    int      `json:"blanks,omitempty"`
 }
 
 func (a *App) publicQ(eq ExamQuestion) publicQuestion {
-	name := eq.Question.Topic
-	if t, ok := a.topicByID(eq.Question.Topic); ok {
+	q := eq.Question
+	name := q.Topic
+	if t, ok := a.topicByID(q.Topic); ok {
 		name = t.Name
 	}
-	opts := eq.Question.Options
+	opts := q.Options
 	if opts == nil {
 		opts = []string{}
 	}
-	return publicQuestion{eq.Question.ID, eq.Question.Subject, eq.Question.Topic, name,
-		eq.Question.Level, eq.Question.Type, eq.Question.Question, opts, round2(eq.Points)}
+	items := q.Items
+	// Ngân hàng thiếu items: suy ra số ý từ độ dài đáp án (chỉ số lượng,
+	// không lộ nội dung đáp án) để giao diện vẫn dựng được ô trả lời.
+	if len(items) == 0 {
+		n := 0
+		switch q.Type {
+		case "dung-sai":
+			n = len(parseDungSai(q.Answer))
+		case "ghep-noi":
+			n = len(parseIndexList(q.Answer))
+		}
+		for i := 0; i < n; i++ {
+			items = append(items, fmt.Sprintf("Ý %d", i+1))
+		}
+	}
+	blanks := 0
+	if q.Type == "dien-khuyet" {
+		blanks = len(strings.Split(q.Answer, ";;"))
+	}
+	return publicQuestion{
+		ID: q.ID, Subject: q.Subject, Topic: q.Topic, TopicName: name,
+		Level: q.Level, Type: q.Type, Question: q.Question, Options: opts,
+		Points: round2(eq.Points), Passage: q.Passage, GroupID: q.GroupID,
+		Items: items, Rubric: q.Rubric, Blanks: blanks,
+	}
 }
 
 func (a *App) routes() http.Handler {
@@ -170,6 +202,7 @@ func (a *App) bootstrap(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, map[string]any{
 		"version": version, "subjects": subjectNames, "levels": levelNames,
+		"types": typeNames, "exam_structures": examStructuresInfo(),
 		"question_counts": counts, "topics": topicMeta,
 		"students": a.store.Students, "license": a.licenseStatus(time.Now()),
 		"plans": a.store.licensePlans(), "purchase_info": a.store.purchaseInfo(),
@@ -323,6 +356,12 @@ func (a *App) search(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"topics": topics, "questions": questions})
 }
 
+// sessionStart phát đề. kind: luyen | test-nhanh | thi-thu | lam-lai |
+// hon-hop | on-cau-sai. Tham số v0.2: structure (chung|ha-noi|tp-hcm|
+// da-nang, cho thi-thu), order ("tang-dan" luyện tăng dần độ khó) hoặc
+// progressive=true. hon-hop: subject một môn = hỗn hợp liên chuyên đề
+// 20 câu/30 phút; subject trống/"tat-ca" = tổng hợp 3 môn 30 câu/45 phút.
+// on-cau-sai: ôn các câu sai đến hạn hôm nay theo lịch ngắt quãng.
 func (a *App) sessionStart(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Kind        string   `json:"kind"`
@@ -332,6 +371,9 @@ func (a *App) sessionStart(w http.ResponseWriter, r *http.Request) {
 		Count       int      `json:"count"`
 		StudentID   string   `json:"student_id"`
 		QuestionIDs []string `json:"question_ids"`
+		Structure   string   `json:"structure"`
+		Order       string   `json:"order"`
+		Progressive bool     `json:"progressive"`
 	}
 	readJSON(r, &in)
 	a.mu.Lock()
@@ -341,15 +383,17 @@ func (a *App) sessionStart(w http.ResponseWriter, r *http.Request) {
 	var eqs []ExamQuestion
 	minutes := 0
 	title := ""
+	structure := structureByID(in.Structure)
 	switch in.Kind {
 	case "thi-thu":
 		if subjectNames[in.Subject] == "" {
 			writeErr(w, 400, "Chọn môn thi thử: Toán, Văn hoặc Anh")
 			return
 		}
-		eqs = buildExam(pool, in.Subject, rng)
-		minutes = specFor(in.Subject).Minutes
-		title = "Thi thử " + subjectNames[in.Subject]
+		var spec examSpec
+		eqs, spec = buildExamStructure(pool, in.Subject, structure.ID, rng)
+		minutes = spec.Minutes
+		title = "Thi thử " + subjectNames[in.Subject] + " — " + structure.Name
 	case "test-nhanh":
 		if subjectNames[in.Subject] == "" {
 			in.Subject = "toan"
@@ -357,6 +401,36 @@ func (a *App) sessionStart(w http.ResponseWriter, r *http.Request) {
 		eqs = buildQuickTest(pool, in.Subject, rng)
 		minutes = 15
 		title = "Test nhanh 15 phút — " + subjectNames[in.Subject]
+	case "hon-hop":
+		if subjectNames[in.Subject] != "" {
+			eqs = buildMixed(pool, in.Subject, rng)
+			minutes = 30
+			title = "Đề hỗn hợp liên chuyên đề — " + subjectNames[in.Subject]
+		} else {
+			in.Subject = "tat-ca"
+			eqs = buildMixedAll(pool, rng)
+			minutes = 45
+			title = "Test tổng hợp 3 môn (Toán + Văn + Anh)"
+		}
+	case "on-cau-sai":
+		due := a.dueWrongEntries(in.StudentID, time.Now())
+		if len(due) == 0 {
+			writeErr(w, 404, "Hôm nay không có câu sai nào đến hạn ôn. Làm bài mới hoặc làm lại toàn bộ sổ tay nhé!")
+			return
+		}
+		if len(due) > 20 {
+			due = due[:20]
+		}
+		for _, e := range due {
+			if q, ok := a.questionByID(e.QuestionID); ok {
+				eqs = append(eqs, ExamQuestion{q, 0})
+			}
+		}
+		for i := range eqs {
+			eqs[i].Points = 10.0 / float64(len(eqs))
+		}
+		eqs = reorderGroups(eqs)
+		title = "Ôn câu sai đến hạn hôm nay"
 	case "lam-lai":
 		ids := in.QuestionIDs
 		if len(ids) == 0 { // mặc định: sổ tay câu sai của học sinh
@@ -376,13 +450,18 @@ func (a *App) sessionStart(w http.ResponseWriter, r *http.Request) {
 		for i := range eqs {
 			eqs[i].Points = 10.0 / float64(len(eqs))
 		}
+		eqs = reorderGroups(eqs)
 		title = "Làm lại câu sai / câu khó"
 	default: // luyen
 		in.Kind = "luyen"
-		eqs = buildPractice(pool, in.Subject, in.Topic, in.Level, in.Count, rng)
+		progressive := in.Progressive || in.Order == "tang-dan"
+		eqs = buildPractice(pool, in.Subject, in.Topic, in.Level, in.Count, rng, progressive)
 		title = "Luyện tập"
 		if t, ok := a.topicByID(in.Topic); ok {
 			title += " — " + t.Name
+		}
+		if progressive {
+			title += " (tăng dần độ khó)"
 		}
 	}
 	if len(eqs) == 0 {
@@ -394,7 +473,9 @@ func (a *App) sessionStart(w http.ResponseWriter, r *http.Request) {
 		qs = append(qs, a.publicQ(eq))
 	}
 	writeJSON(w, map[string]any{"kind": in.Kind, "subject": in.Subject, "topic": in.Topic,
-		"title": title, "minutes": minutes, "questions": qs, "started_at": time.Now()})
+		"title": title, "minutes": minutes, "questions": qs, "started_at": time.Now(),
+		"structure": structure.ID, "structure_name": structure.Name,
+		"structure_note": structure.Note, "order": in.Order})
 }
 
 func (a *App) practiceCheck(w http.ResponseWriter, r *http.Request) {
@@ -412,7 +493,8 @@ func (a *App) practiceCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ratio, correct := gradeOne(q, in.Given, in.SelfScore)
-	writeJSON(w, map[string]any{"correct": correct, "ratio": ratio, "answer": q.Answer, "explanation": q.Explanation})
+	writeJSON(w, map[string]any{"correct": correct, "ratio": ratio, "answer": q.Answer,
+		"explanation": q.Explanation, "self_graded": isEssayType(q.Type), "rubric": q.Rubric})
 }
 
 func (a *App) sessionSubmit(w http.ResponseWriter, r *http.Request) {
@@ -464,7 +546,8 @@ func (a *App) sessionSubmit(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	writeJSON(w, map[string]any{"attempt": at, "review": review,
-		"wrong_left": len(a.store.WrongBook[st.ID])})
+		"wrong_left":      len(a.store.WrongBook[st.ID]),
+		"wrong_due_count": len(a.dueWrongEntries(st.ID, now))})
 }
 
 func (a *App) progress(w http.ResponseWriter, r *http.Request) {
@@ -500,15 +583,24 @@ func (a *App) progress(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
+	now := time.Now()
 	wrong := []map[string]any{}
+	wrongDue := []map[string]any{}
 	for _, e := range a.store.WrongBook[studentID] {
 		if q, ok := a.questionByID(e.QuestionID); ok {
-			wrong = append(wrong, map[string]any{"entry": e, "question": a.publicQ(ExamQuestion{q, 0}),
-				"answer": q.Answer, "explanation": q.Explanation})
+			item := map[string]any{"entry": e, "question": a.publicQ(ExamQuestion{q, 0}),
+				"answer": q.Answer, "explanation": q.Explanation, "due": e.dueOn(now)}
+			wrong = append(wrong, item)
+			if e.dueOn(now) {
+				wrongDue = append(wrongDue, item)
+			}
 		}
 	}
 	sort.Slice(wrong, func(i, j int) bool {
 		return wrong[i]["entry"].(WrongEntry).WrongCount > wrong[j]["entry"].(WrongEntry).WrongCount
+	})
+	sort.Slice(wrongDue, func(i, j int) bool {
+		return wrongDue[i]["entry"].(WrongEntry).NextReview.Before(wrongDue[j]["entry"].(WrongEntry).NextReview)
 	})
 	marked := []publicQuestion{}
 	for _, id := range a.store.Marked[studentID] {
@@ -529,6 +621,7 @@ func (a *App) progress(w http.ResponseWriter, r *http.Request) {
 		"student": st, "attempts_count": len(attempts), "avg_score": avg,
 		"by_subject": bySubject, "by_topic": byTopic, "by_level": byLevel,
 		"history": history, "wrong_book": wrong, "marked": marked,
+		"wrong_due": wrongDue, "wrong_due_count": len(wrongDue),
 		"badges": badgesFor(attempts, len(a.store.WrongBook[studentID])),
 		"plan":   plan, "days_left": daysLeft,
 		"reminder_due": reminderDue(st, attempts, time.Now()),

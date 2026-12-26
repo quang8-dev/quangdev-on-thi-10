@@ -46,6 +46,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;borde
 .notice{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px;margin-bottom:14px}
 .notice.blue{background:var(--sky);border-color:var(--line)}
 pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font-size:14px}
+.passage{background:#fffbeb;border:1px solid #fde68a;border-left:4px solid var(--warn);border-radius:10px;padding:12px 14px;margin:10px 0;white-space:pre-wrap;line-height:1.55}
+.itemrow{display:flex;gap:8px;align-items:center;background:#f6f8ff;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;margin:7px 0;flex-wrap:wrap}
+.itemrow .grow{flex:1;min-width:180px}
+.itemrow select{width:auto;max-width:100%;flex:1;min-width:160px}
+.dsbtn{width:auto;padding:7px 14px}
+.rubric{background:var(--sky);border-radius:10px;padding:10px 14px;margin:10px 0}
+.rubric ul{margin:4px 0;padding-left:18px}
+.blankrow{display:flex;gap:8px;align-items:center;margin:7px 0}.blankrow input{flex:1}
 .hidden{display:none!important}
 .timer{font-size:22px;font-weight:800;color:var(--navy)}.timer.low{color:var(--bad)}
 @media(max-width:640px){nav{top:62px}header h1{font-size:16px}.big{font-size:24px}main{padding:10px}}
@@ -83,8 +91,41 @@ function api(path,opt){opt=opt||{};opt.headers=Object.assign({'Content-Type':'ap
  return fetch(path,opt).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||('Lỗi '+r.status));return j})})}
 function post(path,body){return api(path,{method:'POST',body:JSON.stringify(body||{})})}
 function fmtMoney(n){return Number(n||0).toLocaleString('vi-VN')+' đ'}
-function subjectName(s){return (boot&&boot.subjects[s])||s}
+function subjectName(s){if(s==='tat-ca'||s==='hon-hop')return 'Tổng hợp 3 môn';return (boot&&boot.subjects[s])||s}
 function levelName(s){return (boot&&boot.levels[s])||s}
+function typeName(s){return (boot&&boot.types&&boot.types[s])||s}
+function isMCType(t){return ['trac-nghiem','doc-hieu','phat-am','trong-am'].indexOf(t)>=0}
+function isEssayType(t){return t==='tu-luan'||t==='viet-doan'}
+function passageHTML(q){return q.passage?'<div class="passage">'+esc(q.passage)+'</div>':''}
+function rubricHTML(q){return (q.rubric&&q.rubric.length)?
+ '<div class="rubric"><b>Tiêu chí tự chấm:</b><ul>'+q.rubric.map(function(r){return '<li>'+esc(r)+'</li>'}).join('')+'</ul></div>':''}
+/* Hiển thị đáp án/bài làm dạng mới cho dễ đọc (dữ liệu gốc vẫn giữ nguyên) */
+function formatAnswer(q,val){
+ if(val==null||val==='')return '(bỏ trống)';
+ val=String(val);
+ if(isMCType(q.type)){
+  var idx=/^[A-Za-z]$/.test(val.trim())?val.trim().toUpperCase().charCodeAt(0)-65:parseInt(val,10);
+  if(q.options&&idx>=0&&idx<q.options.length)return 'ABCD'.charAt(idx)+'. '+q.options[idx].replace(/^[A-D][.)]\s*/,'');
+  return val;
+ }
+ if(q.type==='dung-sai'){
+  return val.replace(/[^DSds-]/g,'').split('').map(function(c,i){
+   return (i+1)+'. '+(c.toUpperCase()==='D'?'Đúng':(c.toUpperCase()==='S'?'Sai':'—'))}).join(' · ');
+ }
+ if(q.type==='ghep-noi'){
+  return val.split(',').map(function(v,i){
+   var n=parseInt(v,10),left=(q.items&&q.items[i])||('Ý '+(i+1));
+   var right=(q.options&&n>=0&&n<q.options.length)?q.options[n]:'—';
+   return left+' → '+right}).join(' · ');
+ }
+ if(q.type==='sap-xep'){
+  var els=(q.items&&q.items.length)?q.items:(q.options||[]);
+  return val.split(',').map(function(v){var n=parseInt(v,10);
+   return (n>=0&&n<els.length)?els[n]:'—'}).join(' → ');
+ }
+ if(q.type==='dien-khuyet')return val.split(';;').map(function(p){return p.trim()||'—'}).join(' | ');
+ return val;
+}
 function showTab(id){
  TABS.forEach(function(t){document.getElementById('tab-'+t[0]).classList.toggle('hidden',t[0]!==id)});
  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===id)});
@@ -135,6 +176,7 @@ function renderHome(){
   stu='<div class="card"><h2>Xin chào '+esc(st.name)+'!</h2><div id="homeProgress" class="mut">Đang tải tiến độ…</div>'+
   '<div class="row"><button class="btn" onclick="showTab(\'practice\')">Luyện theo chuyên đề</button>'+
   '<button class="btn ghost" onclick="showTab(\'progress\')">Xem tiến độ & kế hoạch</button>'+
+  '<button class="btn ghost" onclick="onDueWrong()">Ôn câu sai đến hạn hôm nay</button>'+
   '<button class="btn ghost" onclick="redoWrong()">Làm lại câu sai</button></div></div>';
  }
  el.innerHTML=stu+'<div class="grid">'+cards+'</div>'+
@@ -142,6 +184,7 @@ function renderHome(){
  if(st)loadProgressData().then(function(p){
   var hp=document.getElementById('homeProgress');if(!hp)return;
   hp.innerHTML='Đã làm <b>'+p.attempts_count+' bài</b> · điểm trung bình <b>'+p.avg_score+'/10</b> · sổ tay còn <b>'+p.wrong_book.length+' câu sai</b>'+
+   ' · <b>'+(p.wrong_due_count||0)+' câu đến hạn ôn hôm nay</b>'+
    (p.days_left>=0?' · còn <b>'+p.days_left+' ngày</b> đến ngày thi':'')+
    (p.reminder_due?'<div class="notice" style="margin-top:10px">Đến giờ học rồi mà hôm nay chưa làm bài nào. Làm một test nhanh 15 phút nhé!</div>':'');
   var pl=document.getElementById('homePlan');
@@ -197,19 +240,33 @@ function renderPractice(){
  '<div class="row"><div><label>Mức độ</label><select id="pLevel"><option value="">Trộn mức độ</option>'+
  '<option value="nhan-biet">Nhận biết</option><option value="thong-hieu">Thông hiểu</option>'+
  '<option value="van-dung">Vận dụng</option><option value="van-dung-cao">Vận dụng cao</option></select></div>'+
+ '<div><label>Thứ tự câu</label><select id="pOrder"><option value="">Trộn ngẫu nhiên</option>'+
+ '<option value="tang-dan">Tăng dần độ khó (nhận biết → vận dụng cao)</option></select></div>'+
  '<div><label>Số câu</label><select id="pCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div></div>'+
  '<p><button class="btn" onclick="startPractice()">Bắt đầu luyện</button> '+
+ '<button class="btn ghost" onclick="onDueWrong()">Ôn câu sai đến hạn hôm nay</button> '+
  '<button class="btn ghost" onclick="redoWrong()">Làm lại câu sai</button> '+
- '<button class="btn ghost" onclick="redoMarked()">Luyện câu đã đánh dấu khó</button></p></div>';
+ '<button class="btn ghost" onclick="redoMarked()">Luyện câu đã đánh dấu khó</button></p>'+
+ '<h3>Đề hỗn hợp liên chuyên đề (20 câu · 30 phút)</h3><div class="row">'+
+ '<button class="btn ghost" onclick="startMixed(\'toan\')">Hỗn hợp Toán</button>'+
+ '<button class="btn ghost" onclick="startMixed(\'van\')">Hỗn hợp Văn</button>'+
+ '<button class="btn ghost" onclick="startMixed(\'anh\')">Hỗn hợp Anh</button>'+
+ '<button class="btn ghost" onclick="startMixedAll()">Tổng hợp 3 môn (30 câu · 45 phút)</button></div></div>';
 }
 function practiceTopic(subject,topic){if(needStudent())return;
  startSession({kind:'luyen',subject:subject,topic:topic,count:10})}
 function startPractice(){if(needStudent())return;
  startSession({kind:'luyen',subject:document.getElementById('pSubject').value,
  topic:document.getElementById('pTopic').value,level:document.getElementById('pLevel').value,
+ order:document.getElementById('pOrder').value,
  count:parseInt(document.getElementById('pCount').value)})}
 function quickTest(s){if(needStudent())return;startSession({kind:'test-nhanh',subject:s})}
-function startExam(s){if(needStudent())return;startSession({kind:'thi-thu',subject:s})}
+function startExam(s){if(needStudent())return;
+ var sel=document.getElementById('examStructure');
+ startSession({kind:'thi-thu',subject:s,structure:sel?sel.value:'chung'})}
+function startMixed(s){if(needStudent())return;startSession({kind:'hon-hop',subject:s})}
+function startMixedAll(){if(needStudent())return;startSession({kind:'hon-hop',subject:'tat-ca'})}
+function onDueWrong(){if(needStudent())return;startSession({kind:'on-cau-sai',student_id:studentId})}
 function redoWrong(){if(needStudent())return;startSession({kind:'lam-lai',student_id:studentId})}
 function redoMarked(){if(needStudent())return;
  loadProgressData().then(function(p){
@@ -217,15 +274,38 @@ function redoMarked(){if(needStudent())return;
   startSession({kind:'lam-lai',student_id:studentId,question_ids:p.marked.map(function(q){return q.id})});
  })}
 function renderExamHome(){
+ var structs=(boot&&boot.exam_structures)||[{id:'chung',name:'Cấu trúc chung',note:'',subjects:{}}];
+ var cur=window._examStructure||'chung';
+ var opts=structs.map(function(s){
+  return '<option value="'+s.id+'"'+(s.id===cur?' selected':'')+'>'+esc(s.name)+'</option>'}).join('');
  document.getElementById('tab-exam').innerHTML='<div class="card"><h2>Thi thử bấm giờ như thật</h2>'+
- '<p class="mut">Đề trộn chuyên đề và mức độ (nhận biết → vận dụng cao). Nộp bài chấm thang 10, xem lại đáp án và lời giải. Hết giờ tự nộp.</p><div class="grid">'+
- '<div class="card"><h3>Toán — 120 phút</h3><p class="mut">40 câu trắc nghiệm/điền đáp án</p><button class="btn" onclick="startExam(\'toan\')">Vào thi Toán</button></div>'+
- '<div class="card"><h3>Ngữ văn — 120 phút</h3><p class="mut">Đọc hiểu + tiếng Việt và nghị luận tự luận (tự chấm theo đáp án mẫu)</p><button class="btn" onclick="startExam(\'van\')">Vào thi Văn</button></div>'+
- '<div class="card"><h3>Tiếng Anh — 60 phút</h3><p class="mut">50 câu trắc nghiệm/điền đáp án</p><button class="btn" onclick="startExam(\'anh\')">Vào thi Anh</button></div>'+
- '</div><h3>Test nhanh 15 phút</h3><div class="row">'+
+ '<p class="mut">Đề trộn chuyên đề và mức độ (nhận biết → vận dụng cao), gồm nhiều dạng câu: trắc nghiệm, đúng/sai, ghép nối, điền khuyết, đọc hiểu… Nộp bài chấm thang 10, xem lại đáp án và lời giải. Hết giờ tự nộp.</p>'+
+ '<label>Cấu trúc đề tỉnh/thành</label><select id="examStructure" onchange="window._examStructure=this.value;renderExamHome()">'+opts+'</select>'+
+ '<div id="examStructInfo"></div>'+
+ '<h3>Test nhanh 15 phút</h3><div class="row">'+
  '<button class="btn ghost" onclick="quickTest(\'toan\')">Toán 15 phút</button>'+
  '<button class="btn ghost" onclick="quickTest(\'van\')">Văn 15 phút</button>'+
- '<button class="btn ghost" onclick="quickTest(\'anh\')">Anh 15 phút</button></div></div>';
+ '<button class="btn ghost" onclick="quickTest(\'anh\')">Anh 15 phút</button></div>'+
+ '<h3>Đề hỗn hợp liên chuyên đề (20 câu · 30 phút)</h3><div class="row">'+
+ '<button class="btn ghost" onclick="startMixed(\'toan\')">Hỗn hợp Toán</button>'+
+ '<button class="btn ghost" onclick="startMixed(\'van\')">Hỗn hợp Văn</button>'+
+ '<button class="btn ghost" onclick="startMixed(\'anh\')">Hỗn hợp Anh</button>'+
+ '<button class="btn ghost" onclick="startMixedAll()">Tổng hợp 3 môn (30 câu · 45 phút)</button></div></div>';
+ renderExamStructInfo();
+}
+function renderExamStructInfo(){
+ var structs=(boot&&boot.exam_structures)||[];
+ var cur=window._examStructure||'chung',st=null;
+ structs.forEach(function(s){if(s.id===cur)st=s});
+ if(!st&&structs.length)st=structs[0];
+ var box=document.getElementById('examStructInfo');if(!box||!st)return;
+ var cards=['toan','van','anh'].map(function(s){
+  var spec=(st.subjects&&st.subjects[s])||{};
+  return '<div class="card"><h3>'+subjectName(s)+' — '+(spec.minutes||'')+' phút</h3>'+
+  '<p class="mut">'+esc(spec.description||'')+'</p>'+
+  '<button class="btn" onclick="startExam(\''+s+'\')">Vào thi '+subjectName(s)+'</button></div>'}).join('');
+ box.innerHTML='<div class="notice blue" style="margin-top:10px"><b>'+esc(st.name)+':</b> '+
+ esc(st.note||'Cấu trúc tham khảo, có thể thay đổi theo năm.')+'</div><div class="grid">'+cards+'</div>';
 }
 function startSession(body){
  body.student_id=studentId;
@@ -254,19 +334,51 @@ function renderRunner(){
   var cls=(i===s.cur?'cur ':'')+(s.answers[x.id]!=null&&s.answers[x.id]!==''?'done ':'')+(s.marked&&s.marked[x.id]?'marked':'');
   return '<button class="'+cls+'" onclick="gotoQ('+i+')">'+(i+1)+'</button>'}).join('');
  var body='';
- if(q.type==='trac-nghiem'){
+ if(isMCType(q.type)){
   body=q.options.map(function(o,i){
    var cls='opt'+(String(s.answers[q.id])===String(i)?' sel':'');
    var chk=s.checked[q.id];
-   if(chk){var ansIdx='ABCD'.indexOf(String(chk.answer).trim().toUpperCase());
+   if(chk){var ansIdx='ABCDEFGH'.indexOf(String(chk.answer).trim().toUpperCase());
      if(i===ansIdx)cls+=' right';else if(String(s.answers[q.id])===String(i))cls+=' wrong'}
    return '<button class="'+cls+'" onclick="answerMC('+i+')">'+esc(o)+'</button>'}).join('');
- }else if(q.type==='dien-dap-an'){
-  body='<input id="fillAns" placeholder="Nhập đáp án…" value="'+esc(s.answers[q.id]||'')+'" oninput="answerText(this.value)">';
- }else{
+ }else if(q.type==='dung-sai'){
+  var ds=String(s.answers[q.id]||'').split('');
+  body='<p class="mut">Chọn Đúng hoặc Sai cho từng ý:</p>'+(q.items||[]).map(function(it,i){
+   return '<div class="itemrow"><div class="grow"><b>'+(i+1)+'.</b> '+esc(it)+'</div>'+
+   '<button class="btn dsbtn '+(ds[i]==='D'?'':'ghost')+'" onclick="answerDS('+i+',\'D\')">Đúng</button>'+
+   '<button class="btn dsbtn '+(ds[i]==='S'?'danger':'ghost')+'" onclick="answerDS('+i+',\'S\')">Sai</button></div>'}).join('');
+ }else if(q.type==='ghep-noi'){
+  var pairs=String(s.answers[q.id]||'').split(',');
+  body='<p class="mut">Ghép mỗi ý bên trái với vế phải đúng:</p>'+(q.items||[]).map(function(it,i){
+   var opts='<option value="-1">— Chọn vế phải —</option>'+q.options.map(function(o,j){
+    return '<option value="'+j+'"'+(String(pairs[i])===String(j)?' selected':'')+'>'+esc(o)+'</option>'}).join('');
+   return '<div class="itemrow"><div class="grow"><b>'+(i+1)+'.</b> '+esc(it)+'</div>'+
+   '<select onchange="answerPair('+i+',this.value)">'+opts+'</select></div>'}).join('');
+ }else if(q.type==='dien-khuyet'){
+  var blanks=q.blanks||(q.items?q.items.length:1);
+  var vals=String(s.answers[q.id]||'').split(';;');
+  body='<p class="mut">Điền vào từng chỗ trống:</p>';
+  for(var bi=0;bi<blanks;bi++){
+   var label=(q.items&&q.items[bi])?esc(q.items[bi]):('Chỗ trống '+(bi+1));
+   body+='<div class="blankrow"><span class="badge fix">'+label+'</span>'+
+   '<input placeholder="Nhập đáp án…" value="'+esc(vals[bi]||'')+'" oninput="answerBlank('+bi+',this.value)"></div>';
+  }
+ }else if(q.type==='sap-xep'){
+  var els=(q.items&&q.items.length)?q.items:q.options;
+  var order=String(s.answers[q.id]||'').split(',');
+  body='<p class="mut">Chọn phần tử cho từng vị trí theo thứ tự đúng:</p>'+els.map(function(el,pos){
+   var opts='<option value="-1">— Chọn phần tử —</option>'+els.map(function(e2,j){
+    return '<option value="'+j+'"'+(String(order[pos])===String(j)?' selected':'')+'>'+esc(e2)+'</option>'}).join('');
+   return '<div class="itemrow"><span class="badge fix">Vị trí '+(pos+1)+'</span>'+
+   '<select onchange="answerOrder('+pos+',this.value)">'+opts+'</select></div>'}).join('')+
+   '<p class="mut">Các phần tử: '+els.map(esc).join(' · ')+'</p>';
+ }else if(isEssayType(q.type)){
   body='<textarea id="essayAns" rows="9" placeholder="Viết bài tại đây…" oninput="answerText(this.value)">'+esc(s.answers[q.id]||'')+'</textarea>'+
-  '<label>Tự chấm theo đáp án mẫu (sau khi xem gợi ý ở nút Kiểm tra): <span id="selfVal">'+Math.round((s.self[q.id]||0)*100)+'%</span></label>'+
+  rubricHTML(q)+
+  '<label>Tự chấm theo đáp án mẫu'+(q.rubric&&q.rubric.length?' và tiêu chí trên':'')+' (sau khi xem gợi ý ở nút Kiểm tra): <span id="selfVal">'+Math.round((s.self[q.id]||0)*100)+'%</span></label>'+
   '<input type="range" min="0" max="100" step="10" value="'+Math.round((s.self[q.id]||0)*100)+'" oninput="selfGrade(this.value)">';
+ }else{ /* dien-dap-an / thuc-te / viet-lai-cau */
+  body='<input id="fillAns" placeholder="Nhập đáp án…" value="'+esc(s.answers[q.id]||'')+'" oninput="answerText(this.value)">';
  }
  var chk=s.checked[q.id];
  document.getElementById('runner').innerHTML='<div class="card">'+
@@ -274,12 +386,15 @@ function renderRunner(){
  (s.deadline?'<div class="fix timer" id="timer">--:--</div>':'')+'</div>'+
  '<div class="qnav">'+nav+'</div>'+
  '<span class="badge">'+subjectName(q.subject)+'</span><span class="badge">'+esc(q.topic_name)+'</span>'+
- '<span class="badge warn">'+levelName(q.level)+'</span><span class="badge ok">'+q.points+' điểm</span>'+
- '<h3>Câu '+(s.cur+1)+'</h3><p style="font-size:16px;white-space:pre-wrap">'+esc(q.question)+'</p>'+body+
- (chk?'<div class="notice '+(chk.correct?'blue':'')+'"><b>'+(chk.correct?'Đúng rồi!':'Chưa đúng.')+'</b> Đáp án: <b>'+esc(chk.answer)+'</b><br>'+esc(chk.explanation)+'</div>':'')+
+ '<span class="badge warn">'+levelName(q.level)+'</span><span class="badge">'+typeName(q.type)+'</span><span class="badge ok">'+q.points+' điểm</span>'+
+ '<h3>Câu '+(s.cur+1)+'</h3>'+passageHTML(q)+
+ '<p style="font-size:16px;white-space:pre-wrap">'+esc(q.question)+'</p>'+body+
+ (chk?'<div class="notice '+(chk.correct?'blue':'')+'"><b>'+
+   (chk.correct?'Đúng rồi!':(chk.ratio>0?'Đúng một phần ('+Math.round(chk.ratio*100)+'% điểm câu này).':'Chưa đúng.'))+
+   '</b> Đáp án: <b>'+esc(formatAnswer(q,chk.answer))+'</b><br>'+esc(chk.explanation)+'</div>':'')+
  '<div class="row" style="margin-top:12px">'+
  '<button class="btn ghost" onclick="gotoQ('+(s.cur-1)+')" '+(s.cur===0?'disabled':'')+'>← Câu trước</button>'+
- (s.kind==='luyen'||s.kind==='lam-lai'?'<button class="btn" onclick="checkOne()">Kiểm tra + giải thích</button>':'')+
+ (s.kind==='luyen'||s.kind==='lam-lai'||s.kind==='on-cau-sai'?'<button class="btn" onclick="checkOne()">Kiểm tra + giải thích</button>':'')+
  '<button class="btn ghost" onclick="markHard()">Đánh dấu khó</button>'+
  '<button class="btn ghost" onclick="explainQ()">Thơm AI giải thích</button>'+
  '<button class="btn ghost" onclick="gotoQ('+(s.cur+1)+')" '+(s.cur>=s.questions.length-1?'disabled':'')+'>Câu tiếp →</button></div>'+
@@ -290,6 +405,24 @@ function renderRunner(){
 function gotoQ(i){if(i<0||i>=session.questions.length)return;session.cur=i;renderRunner()}
 function answerMC(i){var q=session.questions[session.cur];session.answers[q.id]=String(i);renderRunner()}
 function answerText(v){var q=session.questions[session.cur];session.answers[q.id]=v}
+function answerDS(i,v){var q=session.questions[session.cur];
+ var a=String(session.answers[q.id]||'').split('');
+ while(a.length<(q.items||[]).length)a.push('-');
+ a[i]=v;session.answers[q.id]=a.join('');renderRunner()}
+function answerPair(i,v){var q=session.questions[session.cur];
+ var a=String(session.answers[q.id]||'').split(',');
+ while(a.length<(q.items||[]).length)a.push('-1');
+ a[i]=v;session.answers[q.id]=a.join(',');renderRunner()}
+function answerOrder(pos,v){var q=session.questions[session.cur];
+ var els=(q.items&&q.items.length)?q.items:q.options;
+ var a=String(session.answers[q.id]||'').split(',');
+ while(a.length<els.length)a.push('-1');
+ a[pos]=v;session.answers[q.id]=a.join(',');renderRunner()}
+function answerBlank(i,v){var q=session.questions[session.cur];
+ var n=q.blanks||(q.items?q.items.length:1);
+ var a=String(session.answers[q.id]||'').split(';;');
+ while(a.length<n)a.push('');
+ a[i]=v;session.answers[q.id]=a.join(';;')}
 function selfGrade(v){var q=session.questions[session.cur];session.self[q.id]=v/100;
  var el=document.getElementById('selfVal');if(el)el.textContent=v+'%'}
 function checkOne(){
@@ -308,7 +441,7 @@ function explainQ(){
  var q=session.questions[session.cur];
  post('/api/ai/explain',{question_id:q.id}).then(function(r){
   document.getElementById('explainBox').innerHTML='<div class="notice blue"><b>Thơm AI giải thích (offline):</b><br>'+
-  esc(r.explanation)+'<br><b>Đáp án:</b> '+esc(r.answer)+
+  esc(r.explanation)+'<br><b>Đáp án:</b> '+esc(formatAnswer(q,r.answer))+
   (r.theory?'<br><b>Lý thuyết '+esc(r.topic_name)+':</b> '+esc(r.theory):'')+
   (r.tips&&r.tips.length?'<br><b>Mẹo:</b> '+r.tips.map(esc).join(' · '):'')+'</div>';
  }).catch(function(e){alert(e.message)});
@@ -328,17 +461,24 @@ function submitSession(auto){
 function renderResult(r){
  var a=r.attempt;
  var review=r.review.map(function(x,i){var q=x.question;
-  return '<div class="card"><span class="badge '+(x.correct?'ok':'bad')+'">'+(x.correct?'Đúng':'Sai')+' · '+x.points+'/'+x.max_points+' điểm</span>'+
+  var partial=!x.correct&&x.points>0;
+  return '<div class="card"><span class="badge '+(x.correct?'ok':(partial?'warn':'bad'))+'">'+
+  (x.correct?'Đúng':(partial?'Đúng một phần':'Sai'))+' · '+x.points+'/'+x.max_points+' điểm</span>'+
   '<span class="badge">'+esc(q.topic_name)+'</span><span class="badge warn">'+levelName(q.level)+'</span>'+
-  '<h3>Câu '+(i+1)+'</h3><p style="white-space:pre-wrap">'+esc(q.question)+'</p>'+
+  '<span class="badge">'+typeName(q.type)+'</span>'+
+  '<h3>Câu '+(i+1)+'</h3>'+passageHTML(q)+'<p style="white-space:pre-wrap">'+esc(q.question)+'</p>'+
+  (q.items&&q.items.length?'<p class="mut">'+q.items.map(function(it,j){return (j+1)+'. '+esc(it)}).join('<br>')+'</p>':'')+
   (q.options&&q.options.length?'<p class="mut">'+q.options.map(esc).join('<br>')+'</p>':'')+
-  '<p>Bài làm: <b>'+esc(x.given||'(bỏ trống)')+'</b><br>Đáp án: <b>'+esc(x.answer)+'</b></p>'+
+  rubricHTML(q)+
+  '<p>Bài làm: <b>'+esc(formatAnswer(q,x.given))+'</b><br>Đáp án: <b>'+esc(formatAnswer(q,x.answer))+'</b></p>'+
   '<p>'+esc(x.explanation)+'</p>'+
   '<button class="btn ghost" onclick="markById(\''+q.id+'\')">Đánh dấu khó</button></div>'}).join('');
  document.getElementById('runner').innerHTML='<div class="card" style="text-align:center">'+
  '<h2>Kết quả</h2><div class="big">'+a.score10+' / 10</div>'+
- '<p>Đúng '+a.correct+'/'+a.total+' câu · sổ tay còn '+r.wrong_left+' câu sai</p>'+
- '<div class="row"><button class="btn" onclick="redoWrong()">Làm lại câu sai</button>'+
+ '<p>Đúng '+a.correct+'/'+a.total+' câu · sổ tay còn '+r.wrong_left+' câu sai'+
+ (r.wrong_due_count!=null?' · '+r.wrong_due_count+' câu đến hạn ôn hôm nay':'')+'</p>'+
+ '<div class="row"><button class="btn" onclick="onDueWrong()">Ôn câu sai đến hạn hôm nay</button>'+
+ '<button class="btn ghost" onclick="redoWrong()">Làm lại câu sai</button>'+
  '<button class="btn ghost" onclick="showTab(\'progress\')">Xem tiến độ</button>'+
  '<button class="btn ghost" onclick="showTab(\'home\')">Về trang chủ</button></div></div>'+review;
  window.scrollTo(0,0);
@@ -406,19 +546,28 @@ function saveStudentProfile(){
 }
 function renderWrong(p){
  var items=p.wrong_book.map(function(x){var q=x.question,e=x.entry;
+  var stage=(e.review_stage||0)+1;
+  var next=e.next_review?new Date(e.next_review).toLocaleDateString('vi-VN'):'hôm nay';
   return '<div class="card"><span class="badge bad">Sai '+e.wrong_count+' lần</span><span class="badge">'+subjectName(q.subject)+'</span>'+
   '<span class="badge">'+esc(q.topic_name)+'</span><span class="badge warn">'+levelName(q.level)+'</span>'+
+  '<span class="badge">'+typeName(q.type)+'</span>'+
+  (x.due?'<span class="badge warn">Đến hạn ôn hôm nay · vòng ôn '+stage+'/4</span>'
+        :'<span class="badge ok">Ôn lại ngày '+next+' · vòng ôn '+stage+'/4</span>')+
+  passageHTML(q)+
   '<p style="white-space:pre-wrap"><b>'+esc(q.question)+'</b></p>'+
+  (q.items&&q.items.length?'<p class="mut">'+q.items.map(function(it,j){return (j+1)+'. '+esc(it)}).join('<br>')+'</p>':'')+
   (q.options&&q.options.length?'<p class="mut">'+q.options.map(esc).join('<br>')+'</p>':'')+
-  '<p>Đáp án: <b>'+esc(x.answer)+'</b><br>'+esc(x.explanation)+'</p>'+
+  '<p>Đáp án: <b>'+esc(formatAnswer(q,x.answer))+'</b><br>'+esc(x.explanation)+'</p>'+
   '<div class="row"><input placeholder="Ghi chú của em…" value="'+esc(e.note||'')+'" id="note-'+q.id+'">'+
   '<button class="btn ghost fix" onclick="saveNote(\''+q.id+'\')">Lưu ghi chú</button>'+
   '<button class="btn ghost fix" onclick="removeWrong(\''+q.id+'\')">Đã thuộc, bỏ khỏi sổ</button></div></div>'}).join('');
  var marked=p.marked.map(function(q){
   return '<span class="badge warn">'+subjectName(q.subject)+' · '+esc(q.topic_name)+'</span>'}).join('');
  document.getElementById('tab-wrong').innerHTML='<div class="card"><h2>Sổ tay câu sai ('+p.wrong_book.length+' câu)</h2>'+
- '<p class="mut">Câu làm sai tự vào sổ; làm lại đúng sẽ tự ra khỏi sổ.</p>'+
- '<div class="row"><button class="btn" onclick="redoWrong()">Làm lại câu sai</button>'+
+ '<p class="mut">Ôn tập ngắt quãng: câu sai được hẹn ôn lại sau 1 → 3 → 7 → 7 ngày. Trả lời đúng khi đến hạn sẽ lên vòng ôn tiếp theo, đúng ở vòng cuối thì ra khỏi sổ; trả lời sai sẽ hẹn lại ngày mai.</p>'+
+ '<div class="notice blue"><b>Ôn câu sai đến hạn hôm nay: '+(p.wrong_due_count||0)+' câu</b></div>'+
+ '<div class="row"><button class="btn" onclick="onDueWrong()">Ôn câu sai đến hạn hôm nay ('+(p.wrong_due_count||0)+')</button>'+
+ '<button class="btn ghost" onclick="redoWrong()">Làm lại toàn bộ sổ tay</button>'+
  '<button class="btn ghost" onclick="redoMarked()">Luyện câu khó đã đánh dấu ('+p.marked.length+')</button></div>'+
  (marked?'<p>'+marked+'</p>':'')+'</div>'+(items||'<div class="card">Sổ tay đang sạch. Giỏi lắm!</div>');
 }

@@ -1,6 +1,6 @@
-# Hướng dẫn cài QuangDev Ôn Thi 10 trên điện thoại Android (v0.1)
+# Hướng dẫn cài QuangDev Ôn Thi 10 trên điện thoại Android (v0.2)
 
-File cài: **QuangDevOnThi10-v0.1.apk** — app ôn thi vào lớp 10 (Toán / Ngữ văn /
+File cài: **QuangDevOnThi10-v0.2.apk** — app ôn thi vào lớp 10 (Toán / Ngữ văn /
 Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, không cần mạng.
 
 ## Yêu cầu
@@ -10,7 +10,7 @@ Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, khô
 
 ## Cách cài (5 phút)
 
-1. Chép file `QuangDevOnThi10-v0.1.apk` vào điện thoại (qua Zalo, email, cáp USB,
+1. Chép file `QuangDevOnThi10-v0.2.apk` vào điện thoại (qua Zalo, email, cáp USB,
    Google Drive…), rồi mở file đó trong ứng dụng **Tệp / Files** hoặc ngay trong
    Zalo/email.
 2. Nếu máy báo **"Vì lý do bảo mật, điện thoại không được phép cài ứng dụng
@@ -52,7 +52,7 @@ Trong app: **🔄 Đồng bộ tiến độ với máy tính**.
   `quangdev-on-thi-10-tien-do.json` rồi mang sang máy tính.
 - **Nhập**: dán chuỗi JSON hoặc chọn file `.json` xuất từ máy tính/điện thoại
   khác. Dữ liệu được **gộp thêm**, nhập lại cùng file không bị nhân đôi.
-- Giới hạn v0.1: đồng bộ thủ công bằng file/chuỗi JSON, chưa tự động qua mạng.
+- Giới hạn v0.2: đồng bộ thủ công bằng file/chuỗi JSON, chưa tự động qua mạng.
   File dùng đúng định dạng dữ liệu của bản Windows
   (`students/attempts/wrong_book/marked`).
 
@@ -63,5 +63,5 @@ Trong app: **🔄 Đồng bộ tiến độ với máy tính**.
 - Cài bản mới đè lên bản cũ (cùng chữ ký) sẽ giữ nguyên tiến độ.
 
 ---
-QuangDev Ôn Thi 10 v0.1 • Trợ lý Thơm AI • Bản ký debug để cài thử trực tiếp,
+QuangDev Ôn Thi 10 v0.2 • Trợ lý Thơm AI • Bản ký debug để cài thử trực tiếp,
 chưa đăng Google Play.

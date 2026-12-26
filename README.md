@@ -5,7 +5,10 @@ một file `.exe` Windows chạy offline, giao diện web tiếng Việt respons
 máy tính + điện thoại, tông xanh navy, logo Thơm AI. Go thuần thư viện
 chuẩn, không phụ thuộc ngoài (thư viện QR nội bộ trong `internal/qrcode`).
 
-## Tính năng v0.1
+## Tính năng v0.2
+
+- Ngân hàng 1.930 câu gốc (Toán 644, Ngữ văn 644, Tiếng Anh 642), 13 dạng bài: trắc nghiệm, đúng/sai nhiều ý, ghép nối, điền khuyết, đọc hiểu theo chùm, bài toán thực tế nhiều bước, viết đoạn có rubric, viết lại câu, phát âm/trọng âm, sắp xếp câu, điền đáp án, tự luận.
+- Luyện tăng dần độ khó, thi thử cấu trúc tham khảo Chung/Hà Nội/TP.HCM/Đà Nẵng, đề hỗn hợp liên chuyên đề, ôn câu sai ngắt quãng 1/3/7 ngày. Bản Android cùng dữ liệu/tính năng.
 
 - Kiến thức theo chuyên đề: lý thuyết, công thức, ví dụ, lỗi hay mắc, mẹo; tìm kiếm.
 - Luyện theo chuyên đề + mức độ (nhận biết → vận dụng cao), chấm ngay + giải thích.
@@ -33,7 +36,7 @@ Ngân hàng nhúng bằng `go:embed`:
   example{q,a}, errors[], tips[]}`
 - `data/questions.json` — `{id, subject, topic, level, type, question,
   options[], answer, explanation}` với `level` ∈ nhận biết/thông hiểu/vận
-  dụng/vận dụng cao, `type` ∈ trac-nghiem/tu-luan/dien-dap-an. Đáp án trắc
+  dụng/vận dụng cao, `type` ∈ trac-nghiem/tu-luan/dien-dap-an/dung-sai/ghep-noi/dien-khuyet/doc-hieu/thuc-te/viet-doan/viet-lai-cau/phat-am/trong-am/sap-xep; fields tùy chọn passage/group_id/items[]/rubric[]. Đáp án trắc
   nghiệm là chữ cái A–D hoặc nội dung lựa chọn; điền đáp án nhận nhiều đáp
   án cách nhau bằng `|` (chấm bỏ dấu tiếng Việt).
 
@@ -45,7 +48,7 @@ Cần Go (máy này: `~/workspace/tools/go/bin`).
 export PATH="$HOME/workspace/tools/go/bin:$PATH"
 go vet ./... && go test ./...
 GOOS=windows GOARCH=amd64 go vet ./...
-bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.1.exe
+bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.2.exe
 ```
 
 Chạy thử trên Linux: `QUANGDEV_ON_THI_10_NO_BROWSER=1 go run .`

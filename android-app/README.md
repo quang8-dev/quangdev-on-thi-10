@@ -1,12 +1,46 @@
-# QuangDev Ôn Thi 10 — Android v0.1
+# QuangDev Ôn Thi 10 — Android v0.2
 
 App học sinh độc lập, offline: kiến thức/công thức theo chuyên đề (Toán/Văn/Anh),
 luyện theo chuyên đề chấm ngay + giải thích, test nhanh 15 phút, thi thử bấm giờ
-(Toán 120′/Văn 120′/Anh 60′) chấm thang 10, sổ câu sai, câu đánh dấu, biểu đồ
-mạnh/yếu, tiến độ lưu trên điện thoại (SharedPreferences). Tự luận hiện đáp án
-mẫu để tự chấm (đạt 1 / một phần 0,5 / chưa đạt 0).
+chấm thang 10, sổ câu sai, câu đánh dấu, biểu đồ mạnh/yếu, tiến độ lưu trên điện
+thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấm (đạt 1 / một phần
+0,5 / chưa đạt 0).
 
-- Package: `com.quangdev.onthi10`, versionName 0.1, versionCode 1, minSdk 26, targetSdk 34.
+## Tính năng v0.2
+
+- **Dạng câu hỏi mới** (schema mở rộng thêm `passage`, `group_id`, `items[]`,
+  `rubric[]` — đều tùy chọn, câu cũ không có vẫn chạy):
+  - `dung-sai`: chọn Đúng/Sai từng ý, điểm tỉ lệ theo số ý đúng (`answer` dạng `DSDS`).
+  - `ghep-noi`: chọn vế phải cho từng vế trái, điểm tỉ lệ (`answer` dạng `2,0,3,1`).
+  - `dien-khuyet`: nhiều ô điền, điểm tỉ lệ từng ô (`answer` ngăn `;;`, đáp án
+    thay thế trong một ô ngăn `/`).
+  - `doc-hieu`: hiện đoạn văn `passage` kèm trắc nghiệm 4 lựa chọn; câu cùng
+    `group_id` được xếp liền nhau khi bốc đề.
+  - `thuc-te`, `viet-lai-cau`: nhập đáp án, chấp nhận nhiều đáp án thay thế ngăn `|`.
+  - `viet-doan`: tự chấm theo từng tiêu chí `rubric[]` (Đạt 1 / Một phần 0,5 /
+    Chưa 0), điểm là trung bình các tiêu chí; không có rubric thì tự chấm 1/0,5/0.
+  - `phat-am`, `trong-am`: trắc nghiệm 4 lựa chọn như thường.
+  - `sap-xep`: bấm các mảnh theo thứ tự, điểm tỉ lệ theo vị trí đúng
+    (`answer` dạng `2,0,1,3`), có nút xóa thứ tự chọn lại.
+  - Mọi dạng dùng chung trong luyện (chấm ngay), test nhanh và thi thử (chấm khi
+    nộp); bài làm được ghi ngay khi chọn/gõ nên nộp bài không mất phần chưa bấm Lưu.
+- **Luyện tăng dần độ khó**: màn chọn cách luyện theo chuyên đề gồm tăng dần
+  Nhận biết → Thông hiểu → Vận dụng → Vận dụng cao (10 câu), trộn ngẫu nhiên,
+  hoặc luyện riêng một mức độ.
+- **Thi thử theo cấu trúc tham khảo** Chung / Hà Nội / TP.HCM / Đà Nẵng với số
+  câu/thời gian khác nhau theo môn (vd TP.HCM Anh 40 câu/90′, Đà Nẵng Anh
+  35 câu/60′). Đây là cấu trúc **mô phỏng để luyện tập, không phải cấu trúc
+  chính thức** của Sở GD&ĐT — app ghi rõ điều này ở màn chọn cấu trúc.
+- **Ôn câu sai ngắt quãng 1/3/7 ngày**: câu làm sai (kể cả đúng một phần) vào
+  lịch ôn sau 1 ngày (`stage 0`); làm đúng tăng stage, hẹn sau 3 ngày rồi 7 ngày,
+  đúng tiếp thì rời lịch; làm sai reset về 1 ngày. Trang chính có mục
+  “🔁 Ôn câu đến hạn hôm nay”, sổ câu sai hiện ngày hẹn ôn. Lịch lưu cùng tiến
+  độ hiện có (`review: {questionId: {nextReview: epochDay, stage}}`), tiến độ
+  v0.1 cũ đọc bình thường (chưa có `review` thì mặc định trống).
+- Đồng bộ JSON xuất/nhập kèm lịch ôn (`review` + `next_review`/`review_stage`
+  trong `wrong_book`); nhập gộp giữ lịch đến hạn sớm hơn.
+
+- Package: `com.quangdev.onthi10`, versionName 0.2, versionCode 2, minSdk 26, targetSdk 34.
 - Kotlin thuần, không AndroidX/thư viện ngoài; dữ liệu nhúng từ `../data/topics.json`
   + `../data/questions.json` (cùng schema bản Windows) vào assets lúc build.
 - Đồng bộ Windows: xuất/nhập JSON (sao chép, chia sẻ, lưu/chọn file) dùng đúng
@@ -18,9 +52,14 @@ mẫu để tự chấm (đạt 1 / một phần 0,5 / chưa đạt 0).
 
 ```bash
 bash build-manual.sh   # aapt2 + kotlinc + d8 + apksigner, ký debug
-# -> ~/workspace/your_files/QuangDevOnThi10-v0.1.apk
+# -> ~/workspace/your_files/QuangDevOnThi10-v0.2.apk
 ```
 
 Dùng toolchain tại `~/workspace/quangdev-kids-apk-build/toolchain/` (JDK 17, SDK 34),
 ghi đè bằng biến môi trường `TOOLCHAIN` nếu cần. Ký debug: cài trực tiếp được,
 trước khi bán/phát hành chính thức cần keystore riêng của QuangDev.
+
+Kiểm chứng v0.2: `MainActivity.kt` đã biên dịch thành công bằng kotlinc của
+toolchain trên với `android.jar` (SDK 34), chỉ còn cảnh báo deprecated
+`onBackPressed` có từ v0.1. Chưa build APK cuối và chưa chạy trên thiết bị thật
+trong đợt này (build sau khi dữ liệu câu hỏi v0.2 đồng bộ xong).

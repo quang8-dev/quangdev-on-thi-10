@@ -8,7 +8,7 @@ máy tính Windows, mở bằng trình duyệt; điện thoại cùng Wi-Fi cũn
 
 ## 1. Cài đặt
 
-1. Chạy file `QuangDevOnThi10-Setup-v0.1.exe`.
+1. Chạy file `QuangDevOnThi10-Setup-v0.2.exe`.
 2. Chọn **1. Cài đặt / nâng cấp** (không cần quyền admin).
 3. Cài xong, bấm shortcut **QuangDev Ôn Thi 10** trên Desktop hoặc Start Menu.
 4. Trình duyệt tự mở trang của phần mềm (địa chỉ `http://127.0.0.1:8796/`).
@@ -96,3 +96,19 @@ trình, app tự chuyển sang thư mục AppData của người dùng. Sao ché
 - **Quên mật khẩu quản trị?** Liên hệ người bán để được hỗ trợ đặt lại.
 - **Key báo gắn máy khác?** Key gắn một máy; đổi máy cần liên hệ người bán
   cấp key chuyển máy.
+
+
+## 7. Điểm mới v0.2
+
+- Ngân hàng **1.930 câu** (Toán 644, Ngữ văn 644, Tiếng Anh 642) với 13 dạng bài:
+  trắc nghiệm, đúng/sai nhiều ý, ghép nối, điền khuyết, đọc hiểu theo chùm,
+  bài toán thực tế nhiều bước, viết đoạn văn có tiêu chí tự chấm, viết lại
+  câu, phát âm/trọng âm, sắp xếp câu, điền đáp án, tự luận.
+- **Luyện tăng dần độ khó**: nhận biết → thông hiểu → vận dụng → vận dụng cao.
+- **Thi thử cấu trúc tham khảo** Chung / Hà Nội / TP.HCM / Đà Nẵng (số câu và
+  thời gian mô phỏng để luyện tập, đối chiếu thông báo của Sở GD&ĐT) và đề
+  hỗn hợp liên chuyên đề.
+- **Ôn câu sai ngắt quãng 1/3/7 ngày**: câu sai tự hẹn ngày ôn lại, đúng thì
+  giãn mốc, sai thì quay về mốc 1 ngày. Mục "Ôn câu đến hạn hôm nay" trên
+  trang chính.
+- Tiến độ cũ giữ nguyên khi nâng cấp.

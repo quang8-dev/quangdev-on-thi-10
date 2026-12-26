@@ -1,6 +1,6 @@
 package main
 
-// QuangDev Ôn Thi 10 v0.1 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
+// QuangDev Ôn Thi 10 v0.2 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
 // một file .exe Windows offline, giao diện web tiếng Việt.
 // Dữ liệu chuyên đề + câu hỏi nhúng bằng go:embed (data/topics.json,
 // data/questions.json); tiến độ học sinh lưu JSON trong thư mục data
@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 // Mật khẩu quản trị mặc định bản DEV theo quy ước năm viết phần mềm.
 // Trước khi bán phải đổi khóa chính thức bằng mật khẩu thật (xem RELEASE.md).
@@ -55,16 +55,25 @@ type Topic struct {
 }
 
 type Question struct {
-	ID          string   `json:"id"`
-	Subject     string   `json:"subject"`
-	Topic       string   `json:"topic"`
-	Level       string   `json:"level"` // nhan-biet|thong-hieu|van-dung|van-dung-cao
-	Type        string   `json:"type"`  // trac-nghiem|tu-luan|dien-dap-an
+	ID      string `json:"id"`
+	Subject string `json:"subject"`
+	Topic   string `json:"topic"`
+	Level   string `json:"level"` // nhan-biet|thong-hieu|van-dung|van-dung-cao
+	// Type: trac-nghiem|dien-dap-an|tu-luan (v0.1) và các dạng v0.2:
+	// dung-sai|ghep-noi|dien-khuyet|doc-hieu|phat-am|trong-am|
+	// thuc-te|viet-lai-cau|viet-doan|sap-xep.
+	// Định dạng Answer theo dạng xem gradeOne trong exam.go.
+	Type        string   `json:"type"`
 	Question    string   `json:"question"`
 	Options     []string `json:"options"`
 	Answer      string   `json:"answer"`
 	Explanation string   `json:"explanation"`
 	Personal    bool     `json:"personal,omitempty"` // câu AI sinh, ngân hàng cá nhân
+	// Fields tùy chọn v0.2 (dữ liệu cũ không có vẫn đọc được):
+	Passage string   `json:"passage,omitempty"`  // đoạn văn/bài đọc đi kèm (doc-hieu…)
+	GroupID string   `json:"group_id,omitempty"` // nhóm câu chung một passage
+	Items   []string `json:"items,omitempty"`    // các ý: dung-sai/ghep-noi/sap-xep…
+	Rubric  []string `json:"rubric,omitempty"`   // tiêu chí tự chấm: tu-luan/viet-doan
 }
 
 var subjectNames = map[string]string{"toan": "Toán", "van": "Ngữ văn", "anh": "Tiếng Anh"}
@@ -73,6 +82,14 @@ var levelNames = map[string]string{
 	"van-dung": "Vận dụng", "van-dung-cao": "Vận dụng cao",
 }
 var levelOrder = []string{"nhan-biet", "thong-hieu", "van-dung", "van-dung-cao"}
+
+var typeNames = map[string]string{
+	"trac-nghiem": "Trắc nghiệm", "dien-dap-an": "Điền đáp án", "tu-luan": "Tự luận",
+	"dung-sai": "Đúng / Sai", "ghep-noi": "Ghép nối", "dien-khuyet": "Điền khuyết",
+	"doc-hieu": "Đọc hiểu", "phat-am": "Phát âm", "trong-am": "Trọng âm",
+	"thuc-te": "Toán thực tế", "viet-lai-cau": "Viết lại câu",
+	"viet-doan": "Viết đoạn", "sap-xep": "Sắp xếp",
+}
 
 // ---- Dữ liệu người dùng ----
 
@@ -122,6 +139,12 @@ type WrongEntry struct {
 	WrongCount int       `json:"wrong_count"`
 	LastWrong  time.Time `json:"last_wrong"`
 	Note       string    `json:"note,omitempty"`
+	// Ôn tập ngắt quãng v0.2: ReviewStage 0..3, hẹn ôn lại sau
+	// 1/3/7/7 ngày; đúng ở stage cuối (3) thì ra khỏi sổ, sai reset
+	// stage 0 hẹn ngày mai. Dữ liệu cũ không có hai field này
+	// (NextReview zero) được coi như đến hạn ngay.
+	NextReview  time.Time `json:"next_review,omitempty"`
+	ReviewStage int       `json:"review_stage,omitempty"`
 }
 
 type Customer struct {

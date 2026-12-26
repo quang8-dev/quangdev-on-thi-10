@@ -98,7 +98,7 @@ func registerUninstall(dir string) {
 	key := `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\QuangDevOnThi10`
 	vals := map[string]string{
 		"DisplayName":     appName,
-		"DisplayVersion":  "0.1.0",
+		"DisplayVersion":  "0.2.0",
 		"Publisher":       "QuangDev",
 		"InstallLocation": dir,
 		"DisplayIcon":     filepath.Join(dir, "icon.ico"),

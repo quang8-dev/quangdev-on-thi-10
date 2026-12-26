@@ -13,7 +13,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -30,11 +32,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.time.LocalDate
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 
-// QuangDev Ôn Thi 10 v0.1 — bản Android cho học sinh, offline hoàn toàn.
+// QuangDev Ôn Thi 10 v0.2 — bản Android cho học sinh, offline hoàn toàn.
 // Dữ liệu nhúng trong assets (topics.json + questions.json, cùng schema bản Windows).
 // Tiến độ lưu SharedPreferences; xuất/nhập JSON đồng bộ với Windows (xem màn Đồng bộ).
 
@@ -47,7 +50,10 @@ data class Topic(
 data class Question(
     val id: String, val subject: String, val topic: String, val level: String,
     val type: String, val question: String, val options: List<String>,
-    val answer: String, val explanation: String
+    val answer: String, val explanation: String,
+    // Trường mở rộng v0.2 (tùy chọn; câu cũ không có vẫn đọc bình thường)
+    val passage: String = "", val groupId: String = "",
+    val items: List<String> = emptyList(), val rubric: List<String> = emptyList()
 )
 
 class MainActivity : Activity() {
@@ -71,6 +77,7 @@ class MainActivity : Activity() {
     private var wrong = JSONObject()            // questionId -> số lần sai
     private var marked = mutableSetOf<String>() // câu đánh dấu khó
     private var topicStats = JSONObject()       // "subject/topic" -> [đúng, tổng]
+    private var review = JSONObject()           // questionId -> {nextReview: epochDay, stage: 0..2} ôn ngắt quãng 1/3/7 ngày
     private var studentName = ""
 
     // ---- phiên làm bài ----
@@ -165,7 +172,10 @@ class MainActivity : Activity() {
                     o.optString("id"), o.optString("subject"), o.optString("topic"),
                     o.optString("level"), o.optString("type"), o.optString("question"),
                     o.optJSONArray("options")?.strings() ?: emptyList(),
-                    o.optString("answer"), o.optString("explanation")
+                    o.optString("answer"), o.optString("explanation"),
+                    o.optString("passage"), o.optString("group_id"),
+                    o.optJSONArray("items")?.strings() ?: emptyList(),
+                    o.optJSONArray("rubric")?.strings() ?: emptyList()
                 )
             }
         } catch (e: Exception) {
@@ -180,6 +190,7 @@ class MainActivity : Activity() {
             attempts = o.optJSONArray("attempts") ?: JSONArray()
             wrong = o.optJSONObject("wrong") ?: JSONObject()
             topicStats = o.optJSONObject("topic_stats") ?: JSONObject()
+            review = o.optJSONObject("review") ?: JSONObject()   // tiến độ cũ (v0.1) chưa có: mặc định trống
             studentName = o.optString("student_name")
             val m = o.optJSONArray("marked") ?: JSONArray()
             marked = (0 until m.length()).map { m.optString(it) }.toMutableSet()
@@ -190,6 +201,7 @@ class MainActivity : Activity() {
         val o = JSONObject()
         o.put("attempts", attempts); o.put("wrong", wrong)
         o.put("topic_stats", topicStats); o.put("student_name", studentName)
+        o.put("review", review)
         o.put("marked", JSONArray(marked.toList()))
         getSharedPreferences("onthi10", MODE_PRIVATE).edit()
             .putString("progress", o.toString()).apply()
@@ -206,7 +218,46 @@ class MainActivity : Activity() {
             val c = wrong.optInt(q.id) - 1
             if (c <= 0) wrong.remove(q.id) else wrong.put(q.id, c)
         }
+        updateReviewSchedule(q, pts)
         saveProgress()
+    }
+
+    // ---- ôn câu sai ngắt quãng 1 / 3 / 7 ngày ----
+    // Sai: stage 0, ôn lại sau 1 ngày. Đúng khi đang trong lịch: stage tăng,
+    // hẹn sau 3 ngày (stage 1) rồi 7 ngày (stage 2); đúng tiếp thì tốt nghiệp
+    // (rời lịch). Sai bất cứ lúc nào: reset về stage 0 / 1 ngày.
+    private fun todayEpochDay(): Long = LocalDate.now().toEpochDay()
+    private fun fmtEpochDay(d: Long): String =
+        LocalDate.ofEpochDay(d).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+
+    private fun updateReviewSchedule(q: Question, pts: Double) {
+        val today = todayEpochDay()
+        if (pts < 0.99) {
+            review.put(q.id, JSONObject().put("nextReview", today + 1).put("stage", 0))
+        } else {
+            val cur = review.optJSONObject(q.id) ?: return   // chưa từng sai: không đưa vào lịch
+            when (cur.optInt("stage", 0)) {
+                0 -> review.put(q.id, JSONObject().put("nextReview", today + 3).put("stage", 1))
+                1 -> review.put(q.id, JSONObject().put("nextReview", today + 7).put("stage", 2))
+                else -> review.remove(q.id)                  // đã nhớ qua mốc 7 ngày
+            }
+        }
+    }
+
+    private fun dueReviewQuestions(): List<Question> {
+        val today = todayEpochDay()
+        return questions.filter {
+            val r = review.optJSONObject(it.id)
+            r != null && r.optLong("nextReview", Long.MAX_VALUE) <= today
+        }.sortedBy { review.optJSONObject(it.id)?.optLong("nextReview") ?: Long.MAX_VALUE }
+    }
+
+    private fun reviewInfoText(q: Question): String {
+        val r = review.optJSONObject(q.id) ?: return ""
+        val d = r.optLong("nextReview", 0L)
+        val stage = r.optInt("stage", 0)
+        val whenTxt = if (d <= todayEpochDay()) "đến hạn ôn hôm nay" else "ôn lại ngày ${fmtEpochDay(d)}"
+        return " • 🔁 $whenTxt (mốc ${listOf(1, 3, 7).getOrElse(stage) { 7 }} ngày)"
     }
 
     // ================= tiện ích giao diện =================
@@ -295,7 +346,8 @@ class MainActivity : Activity() {
         c.addView(tv(
             if (done == 0) "Chưa làm câu nào. Bắt đầu luyện theo chuyên đề nhé!"
             else "Đã làm $done câu • đúng $right (${right * 100 / max(1, done)}%) • " +
-                "${attempts.length()} lượt bài • sổ câu sai: ${wrong.length()} câu • đánh dấu: ${marked.size} câu"))
+                "${attempts.length()} lượt bài • sổ câu sai: ${wrong.length()} câu • đánh dấu: ${marked.size} câu" +
+                (if (dueReviewQuestions().isNotEmpty()) " • 🔁 ${dueReviewQuestions().size} câu đến hạn ôn hôm nay" else "")))
         root.addView(c)
 
         root.addView(tv("Học kiến thức & luyện theo chuyên đề", 17f, navy, true)); root.addView(space(8))
@@ -307,16 +359,19 @@ class MainActivity : Activity() {
         root.addView(space(4))
         root.addView(tv("Kiểm tra", 17f, navy, true)); root.addView(space(8))
         root.addView(btn("⚡ Test nhanh 15 phút (15 câu)") { showQuickPick() })
-        root.addView(btn("📝 Thi thử bấm giờ (Toán 120′ • Văn 120′ • Anh 60′)", false) { showExamPick() })
+        root.addView(btn("📝 Thi thử bấm giờ — cấu trúc tham khảo Chung/Hà Nội/TP.HCM/Đà Nẵng", false) { showExamPick() })
         root.addView(space(4))
         root.addView(tv("Ôn lại & theo dõi", 17f, navy, true)); root.addView(space(8))
+        val due = dueReviewQuestions()
+        root.addView(btn("🔁 Ôn câu đến hạn hôm nay (${due.size}) — ngắt quãng 1/3/7 ngày",
+            due.isNotEmpty()) { showReviewDue() })
         root.addView(btn("❌ Sổ câu sai (${wrong.length()}) — làm lại", false) { showWrongBook() })
         root.addView(btn("⭐ Câu đã đánh dấu (${marked.size})", false) { showMarked() })
         root.addView(btn("📊 Biểu đồ mạnh / yếu & lịch sử bài làm", false) { showProgress() })
         root.addView(btn("🔄 Đồng bộ tiến độ với máy tính (Windows)", false) { showSync() })
         root.addView(btn("👤 Tên học sinh" + if (studentName.isNotBlank()) ": $studentName" else "", false) { editName() })
         root.addView(space(6))
-        root.addView(tv("QuangDev Ôn Thi 10 v0.1 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
+        root.addView(tv("QuangDev Ôn Thi 10 v0.2 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
             12f, muted))
     }
 
@@ -347,7 +402,7 @@ class MainActivity : Activity() {
             c.addView(tv("$nQ câu hỏi • ${topicStatText(t)}", 13f, muted)); c.addView(space(8))
             val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL
             val b1 = btn("📚 Kiến thức") { showTopicDetail(t) }
-            val b2 = btn("✏️ Luyện ngay", false) { startPractice(t) }
+            val b2 = btn("✏️ Luyện ngay", false) { showPracticePick(t) }
             b1.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) }
             b2.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             row.addView(b1); row.addView(b2); c.addView(row)
@@ -375,7 +430,7 @@ class MainActivity : Activity() {
         if (t.tips.isNotEmpty())
             section(c, "💡 Mẹo làm bài", t.tips.joinToString("\n") { "•  $it" })
         root.addView(c)
-        root.addView(btn("✏️ Luyện chuyên đề này (10 câu, chấm ngay)") { startPractice(t) })
+        root.addView(btn("✏️ Luyện chuyên đề này (10 câu, chấm ngay)") { showPracticePick(t) })
     }
 
     // ================= chọn bài kiểm tra =================
@@ -385,7 +440,7 @@ class MainActivity : Activity() {
         }
         // trộn đều chuyên đề: xáo trộn rồi lấy vòng tròn theo chuyên đề
         pool = pool.shuffled()
-        if (pool.size <= count) return pool
+        if (pool.size <= count) return groupTogether(pool)
         val byTopic = pool.groupBy { it.topic }.values.map { it.toMutableList() }
         val out = mutableListOf<Question>()
         var i = 0
@@ -398,7 +453,41 @@ class MainActivity : Activity() {
             if (!added) break
             i++
         }
-        return out.shuffled()
+        return groupTogether(out.shuffled())
+    }
+
+    // Câu cùng nhóm (group_id, vd đọc hiểu chung một đoạn) xếp liền nhau.
+    private fun groupTogether(qs: List<Question>): List<Question> {
+        val out = mutableListOf<Question>(); val seen = HashSet<String>()
+        for (q in qs) {
+            if (q.groupId.isBlank()) { out.add(q); continue }
+            if (!seen.add(q.groupId)) continue
+            out.addAll(qs.filter { it.groupId == q.groupId })
+        }
+        return out
+    }
+
+    private val levelOrder = listOf("nhan-biet", "thong-hieu", "van-dung", "van-dung-cao")
+
+    // Luyện tăng dần độ khó: lấy đều các mức rồi sắp Nhận biết -> Vận dụng cao
+    // (trong cùng mức xáo trộn).
+    private fun pickByDifficulty(subject: String, topic: String, count: Int): List<Question> {
+        val pool = questions.filter { it.subject == subject && it.topic == topic }
+        val byLevel = levelOrder.map { lv -> pool.filter { it.level == lv }.shuffled().toMutableList() }
+        val other = pool.filter { it.level !in levelOrder }.shuffled().toMutableList()
+        val picked = mutableListOf<Question>()
+        var i = 0
+        while (picked.size < count) {
+            var added = false
+            for (g in byLevel) {
+                if (picked.size >= count) break
+                if (i < g.size) { picked.add(g[i]); added = true }
+            }
+            if (!added) break
+            i++
+        }
+        while (picked.size < count && other.isNotEmpty()) picked.add(other.removeAt(0))
+        return picked.sortedBy { levelOrder.indexOf(it.level).let { r -> if (r < 0) levelOrder.size else r } }
     }
 
     private fun showQuickPick() {
@@ -416,22 +505,85 @@ class MainActivity : Activity() {
         })
     }
 
+    // Cấu trúc thi thử THAM KHẢO mô phỏng trong app (số câu/thời gian luyện tập),
+    // không phải cấu trúc chính thức của Sở GD&ĐT — cấu trúc thật thay đổi theo
+    // năm/địa phương, cần đối chiếu thông báo tuyển sinh của Sở nơi em thi.
+    private data class ExamStructure(
+        val name: String, val note: String,
+        val counts: Map<String, Int>, val minutes: Map<String, Int>
+    )
+    private val examStructures = listOf(
+        ExamStructure("Chung", "Cấu trúc tham khảo chung cho luyện tập",
+            mapOf("toan" to 25, "van" to 15, "anh" to 40),
+            mapOf("toan" to 120, "van" to 120, "anh" to 60)),
+        ExamStructure("Hà Nội", "Mô phỏng tham khảo theo hướng đề Hà Nội",
+            mapOf("toan" to 20, "van" to 12, "anh" to 40),
+            mapOf("toan" to 120, "van" to 120, "anh" to 60)),
+        ExamStructure("TP.HCM", "Mô phỏng tham khảo theo hướng đề TP.HCM (Anh dài hơn)",
+            mapOf("toan" to 30, "van" to 15, "anh" to 40),
+            mapOf("toan" to 120, "van" to 120, "anh" to 90)),
+        ExamStructure("Đà Nẵng", "Mô phỏng tham khảo theo hướng đề Đà Nẵng",
+            mapOf("toan" to 28, "van" to 14, "anh" to 35),
+            mapOf("toan" to 120, "van" to 120, "anh" to 60))
+    )
+
     private fun showExamPick() {
         clear { showHome() }
-        header("📝 Thi thử bấm giờ", "Đề trộn chuyên đề, chấm thang 10. Tự luận hiện đáp án mẫu để tự chấm.")
+        header("📝 Thi thử bấm giờ",
+            "Chọn cấu trúc tham khảo. ⚠️ Đây là cấu trúc mô phỏng để luyện tập, " +
+                "không phải cấu trúc chính thức — hãy đối chiếu thông báo của Sở GD&ĐT nơi em thi.")
         root.addView(btn("⬅ Về trang chính", false) { showHome() })
-        root.addView(btn("➗ Thi thử Toán — 120 phút • 25 câu") {
-            startSession(Session("thi-thu", "Thi thử Toán", "toan", "",
-                pickQuestions("toan", 25), false, 120 * 60))
+        for (st in examStructures) {
+            val c = card()
+            c.addView(tv("Cấu trúc tham khảo: ${st.name}", 17f, navy, true)); c.addView(space(4))
+            c.addView(tv(st.note, 13f, muted)); c.addView(space(4))
+            c.addView(tv(listOf("toan", "van", "anh").joinToString("  •  ") {
+                "${subjectName(it)} ${st.counts[it]} câu/${st.minutes[it]}′"
+            }))
+            c.addView(space(8))
+            c.addView(btn("Chọn cấu trúc ${st.name}") { showExamSubjects(st) })
+            root.addView(c)
+        }
+    }
+
+    private fun showExamSubjects(st: ExamStructure) {
+        clear { showExamPick() }
+        header("📝 Thi thử — cấu trúc tham khảo ${st.name}",
+            "Đề trộn chuyên đề, chấm thang 10. Tự luận/viết đoạn hiện đáp án mẫu + rubric để tự chấm. " +
+                "Cấu trúc tham khảo, không phải cấu trúc chính thức.")
+        root.addView(btn("⬅ Chọn cấu trúc khác", false) { showExamPick() })
+        for (sub in listOf("toan", "van", "anh")) {
+            val n = st.counts[sub] ?: 20; val mins = st.minutes[sub] ?: 60
+            root.addView(btn("${subjectIcon(sub)} Thi thử ${subjectName(sub)} — $n câu • $mins phút") {
+                startSession(Session("thi-thu", "Thi thử ${subjectName(sub)} (tham khảo ${st.name})",
+                    sub, "", pickQuestions(sub, n), false, mins * 60))
+            })
+        }
+    }
+
+    private fun showPracticePick(t: Topic) {
+        clear { showTopics(t.subject) }
+        header("✏️ Luyện: ${t.name}", "${subjectName(t.subject)} • chấm ngay từng câu, có giải thích")
+        root.addView(btn("⬅ Danh sách chuyên đề", false) { showTopics(t.subject) })
+        val pool = questions.filter { it.subject == t.subject && it.topic == t.id }
+        if (pool.isEmpty()) {
+            val c = card(); c.addView(tv("Chuyên đề này chưa có câu hỏi.")); root.addView(c); return
+        }
+        root.addView(btn("📈 Tăng dần độ khó — Nhận biết → Vận dụng cao (10 câu)") {
+            startSession(Session("luyen", "Luyện tăng dần: ${t.name}", t.subject, t.id,
+                pickByDifficulty(t.subject, t.id, 10), true, 0))
         })
-        root.addView(btn("📖 Thi thử Ngữ văn — 120 phút • 15 câu") {
-            startSession(Session("thi-thu", "Thi thử Ngữ văn", "van", "",
-                pickQuestions("van", 15), false, 120 * 60))
-        })
-        root.addView(btn("🔤 Thi thử Tiếng Anh — 60 phút • 40 câu") {
-            startSession(Session("thi-thu", "Thi thử Tiếng Anh", "anh", "",
-                pickQuestions("anh", 40), false, 60 * 60))
-        })
+        root.addView(btn("🎲 Trộn ngẫu nhiên (10 câu)", false) { startPractice(t) })
+        root.addView(space(4))
+        root.addView(tv("Hoặc luyện riêng một mức độ", 17f, navy, true)); root.addView(space(8))
+        for (lv in levelOrder) {
+            val n = pool.count { it.level == lv }
+            if (n == 0) continue
+            root.addView(btn("${levelName(lv)} — $n câu trong chuyên đề", false) {
+                startSession(Session("luyen", "Luyện ${levelName(lv)}: ${t.name}", t.subject, t.id,
+                    pool.filter { it.level == lv }.shuffled().take(10), true, 0))
+            })
+        }
     }
 
     private fun startPractice(t: Topic) {
@@ -468,10 +620,88 @@ class MainActivity : Activity() {
     }
     private fun stripLetter(opt: String): String =
         opt.replace(Regex("^[A-Fa-f][.)]\\s*"), "")
-    private fun answerDisplay(q: Question): String {
-        if (q.type != "trac-nghiem" || q.options.isEmpty()) return q.answer
-        val i = correctLetter(q).firstOrNull()?.minus('A') ?: -1
-        return if (i in q.options.indices) "${correctLetter(q)}. ${stripLetter(q.options[i])}" else q.answer
+    private val mcTypes = setOf("trac-nghiem", "doc-hieu", "phat-am", "trong-am")
+    private val selfTypes = setOf("tu-luan", "viet-doan")
+
+    private fun typeName(t: String) = when (t) {
+        "trac-nghiem" -> "Trắc nghiệm"; "dien-dap-an" -> "Điền đáp án"; "tu-luan" -> "Tự luận"
+        "dung-sai" -> "Đúng / Sai"; "ghep-noi" -> "Ghép nối"; "dien-khuyet" -> "Điền khuyết"
+        "doc-hieu" -> "Đọc hiểu"; "thuc-te" -> "Bài toán thực tế"; "viet-lai-cau" -> "Viết lại câu"
+        "viet-doan" -> "Viết đoạn"; "phat-am" -> "Phát âm"; "trong-am" -> "Trọng âm"
+        "sap-xep" -> "Sắp xếp"; else -> t
+    }
+
+    private fun answerDisplay(q: Question): String = when (q.type) {
+        in mcTypes -> {
+            if (q.options.isEmpty()) q.answer else {
+                val i = correctLetter(q).firstOrNull()?.minus('A') ?: -1
+                if (i in q.options.indices) "${correctLetter(q)}. ${stripLetter(q.options[i])}" else q.answer
+            }
+        }
+        "dung-sai" -> q.items.mapIndexed { i, item ->
+            val ch = q.answer.trim().uppercase(Locale.ROOT).getOrNull(i)
+            "${i + 1}. $item — " + if (ch == 'D') "Đúng" else "Sai"
+        }.joinToString("\n").ifBlank { q.answer }
+        "ghep-noi" -> {
+            val idx = q.answer.split(",").map { it.trim().toIntOrNull() ?: -1 }
+            q.items.mapIndexed { i, item ->
+                val j = idx.getOrElse(i) { -1 }
+                "${i + 1}. $item  →  " + if (j in q.options.indices) stripLetter(q.options[j]) else "?"
+            }.joinToString("\n").ifBlank { q.answer }
+        }
+        "dien-khuyet" -> q.answer.split(";;").mapIndexed { i, part ->
+            "Chỗ trống ${i + 1}: " + part.split("/").joinToString(" hoặc ") { it.trim() }
+        }.joinToString("\n")
+        "thuc-te", "viet-lai-cau" -> q.answer.split("|").joinToString("  /  ") { it.trim() }
+        "sap-xep" -> q.answer.split(",").mapNotNull { it.trim().toIntOrNull() }
+            .mapNotNull { q.options.getOrNull(it)?.let { o -> stripLetter(o) } }
+            .joinToString("  →  ").ifBlank { q.answer }
+        "viet-doan" -> buildString {
+            if (q.answer.isNotBlank()) append(q.answer)
+            if (q.rubric.isNotEmpty()) {
+                if (isNotEmpty()) append("\n\n")
+                append("Tiêu chí chấm (rubric):\n")
+                append(q.rubric.mapIndexed { i, r -> "${i + 1}. $r" }.joinToString("\n"))
+            }
+        }.ifBlank { q.answer }
+        else -> q.answer
+    }
+
+    // Chấm tự động mọi dạng trừ tự luận/viết đoạn (tự chấm theo đáp án mẫu/rubric).
+    // Dạng nhiều phần (đúng-sai, ghép nối, điền khuyết, sắp xếp) cho điểm tỉ lệ.
+    // Mã hóa bài làm (given): dung-sai "DSDS"; ghep-noi/sap-xep "2,0,3,1" (chỉ số);
+    // dien-khuyet các ô ngăn ";;"; trắc nghiệm "A. ..."; còn lại là văn bản tự do.
+    private fun gradeQuestion(q: Question, given: String): Double = when (q.type) {
+        in mcTypes -> {
+            val li = given.trim().firstOrNull()?.uppercaseChar()?.minus('A') ?: -1
+            if (li in q.options.indices) gradeMc(q, li) else 0.0
+        }
+        "dung-sai" -> {
+            val want = q.answer.trim().uppercase(Locale.ROOT).filter { it == 'D' || it == 'S' }
+            val got = given.trim().uppercase(Locale.ROOT)
+            if (want.isEmpty()) 0.0
+            else want.indices.count { got.getOrNull(it) == want[it] }.toDouble() / want.length
+        }
+        "ghep-noi", "sap-xep" -> {
+            val want = q.answer.split(",").map { it.trim().toIntOrNull() ?: -1 }
+            val got = given.split(",").map { it.trim().toIntOrNull() ?: -1 }
+            if (want.isEmpty() || want.all { it < 0 }) 0.0
+            else want.indices.count { got.getOrElse(it) { -1 } == want[it] }.toDouble() / want.size
+        }
+        "dien-khuyet" -> {
+            val want = q.answer.split(";;")
+            val got = given.split(";;")
+            if (want.isEmpty()) 0.0 else want.indices.count { i ->
+                val g = normalize(got.getOrElse(i) { "" })
+                g.isNotEmpty() && want[i].split("/").any { normalize(it) == g }
+            }.toDouble() / want.size
+        }
+        "thuc-te", "viet-lai-cau" -> {
+            val g = normalize(given)
+            if (g.isNotEmpty() && q.answer.split("|").any { normalize(it) == g }) 1.0 else 0.0
+        }
+        in selfTypes -> 0.0   // chưa tự chấm thì 0; tự chấm ghi điểm riêng
+        else -> gradeObjective(q, given)   // dien-dap-an và dạng lạ: so khớp nguyên đáp án
     }
     private fun gradeMc(q: Question, chosenIndex: Int): Double =
         if (('A' + chosenIndex).toString() == correctLetter(q)) 1.0 else 0.0
@@ -494,9 +724,17 @@ class MainActivity : Activity() {
 
         val c = card()
         c.addView(tv("${subjectName(q.subject)} • ${topicName(q.topic)} • ${levelName(q.level)}" +
-            when (q.type) { "tu-luan" -> " • Tự luận"; "dien-dap-an" -> " • Điền đáp án"; else -> " • Trắc nghiệm" },
-            13f, muted))
+            " • ${typeName(q.type)}", 13f, muted))
         c.addView(space(6))
+        if (q.passage.isNotBlank()) {
+            val box = LinearLayout(this); box.orientation = LinearLayout.VERTICAL
+            box.background = bgRound(Color.rgb(255, 248, 230), 12)
+            box.setPadding(dp(12), dp(10), dp(12), dp(10))
+            val blp = LinearLayout.LayoutParams(-1, -2); blp.bottomMargin = dp(10); box.layoutParams = blp
+            box.addView(tv("📄 Đoạn văn / ngữ liệu", 14f, navy2, true)); box.addView(space(4))
+            box.addView(tv(q.passage, 16f))
+            c.addView(box)
+        }
         c.addView(tv(q.question, 18f, ink, true))
         c.addView(space(10))
 
@@ -507,7 +745,9 @@ class MainActivity : Activity() {
             feedback.removeAllViews()
             feedback.addView(space(6))
             feedback.addView(tv(
-                when { pts >= 0.99 -> "✅ Đúng rồi!"; pts > 0 -> "🟡 Đúng một phần."; else -> "❌ Chưa đúng." },
+                when { pts >= 0.99 -> "✅ Đúng rồi! (1/1 điểm)"
+                       pts > 0 -> "🟡 Đúng một phần (${fmtScore(pts)}/1 điểm)."
+                       else -> "❌ Chưa đúng. (0/1 điểm)" },
                 17f, if (pts >= 0.99) green else if (pts > 0) accent else red, true))
             feedback.addView(space(4))
             feedback.addView(tv("Đáp án: ${answerDisplay(q)}", 16f, navy, true))
@@ -522,8 +762,37 @@ class MainActivity : Activity() {
             refreshNav(s)
         }
 
+        // ghi bài làm ngay khi gõ/chọn để nộp bài không mất phần chưa bấm Lưu
+        fun watch(et: EditText, collect: () -> String) {
+            et.addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(e: Editable?) {
+                    if (s.graded.contains(q.id)) return
+                    val v = collect()
+                    if (v.replace(";;", "").isBlank()) s.given.remove(q.id) else s.given[q.id] = v
+                }
+                override fun beforeTextChanged(c0: CharSequence?, a: Int, b: Int, c1: Int) {}
+                override fun onTextChanged(c0: CharSequence?, a: Int, b: Int, c1: Int) {}
+            })
+        }
+        fun styleSel(b: Button, selected: Boolean) {
+            b.background = bgRound(if (selected) navy else Color.rgb(221, 228, 240), 12)
+            b.setTextColor(if (selected) Color.WHITE else navy)
+        }
+        fun checkBtn(label: String, collect: () -> String, complete: () -> Boolean) {
+            c.addView(btn(label) {
+                val g = collect()
+                if (s.immediate) {
+                    if (!complete()) Toast.makeText(this, "Em làm đủ các phần rồi hãy kiểm tra nhé.", Toast.LENGTH_SHORT).show()
+                    else commit(gradeQuestion(q, g), g)
+                } else {
+                    if (g.replace(";;", "").isBlank()) s.given.remove(q.id) else s.given[q.id] = g
+                    Toast.makeText(this, "Đã lưu đáp án.", Toast.LENGTH_SHORT).show(); refreshNav(s)
+                }
+            })
+        }
+
         when (q.type) {
-            "trac-nghiem" -> {
+            in mcTypes -> {   // trac-nghiem / doc-hieu / phat-am / trong-am
                 val letters = listOf("A", "B", "C", "D", "E", "F")
                 q.options.forEachIndexed { i, opt ->
                     val label = "${letters.getOrElse(i) { "" }}. ${stripLetter(opt)}"
@@ -540,35 +809,169 @@ class MainActivity : Activity() {
                     c.addView(b)
                 }
             }
-            "dien-dap-an" -> {
-                val et = EditText(this); et.hint = "Nhập đáp án của em…"; et.textSize = 17f
-                et.setText(s.given[q.id] ?: "")
-                et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                c.addView(et); c.addView(space(8))
-                c.addView(btn("✔ Kiểm tra / Lưu đáp án") {
-                    val g = et.text.toString()
-                    if (s.immediate) commit(gradeObjective(q, g), g)
-                    else { s.given[q.id] = g; Toast.makeText(this, "Đã lưu đáp án.", Toast.LENGTH_SHORT).show(); refreshNav(s) }
-                })
+            "dung-sai" -> {
+                val items = q.items.ifEmpty { listOf("Nhận định trong đề bài") }
+                val state = CharArray(items.size) {
+                    s.given[q.id]?.uppercase(Locale.ROOT)?.getOrNull(it) ?: '-'
+                }
+                items.forEachIndexed { i, item ->
+                    c.addView(tv("${i + 1}. $item", 16f, ink, true)); c.addView(space(4))
+                    val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL
+                    lateinit var bD: Button; lateinit var bS: Button
+                    fun pick(ch: Char) {
+                        state[i] = ch
+                        if (!s.graded.contains(q.id)) {
+                            if (state.all { it == '-' }) s.given.remove(q.id) else s.given[q.id] = String(state)
+                        }
+                        styleSel(bD, state[i] == 'D'); styleSel(bS, state[i] == 'S')
+                    }
+                    bD = btn("✅ Đúng", state[i] == 'D') { pick('D') }
+                    bS = btn("❌ Sai", state[i] == 'S') { pick('S') }
+                    bD.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) }
+                    bS.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    row.addView(bD); row.addView(bS); c.addView(row); c.addView(space(6))
+                }
+                checkBtn("✔ Kiểm tra / Lưu đáp án", { String(state) }, { state.none { it == '-' } })
             }
-            else -> { // tu-luan
-                val et = EditText(this); et.hint = "Viết bài làm của em ở đây (có thể viết ra giấy rồi tự chấm)…"
+            "ghep-noi" -> {
+                c.addView(tv("Các vế phải:", 15f, navy, true)); c.addView(space(4))
+                q.options.forEachIndexed { j, opt ->
+                    c.addView(tv("${j + 1}. ${stripLetter(opt)}")); c.addView(space(2))
+                }
+                c.addView(space(6))
+                val state = IntArray(q.items.size) {
+                    s.given[q.id]?.split(",")?.getOrNull(it)?.trim()?.toIntOrNull() ?: -1
+                }
+                q.items.forEachIndexed { i, item ->
+                    c.addView(tv("${i + 1}. $item  →  ghép với vế phải số:", 16f, ink, true)); c.addView(space(4))
+                    val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL
+                    val btns = mutableListOf<Button>()
+                    q.options.indices.forEach { j ->
+                        lateinit var b: Button
+                        b = btn("${j + 1}", state[i] == j) {
+                            state[i] = j
+                            if (!s.graded.contains(q.id)) s.given[q.id] = state.joinToString(",")
+                            btns.forEachIndexed { k, bb -> styleSel(bb, state[i] == k) }
+                        }
+                        b.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                            if (j < q.options.size - 1) rightMargin = dp(6)
+                        }
+                        btns.add(b); row.addView(b)
+                    }
+                    c.addView(row); c.addView(space(6))
+                }
+                checkBtn("✔ Kiểm tra / Lưu đáp án", { state.joinToString(",") }, { state.none { it < 0 } })
+            }
+            "sap-xep" -> {
+                c.addView(tv("Bấm các mảnh theo đúng thứ tự:", 15f, navy, true)); c.addView(space(6))
+                val order = (s.given[q.id]?.split(",")?.mapNotNull { it.trim().toIntOrNull() }
+                    ?.filter { it in q.options.indices }?.distinct() ?: emptyList()).toMutableList()
+                val chosenTv = tv("", 16f, navy, true)
+                val fragBtns = mutableListOf<Button>()
+                fun refreshOrder() {
+                    chosenTv.text = if (order.isEmpty()) "Thứ tự của em: (chưa chọn)"
+                        else "Thứ tự của em: " + order.joinToString("  →  ") { stripLetter(q.options[it]) }
+                    fragBtns.forEachIndexed { k, b ->
+                        val pos = order.indexOf(k)
+                        b.text = if (pos >= 0) "${pos + 1}. ${stripLetter(q.options[k])}" else stripLetter(q.options[k])
+                        styleSel(b, pos >= 0)
+                    }
+                    if (!s.graded.contains(q.id)) {
+                        if (order.isEmpty()) s.given.remove(q.id) else s.given[q.id] = order.joinToString(",")
+                    }
+                }
+                q.options.forEachIndexed { i, opt ->
+                    val b = btn(stripLetter(opt), false) {
+                        if (i !in order) { order.add(i); refreshOrder() }
+                    }
+                    fragBtns.add(b); c.addView(b)
+                }
+                c.addView(chosenTv); c.addView(space(6))
+                c.addView(btn("↩️ Xóa thứ tự, chọn lại", false) { order.clear(); refreshOrder() })
+                refreshOrder()
+                checkBtn("✔ Kiểm tra / Lưu đáp án", { order.joinToString(",") },
+                    { order.size == q.options.size })
+            }
+            "dien-khuyet" -> {
+                val nBlanks = max(1, q.answer.split(";;").size)
+                val prefill = s.given[q.id]?.split(";;") ?: emptyList()
+                val ets = mutableListOf<EditText>()
+                for (i in 0 until nBlanks) {
+                    c.addView(tv("Chỗ trống ${i + 1}:", 15f, navy, true)); c.addView(space(4))
+                    val et = EditText(this); et.hint = "Điền vào chỗ trống ${i + 1}…"; et.textSize = 17f
+                    et.setText(prefill.getOrElse(i) { "" })
+                    ets.add(et); c.addView(et); c.addView(space(8))
+                }
+                val collect = { ets.joinToString(";;") { it.text.toString().trim() } }
+                ets.forEach { watch(it, collect) }
+                checkBtn("✔ Kiểm tra / Lưu đáp án", collect,
+                    { ets.all { it.text.toString().isNotBlank() } })
+            }
+            "dien-dap-an", "thuc-te", "viet-lai-cau" -> {
+                val et = EditText(this); et.textSize = 17f
+                et.hint = when (q.type) {
+                    "viet-lai-cau" -> "Viết lại câu của em…"
+                    "thuc-te" -> "Nhập kết quả / đáp án của em…"
+                    else -> "Nhập đáp án của em…"
+                }
+                if (q.type == "viet-lai-cau") et.minLines = 2
+                et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                et.setText(s.given[q.id] ?: "")
+                c.addView(et); c.addView(space(8))
+                watch(et) { et.text.toString() }
+                checkBtn("✔ Kiểm tra / Lưu đáp án", { et.text.toString() },
+                    { et.text.toString().isNotBlank() })
+            }
+            else -> { // tu-luan / viet-doan: tự chấm theo đáp án mẫu, có rubric thì chấm theo tiêu chí
+                val et = EditText(this)
+                et.hint = if (q.type == "viet-doan") "Viết đoạn văn của em ở đây (có thể viết ra giấy rồi tự chấm)…"
+                          else "Viết bài làm của em ở đây (có thể viết ra giấy rồi tự chấm)…"
                 et.textSize = 16f; et.minLines = 4
                 et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 et.setText(s.given[q.id] ?: "")
                 c.addView(et); c.addView(space(8))
+                watch(et) { et.text.toString() }
                 val reveal = LinearLayout(this); reveal.orientation = LinearLayout.VERTICAL
                 c.addView(btn("👀 Xem đáp án mẫu & tự chấm", false) {
-                    s.given[q.id] = et.text.toString()
+                    if (et.text.toString().isNotBlank()) s.given[q.id] = et.text.toString()
                     reveal.removeAllViews()
                     reveal.addView(tv("Đáp án mẫu:", 16f, navy, true)); reveal.addView(space(4))
-                    reveal.addView(tv(q.answer))
+                    reveal.addView(tv(answerDisplay(q)))
                     if (q.explanation.isNotBlank()) { reveal.addView(space(4)); reveal.addView(tv("💡 ${q.explanation}")) }
                     reveal.addView(space(8))
-                    reveal.addView(tv("Em tự chấm bài của mình:", 15f, navy, true)); reveal.addView(space(6))
-                    reveal.addView(btn("✅ Đạt (1 điểm)") { commit(1.0, et.text.toString()) })
-                    reveal.addView(btn("🟡 Đạt một phần (0,5 điểm)", false) { commit(0.5, et.text.toString()) })
-                    reveal.addView(btn("❌ Chưa đạt (0 điểm)", false) { commit(0.0, et.text.toString()) })
+                    if (q.rubric.isNotEmpty()) {
+                        reveal.addView(tv("Tự chấm theo từng tiêu chí rubric:", 15f, navy, true)); reveal.addView(space(6))
+                        val ratings = DoubleArray(q.rubric.size) { -1.0 }
+                        q.rubric.forEachIndexed { i, crit ->
+                            reveal.addView(tv("${i + 1}. $crit", 15f, ink, true)); reveal.addView(space(4))
+                            val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL
+                            val btns = mutableListOf<Button>()
+                            listOf("✅ Đạt" to 1.0, "🟡 Một phần" to 0.5, "❌ Chưa" to 0.0)
+                                .forEachIndexed { k, (label, v) ->
+                                    lateinit var b: Button
+                                    b = btn(label, false) {
+                                        ratings[i] = v
+                                        btns.forEachIndexed { kk, bb -> styleSel(bb, kk == k) }
+                                    }
+                                    b.textSize = 14f
+                                    b.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                                        if (k < 2) rightMargin = dp(6)
+                                    }
+                                    btns.add(b); row.addView(b)
+                                }
+                            reveal.addView(row); reveal.addView(space(4))
+                        }
+                        reveal.addView(btn("🏁 Chấm theo rubric") {
+                            if (ratings.any { it < 0 })
+                                Toast.makeText(this, "Em chấm đủ ${q.rubric.size} tiêu chí nhé.", Toast.LENGTH_SHORT).show()
+                            else commit(ratings.average(), et.text.toString())
+                        })
+                    } else {
+                        reveal.addView(tv("Em tự chấm bài của mình:", 15f, navy, true)); reveal.addView(space(6))
+                        reveal.addView(btn("✅ Đạt (1 điểm)") { commit(1.0, et.text.toString()) })
+                        reveal.addView(btn("🟡 Đạt một phần (0,5 điểm)", false) { commit(0.5, et.text.toString()) })
+                        reveal.addView(btn("❌ Chưa đạt (0 điểm)", false) { commit(0.0, et.text.toString()) })
+                    }
                 })
                 c.addView(reveal)
             }
@@ -629,20 +1032,14 @@ class MainActivity : Activity() {
     private fun finishSession() {
         val s = session ?: return
         handler.removeCallbacks(tick)
-        // chấm các câu chưa chấm (bài bấm giờ): trắc nghiệm/điền tự chấm, tự luận chưa tự chấm = 0
+        // chấm các câu chưa chấm (bài bấm giờ): dạng tự động chấm theo gradeQuestion
+        // (kể cả điểm tỉ lệ), tự luận/viết đoạn chưa tự chấm = 0
         for (q in s.qs) {
             if (!s.graded.contains(q.id)) {
                 val g = s.given[q.id] ?: ""
-                val pts = when (q.type) {
-                    "tu-luan" -> 0.0
-                    "trac-nghiem" -> {
-                        val li = g.trim().firstOrNull()?.uppercaseChar()?.minus('A') ?: -1
-                        if (li in q.options.indices) gradeMc(q, li) else 0.0
-                    }
-                    else -> gradeObjective(q, g)
-                }
+                val pts = gradeQuestion(q, g)
                 s.graded.add(q.id); s.points[q.id] = pts
-                if (g.isNotBlank() || q.type != "tu-luan") recordAnswer(q, pts)
+                if (g.isNotBlank() || q.type !in selfTypes) recordAnswer(q, pts)
             }
         }
         s.finished = true
@@ -667,7 +1064,7 @@ class MainActivity : Activity() {
             a.put("level", q.level); a.put("type", q.type); a.put("given", s.given[q.id] ?: "")
             a.put("correct", (s.points[q.id] ?: 0.0) >= 0.99)
             a.put("points", s.points[q.id] ?: 0.0); a.put("max_points", 1.0)
-            if (q.type == "tu-luan") a.put("self_graded", true)
+            if (q.type in selfTypes) a.put("self_graded", true)
             ans.put(a)
         }
         att.put("answers", ans)
@@ -678,7 +1075,7 @@ class MainActivity : Activity() {
         val c = card()
         c.addView(tv("Điểm: ${fmtScore(score10)} / 10", 30f, navy, true)); c.addView(space(6))
         c.addView(tv("Đúng $correct/${s.qs.size} câu" +
-            if (s.qs.any { it.type == "tu-luan" }) " • tự luận do em tự chấm theo đáp án mẫu" else ""))
+            if (s.qs.any { it.type in selfTypes }) " • tự luận/viết đoạn do em tự chấm theo đáp án mẫu/rubric" else ""))
         c.addView(space(4))
         c.addView(tv(when {
             score10 >= 9 -> "🌟 Xuất sắc! Giữ phong độ này nhé."
@@ -695,7 +1092,9 @@ class MainActivity : Activity() {
             val rc = card()
             rc.addView(tv("${if (pts >= 0.99) "✅" else if (pts > 0) "🟡" else "❌"} Câu ${i + 1} • " +
                 "${topicName(q.topic)} • ${levelName(q.level)}", 14f, muted, true))
-            rc.addView(space(4)); rc.addView(tv(q.question, 16f, ink, true)); rc.addView(space(4))
+            rc.addView(space(4))
+            if (q.passage.isNotBlank()) { rc.addView(tv("📄 ${q.passage}", 14f, muted)); rc.addView(space(4)) }
+            rc.addView(tv(q.question, 16f, ink, true)); rc.addView(space(4))
             val g = s.given[q.id] ?: ""
             if (g.isNotBlank()) rc.addView(tv("Em trả lời: $g"))
             rc.addView(tv("Đáp án đúng: ${answerDisplay(q)}", 15f, navy, true))
@@ -719,7 +1118,8 @@ class MainActivity : Activity() {
     }
 
     // ================= sổ câu sai / đánh dấu =================
-    private fun questionListScreen(title: String, sub: String, qs: List<Question>, emptyMsg: String) {
+    private fun questionListScreen(title: String, sub: String, qs: List<Question>, emptyMsg: String,
+                                   kind: String = "lam-lai") {
         clear { showHome() }
         header(title, sub)
         root.addView(btn("⬅ Về trang chính", false) { showHome() })
@@ -727,13 +1127,18 @@ class MainActivity : Activity() {
             val c = card(); c.addView(tv(emptyMsg)); root.addView(c); return
         }
         root.addView(btn("✏️ Luyện ${min(qs.size, 15)} câu này (chấm ngay)") {
-            startSession(Session("lam-lai", title, "", "", qs.shuffled().take(15), true, 0))
+            startSession(Session(kind, title, "", "",
+                if (kind == "on-ngat-quang") qs.take(15) else qs.shuffled().take(15), true, 0))
         })
         for (q in qs) {
             val c = card()
             c.addView(tv("${subjectName(q.subject)} • ${topicName(q.topic)} • ${levelName(q.level)}" +
-                if (wrong.has(q.id)) " • sai ${wrong.optInt(q.id)} lần" else "", 13f, muted))
-            c.addView(space(4)); c.addView(tv(q.question, 16f, ink, true)); c.addView(space(6))
+                " • ${typeName(q.type)}" +
+                (if (wrong.has(q.id)) " • sai ${wrong.optInt(q.id)} lần" else "") +
+                reviewInfoText(q), 13f, muted))
+            c.addView(space(4))
+            if (q.passage.isNotBlank()) { c.addView(tv("📄 ${q.passage}", 14f, muted)); c.addView(space(4)) }
+            c.addView(tv(q.question, 16f, ink, true)); c.addView(space(6))
             val holder = LinearLayout(this); holder.orientation = LinearLayout.VERTICAL
             c.addView(btn("👀 Xem đáp án", false) {
                 holder.removeAllViews()
@@ -748,8 +1153,19 @@ class MainActivity : Activity() {
     private fun showWrongBook() {
         val qs = questions.filter { wrong.has(it.id) }
             .sortedByDescending { wrong.optInt(it.id) }
-        questionListScreen("❌ Sổ câu sai", "Câu làm đúng khi luyện lại sẽ tự rời khỏi sổ",
+        questionListScreen("❌ Sổ câu sai",
+            "Câu sai được hẹn ôn ngắt quãng 1 → 3 → 7 ngày; đúng tăng mốc, sai hẹn lại từ đầu",
             qs, "🎉 Sổ câu sai đang trống. Làm bài luyện/thi thử, câu sai sẽ tự vào đây để ôn lại.")
+    }
+
+    private fun showReviewDue() {
+        val qs = dueReviewQuestions()
+        questionListScreen("🔁 Ôn câu đến hạn hôm nay",
+            "Ôn ngắt quãng 1/3/7 ngày: làm đúng sẽ hẹn mốc xa hơn (3 rồi 7 ngày), " +
+                "làm sai hẹn lại sau 1 ngày. Đúng qua mốc 7 ngày thì câu rời lịch ôn.",
+            qs, "🎉 Hôm nay không có câu nào đến hạn ôn. Câu làm sai sẽ được hẹn ôn lại sau 1 ngày, " +
+                "đúng thì giãn ra 3 ngày rồi 7 ngày.",
+            kind = "on-ngat-quang")
     }
 
     private fun showMarked() {
@@ -809,7 +1225,7 @@ class MainActivity : Activity() {
             for ((t, cor, tot) in weak.sortedBy { it.second * 100 / max(1, it.third) }) {
                 c3.addView(tv("• ${subjectName(t.subject)} — ${t.name}: $cor/$tot đúng"))
                 c3.addView(space(4))
-                c3.addView(btn("✏️ Luyện ${t.name}", false) { startPractice(t) })
+                c3.addView(btn("✏️ Luyện ${t.name}", false) { showPracticePick(t) })
             }
             root.addView(c3)
         }
@@ -817,7 +1233,8 @@ class MainActivity : Activity() {
         val c4 = card(); c4.addView(tv("🗂 Lịch sử bài làm (mới nhất trước)", 17f, navy, true)); c4.addView(space(6))
         if (attempts.length() == 0) c4.addView(tv("Chưa có lượt bài nào."))
         val kindName = mapOf("luyen" to "Luyện chuyên đề", "test-nhanh" to "Test nhanh",
-            "thi-thu" to "Thi thử", "lam-lai" to "Làm lại câu sai")
+            "thi-thu" to "Thi thử", "lam-lai" to "Làm lại câu sai",
+            "on-ngat-quang" to "Ôn ngắt quãng")
         for (i in attempts.length() - 1 downTo max(0, attempts.length() - 20)) {
             val a = attempts.optJSONObject(i) ?: continue
             val whenTxt = a.optString("finished_at").replace("T", " ").take(16)
@@ -835,7 +1252,7 @@ class MainActivity : Activity() {
     // nút nhập file này thì vẫn xem/lưu trữ được, và nhập ngược vào điện thoại luôn được.
     private fun exportJson(): String {
         val o = JSONObject()
-        o.put("app", "QuangDevOnThi10"); o.put("version", "0.1"); o.put("source", "android")
+        o.put("app", "QuangDevOnThi10"); o.put("version", "0.2"); o.put("source", "android")
         o.put("exported_at", isoTime(System.currentTimeMillis()))
         val st = JSONObject()
         st.put("id", "android"); st.put("name", studentName.ifBlank { "Học sinh (điện thoại)" })
@@ -850,11 +1267,15 @@ class MainActivity : Activity() {
             e.put("question_id", id); e.put("subject", q?.subject ?: ""); e.put("topic", q?.topic ?: "")
             e.put("level", q?.level ?: ""); e.put("wrong_count", wrong.optInt(id))
             e.put("last_wrong", isoTime(System.currentTimeMillis()))
+            review.optJSONObject(id)?.let {
+                e.put("next_review", it.optLong("nextReview")); e.put("review_stage", it.optInt("stage"))
+            }
             wb.put(e)
         }
         o.put("wrong_book", JSONObject().put("android", wb))
         o.put("marked", JSONObject().put("android", JSONArray(marked.toList())))
         o.put("topic_stats", topicStats)
+        o.put("review", review)   // lịch ôn ngắt quãng (nextReview epochDay + stage)
         o.put("student_name", studentName)
         return o.toString(2)
     }
@@ -892,6 +1313,9 @@ class MainActivity : Activity() {
                 val merged = max(wrong.optInt(qid), e.optInt("wrong_count", 1))
                 if (merged != wrong.optInt(qid)) addedWrong++
                 wrong.put(qid, merged)
+                if (e.has("next_review") && !review.has(qid))
+                    review.put(qid, JSONObject().put("nextReview", e.optLong("next_review"))
+                        .put("stage", e.optInt("review_stage")))
             }
         }
         var addedMarked = 0
@@ -899,6 +1323,14 @@ class MainActivity : Activity() {
         if (mkObj != null) for (sid in mkObj.keys()) {
             val arr = mkObj.optJSONArray(sid) ?: continue
             for (i in 0 until arr.length()) if (marked.add(arr.optString(i))) addedMarked++
+        }
+        val incReview = o.optJSONObject("review")
+        if (incReview != null) for (qid in incReview.keys()) {
+            val r = incReview.optJSONObject(qid) ?: continue
+            val cur = review.optJSONObject(qid)
+            // giữ lịch đến hạn sớm hơn để không bỏ lỡ buổi ôn
+            if (cur == null || r.optLong("nextReview", Long.MAX_VALUE) < cur.optLong("nextReview", Long.MAX_VALUE))
+                review.put(qid, r)
         }
         val name = o.optString("student_name")
         if (studentName.isBlank() && name.isNotBlank()) studentName = name
@@ -970,7 +1402,7 @@ class MainActivity : Activity() {
         root.addView(c2)
 
         val c3 = card()
-        c3.addView(tv("ℹ️ Giới hạn đồng bộ v0.1", 16f, navy, true)); c3.addView(space(4))
+        c3.addView(tv("ℹ️ Giới hạn đồng bộ v0.2", 16f, navy, true)); c3.addView(space(4))
         c3.addView(tv("• Đồng bộ thủ công bằng file/chuỗi JSON (chưa tự động qua mạng/tài khoản).\n" +
             "• File xuất dùng đúng schema dữ liệu của bản Windows (students/attempts/wrong_book/marked). " +
             "Nếu bản Windows chưa có nút nhập, file vẫn lưu trữ/xem được và nhập ngược vào điện thoại luôn hoạt động.\n" +
