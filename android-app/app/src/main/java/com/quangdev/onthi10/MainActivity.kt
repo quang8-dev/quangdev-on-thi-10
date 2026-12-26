@@ -41,7 +41,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 
-// QuangDev Ôn Thi 10 v0.3 — bản Android cho học sinh, offline hoàn toàn.
+// QuangDev Ôn Thi 10 v0.4 — bản Android cho học sinh, offline hoàn toàn.
 // Dữ liệu nhúng trong assets (topics.json + questions.json, cùng schema bản Windows).
 // Tiến độ lưu SharedPreferences; xuất/nhập JSON đồng bộ với Windows (xem màn Đồng bộ).
 
@@ -89,6 +89,13 @@ class MainActivity : Activity() {
     private var flashProgress = JSONObject()    // v0.3 cardId -> {stage, known, nextReview: epochDay, reviews}
     private var listeningLog = JSONArray()      // v0.3 lịch sử nghe {item_id, mode, ratio, at}
     private var studentName = ""
+    // v0.4: hồ sơ lộ trình (tiến độ cũ chưa có: mặc định trống/8 điểm)
+    private var examDate = ""
+    private var targetToan = 0.0
+    private var targetVan = 0.0
+    private var targetAnh = 0.0
+    private var dailyGoalMin = 60
+    private var reminderAt = ""
 
     // ---- phiên làm bài ----
     private class Session(
@@ -107,6 +114,10 @@ class MainActivity : Activity() {
         val startedAt = System.currentTimeMillis()
         var remainSec = limitSec
         var finished = false
+        // v0.4: bài giáo viên giao
+        var assignmentCode = ""
+        var assignmentTitle = ""
+        var className = ""
     }
     private var session: Session? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -135,6 +146,7 @@ class MainActivity : Activity() {
         root.setPadding(dp(16), dp(16), dp(16), dp(28))
         scroll.addView(root)
         setContentView(scroll)
+        scheduleReminder()
         showHome()
     }
 
@@ -215,6 +227,11 @@ class MainActivity : Activity() {
             flashProgress = o.optJSONObject("flash") ?: JSONObject()       // v0.3, cũ chưa có: trống
             listeningLog = o.optJSONArray("listening") ?: JSONArray()      // v0.3, cũ chưa có: trống
             studentName = o.optString("student_name")
+            examDate = o.optString("exam_date")
+            targetToan = o.optDouble("target_toan"); targetVan = o.optDouble("target_van")
+            targetAnh = o.optDouble("target_anh")
+            dailyGoalMin = o.optInt("daily_goal_min", 60)
+            reminderAt = o.optString("reminder_at")
             val m = o.optJSONArray("marked") ?: JSONArray()
             marked = (0 until m.length()).map { m.optString(it) }.toMutableSet()
         } catch (e: Exception) { /* dữ liệu hỏng: bắt đầu mới */ }
@@ -226,6 +243,9 @@ class MainActivity : Activity() {
         o.put("topic_stats", topicStats); o.put("student_name", studentName)
         o.put("review", review)
         o.put("flash", flashProgress); o.put("listening", listeningLog)
+        o.put("exam_date", examDate)
+        o.put("target_toan", targetToan); o.put("target_van", targetVan); o.put("target_anh", targetAnh)
+        o.put("daily_goal_min", dailyGoalMin); o.put("reminder_at", reminderAt)
         o.put("marked", JSONArray(marked.toList()))
         getSharedPreferences("onthi10", MODE_PRIVATE).edit()
             .putString("progress", o.toString()).apply()
@@ -397,11 +417,16 @@ class MainActivity : Activity() {
             due.isNotEmpty()) { showReviewDue() })
         root.addView(btn("❌ Sổ câu sai (${wrong.length()}) — làm lại", false) { showWrongBook() })
         root.addView(btn("⭐ Câu đã đánh dấu (${marked.size})", false) { showMarked() })
+        root.addView(btn("🗺 Lộ trình cá nhân hoá — điểm yếu, mục tiêu từng môn, kế hoạch tuần") { showRoadmap() })
+        root.addView(btn("📋 Bài giáo viên giao — nhập mã bài QDOT1.…") { showAssignmentCode() })
+        root.addView(btn("📨 Báo cáo tuần cho phụ huynh — chia sẻ qua Zalo/email", false) {
+            shareText("Báo cáo ôn thi lớp 10", parentReportText())
+        })
         root.addView(btn("📊 Biểu đồ mạnh / yếu & lịch sử bài làm", false) { showProgress() })
         root.addView(btn("🔄 Đồng bộ tiến độ với máy tính (Windows)", false) { showSync() })
         root.addView(btn("👤 Tên học sinh" + if (studentName.isNotBlank()) ": $studentName" else "", false) { editName() })
         root.addView(space(6))
-        root.addView(tv("QuangDev Ôn Thi 10 v0.3 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
+        root.addView(tv("QuangDev Ôn Thi 10 v0.4 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
             12f, muted))
     }
 
@@ -1097,6 +1122,11 @@ class MainActivity : Activity() {
             if (q.type in selfTypes) a.put("self_graded", true)
             ans.put(a)
         }
+        if (s.assignmentCode.isNotEmpty()) {
+            att.put("assignment_code", s.assignmentCode)
+            att.put("assignment_title", s.assignmentTitle)
+            att.put("class_name", s.className)
+        }
         att.put("answers", ans)
         attempts.put(att); saveProgress()
 
@@ -1130,6 +1160,12 @@ class MainActivity : Activity() {
             rc.addView(tv("Đáp án đúng: ${answerDisplay(q)}", 15f, navy, true))
             if (q.explanation.isNotBlank()) { rc.addView(space(2)); rc.addView(tv("💡 ${q.explanation}")) }
             root.addView(rc)
+        }
+        if (s.kind == "giao-bai") {
+            root.addView(btn("📤 Chia sẻ kết quả bài giao cho giáo viên") {
+                shareText("Kết quả bài giao ${s.assignmentCode}",
+                    assignmentResultText(s, score10, correct, duration))
+            })
         }
         val wrongQs = s.qs.filter { (s.points[it.id] ?: 0.0) < 0.99 }
         if (wrongQs.isNotEmpty())
@@ -1264,7 +1300,8 @@ class MainActivity : Activity() {
         if (attempts.length() == 0) c4.addView(tv("Chưa có lượt bài nào."))
         val kindName = mapOf("luyen" to "Luyện chuyên đề", "test-nhanh" to "Test nhanh",
             "thi-thu" to "Thi thử", "lam-lai" to "Làm lại câu sai",
-            "on-ngat-quang" to "Ôn ngắt quãng")
+            "on-ngat-quang" to "Ôn ngắt quãng", "giao-bai" to "Bài giáo viên giao",
+            "de-mau" to "Đề mẫu kho đề")
         for (i in attempts.length() - 1 downTo max(0, attempts.length() - 20)) {
             val a = attempts.optJSONObject(i) ?: continue
             val whenTxt = a.optString("finished_at").replace("T", " ").take(16)
@@ -1282,12 +1319,14 @@ class MainActivity : Activity() {
     // nút nhập file này thì vẫn xem/lưu trữ được, và nhập ngược vào điện thoại luôn được.
     private fun exportJson(): String {
         val o = JSONObject()
-        o.put("app", "QuangDevOnThi10"); o.put("version", "0.3"); o.put("source", "android")
+        o.put("app", "QuangDevOnThi10"); o.put("version", "0.4"); o.put("source", "android")
         o.put("exported_at", isoTime(System.currentTimeMillis()))
         val st = JSONObject()
         st.put("id", "android"); st.put("name", studentName.ifBlank { "Học sinh (điện thoại)" })
-        st.put("exam_date", ""); st.put("target_score", 0.0); st.put("daily_goal_min", 0)
-        st.put("reminder_at", ""); st.put("created_at", isoTime(System.currentTimeMillis()))
+        st.put("exam_date", examDate); st.put("target_score", 0.0)
+        st.put("target_scores", JSONObject().put("toan", targetToan).put("van", targetVan).put("anh", targetAnh))
+        st.put("daily_goal_min", dailyGoalMin)
+        st.put("reminder_at", reminderAt); st.put("created_at", isoTime(System.currentTimeMillis()))
         o.put("students", JSONArray().put(st))
         o.put("attempts", attempts)
         val wb = JSONArray()
@@ -1306,8 +1345,14 @@ class MainActivity : Activity() {
         o.put("marked", JSONObject().put("android", JSONArray(marked.toList())))
         o.put("topic_stats", topicStats)
         o.put("review", review)   // lịch ôn ngắt quãng (nextReview epochDay + stage)
-        o.put("flash", flashProgress); o.put("listening", listeningLog)  // v0.3
+        o.put("flash", flashProgress); o.put("listening", listeningLog)
+        o.put("exam_date", examDate)
+        o.put("target_toan", targetToan); o.put("target_van", targetVan); o.put("target_anh", targetAnh)
+        o.put("daily_goal_min", dailyGoalMin); o.put("reminder_at", reminderAt)  // v0.3
         o.put("student_name", studentName)
+        o.put("exam_date", examDate)
+        o.put("target_toan", targetToan); o.put("target_van", targetVan); o.put("target_anh", targetAnh)
+        o.put("daily_goal_min", dailyGoalMin); o.put("reminder_at", reminderAt)
         return o.toString(2)
     }
 
@@ -1370,6 +1415,11 @@ class MainActivity : Activity() {
             if (curSt == null || incSt.optInt("reviews") > curSt.optInt("reviews"))
                 flashProgress.put(cid, incSt)
         }
+        if (examDate.isBlank()) examDate = o.optString("exam_date")
+        if (targetToan == 0.0) targetToan = o.optDouble("target_toan")
+        if (targetVan == 0.0) targetVan = o.optDouble("target_van")
+        if (targetAnh == 0.0) targetAnh = o.optDouble("target_anh")
+        if (reminderAt.isBlank()) reminderAt = o.optString("reminder_at")
         val name = o.optString("student_name")
         if (studentName.isBlank() && name.isNotBlank()) studentName = name
         saveProgress()
@@ -1440,7 +1490,7 @@ class MainActivity : Activity() {
         root.addView(c2)
 
         val c3 = card()
-        c3.addView(tv("ℹ️ Giới hạn đồng bộ v0.3", 16f, navy, true)); c3.addView(space(4))
+        c3.addView(tv("ℹ️ Giới hạn đồng bộ v0.4", 16f, navy, true)); c3.addView(space(4))
         c3.addView(tv("• Đồng bộ thủ công bằng file/chuỗi JSON (chưa tự động qua mạng/tài khoản).\n" +
             "• File xuất dùng đúng schema dữ liệu của bản Windows (students/attempts/wrong_book/marked). " +
             "Nếu bản Windows chưa có nút nhập, file vẫn lưu trữ/xem được và nhập ngược vào điện thoại luôn hoạt động.\n" +
@@ -2018,5 +2068,424 @@ class MainActivity : Activity() {
                 root.addView(c)
             }
         }
+    }
+
+    // ================= v0.4: Lộ trình / báo cáo phụ huynh / bài giao =================
+    // Tính từ tiến độ local trên điện thoại (attempts/topicStats/review/flash),
+    // cùng logic bản Windows: điểm yếu môn/chuyên đề/mức độ, mục tiêu từng
+    // môn, đếm ngược, kế hoạch tuần ưu tiên yếu + đến hạn + flashcard.
+
+    private data class StatKt(var points: Double = 0.0, var max: Double = 0.0,
+                              var correct: Int = 0, var total: Int = 0) {
+        val percent: Double get() = if (max > 0) points / max * 100 else 0.0
+    }
+
+    private fun statsBy(keyOf: (JSONObject) -> String): Map<String, StatKt> {
+        val m = LinkedHashMap<String, StatKt>()
+        for (i in 0 until attempts.length()) {
+            val ans = attempts.optJSONObject(i)?.optJSONArray("answers") ?: continue
+            for (j in 0 until ans.length()) {
+                val r = ans.optJSONObject(j) ?: continue
+                val st = m.getOrPut(keyOf(r)) { StatKt() }
+                st.points += r.optDouble("points"); st.max += r.optDouble("max_points", 1.0)
+                st.total++; if (r.optBoolean("correct")) st.correct++
+            }
+        }
+        return m
+    }
+
+    private fun targetOf(subject: String): Double = when (subject) {
+        "toan" -> targetToan; "van" -> targetVan; else -> targetAnh
+    }.let { if (it > 0) it else 8.0 }
+
+    private fun daysLeftExam(): Int {
+        if (examDate.isBlank()) return -1
+        return try {
+            (LocalDate.parse(examDate).toEpochDay() - todayEpochDay()).toInt()
+        } catch (e: Exception) { -1 }
+    }
+
+    private fun weakestTopicsKt(): List<Triple<Topic, StatKt, Boolean>> {
+        val byTopic = statsBy { it.optString("subject") + "/" + it.optString("topic") }
+        return topics.map { t ->
+            val st = byTopic[t.subject + "/" + t.id] ?: StatKt()
+            Triple(t, st, st.total >= 3 && st.percent < 60)
+        }.sortedWith(compareBy(
+            { if (it.second.total == 0) 55.0 else it.second.percent },
+            { it.first.name }))
+    }
+
+    private fun roadmapWeekLines(): List<Pair<String, List<String>>> {
+        val ordered = weakestTopicsKt().map { it.first }
+        val bySubj = statsBy { it.optString("subject") }
+        val weakestSubj = listOf("toan", "van", "anh").maxByOrNull { s ->
+            val cur = bySubj[s]?.let { if (it.total > 0) it.percent / 10 else 5.0 } ?: 5.0
+            targetOf(s) - cur
+        } ?: "toan"
+        val flashDueCount = buildFlashcards().count { flashDue(it.id) }
+        val daysLeft = daysLeftExam()
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM")
+        val weekdayNames = listOf("Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật")
+        var topicIdx = 0
+        return (0..6).map { d ->
+            val date = LocalDate.now().plusDays(d.toLong())
+            val remain = if (daysLeft >= 0) daysLeft - d else -999
+            val items = mutableListOf<String>()
+            when {
+                remain == 0 -> items.add("Ngày thi: xem lại công thức + mẹo, chuẩn bị giấy tờ, ngủ sớm")
+                remain == 1 -> {
+                    items.add("Ôn nhẹ flashcard chưa thuộc (15 phút)")
+                    items.add("Xem lại sổ câu sai (20 phút)")
+                }
+                else -> {
+                    val dueCount = questions.count { q ->
+                        val r = review.optJSONObject(q.id) ?: return@count false
+                        val nd = r.optLong("nextReview", Long.MAX_VALUE)
+                        if (d == 0) nd <= todayEpochDay() else nd == date.toEpochDay()
+                    }
+                    if (dueCount > 0) items.add("🔁 Ôn $dueCount câu sai đến hạn (ngắt quãng 1/3/7 ngày)")
+                    if (flashDueCount > 0) items.add("🃏 Flashcard: ${min(20, flashDueCount)} thẻ đến hạn/chưa thuộc (10 phút)")
+                    val nTopics = if (dailyGoalMin in 1..44) 1 else 2
+                    repeat(nTopics) {
+                        if (ordered.isNotEmpty()) {
+                            val t = ordered[topicIdx % ordered.size]; topicIdx++
+                            items.add("${subjectIcon(t.subject)} ${subjectName(t.subject)} — ${t.name}: đọc lý thuyết + luyện 10 câu")
+                        }
+                    }
+                    if (date.dayOfWeek == java.time.DayOfWeek.SUNDAY ||
+                        (daysLeft in 0..30 && date.dayOfWeek == java.time.DayOfWeek.WEDNESDAY)) {
+                        items.add("📝 Thi thử ${subjectName(weakestSubj)} bấm giờ như thật + xem lại câu sai")
+                    } else if (d % 2 == 0) {
+                        items.add("⚡ Test nhanh 15 phút ${subjectName(weakestSubj)} (môn xa mục tiêu nhất)")
+                    }
+                }
+            }
+            "${weekdayNames[date.dayOfWeek.value - 1]} ${date.format(fmt)}" to items
+        }
+    }
+
+    private fun showRoadmap() {
+        clear { showHome() }
+        val daysLeft = daysLeftExam()
+        val phase = when {
+            daysLeft < 0 -> "Chưa đặt ngày thi"
+            daysLeft == 0 -> "Ngày thi"
+            daysLeft <= 7 -> "Tuần cuối"
+            daysLeft <= 30 -> "Nước rút"
+            daysLeft <= 90 -> "Tăng tốc"
+            else -> "Xây nền"
+        }
+        header("🗺 Lộ trình cá nhân hoá",
+            (if (daysLeft >= 0) "Còn $daysLeft ngày đến ngày thi ($examDate) • giai đoạn $phase\n" else
+                "Chưa đặt ngày thi — đặt trong Hồ sơ & mục tiêu để đếm ngược\n") +
+                "Kế hoạch tự điều chỉnh từ lịch sử học trên điện thoại này")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        root.addView(btn("🎯 Hồ sơ & mục tiêu (ngày thi, điểm từng môn, giờ nhắc)") { showProfileSettings() })
+
+        val bySubj = statsBy { it.optString("subject") }
+        val c = card(); c.addView(tv("Mục tiêu điểm từng môn", 17f, navy, true)); c.addView(space(6))
+        for (s in listOf("toan", "van", "anh")) {
+            val st = bySubj[s]
+            if (st == null || st.total == 0) {
+                c.addView(barRow("${subjectIcon(s)} ${subjectName(s)} — mục tiêu ${fmtScore(targetOf(s))}, chưa có dữ liệu", 0, 0))
+            } else {
+                val cur = st.percent / 10
+                val gap = targetOf(s) - cur
+                c.addView(barRow("${subjectIcon(s)} ${subjectName(s)} — hiện ~${fmtScore(cur)}/10, mục tiêu ${fmtScore(targetOf(s))}" +
+                    if (gap > 0) " (còn thiếu ${fmtScore(gap)})" else " (đã đạt mục tiêu)", st.correct, st.total))
+            }
+        }
+        root.addView(c)
+
+        val byLevel = statsBy { it.optString("level") }
+        val c2 = card(); c2.addView(tv("Điểm yếu theo mức độ", 17f, navy, true)); c2.addView(space(6))
+        for (lv in levelOrder) {
+            val st = byLevel[lv]
+            c2.addView(barRow(levelName(lv), st?.correct ?: 0, st?.total ?: 0))
+        }
+        root.addView(c2)
+
+        val weak = weakestTopicsKt().filter { it.third }
+        val c3 = card()
+        c3.addView(tv("🎯 Chuyên đề yếu nhất — ôn trước", 17f, red, true)); c3.addView(space(6))
+        if (weak.isEmpty()) c3.addView(tv("Chưa có chuyên đề nào dưới 60% (cần làm ít nhất 3 câu/chuyên đề để đánh giá)."))
+        for ((t, st, _) in weak.take(8)) {
+            c3.addView(tv("• ${subjectName(t.subject)} — ${t.name}: ${st.correct}/${st.total} đúng (${st.percent.toInt()}%)"))
+            c3.addView(space(4))
+            c3.addView(btn("✏️ Luyện ${t.name}", false) { showPracticePick(t) })
+        }
+        val due = dueReviewQuestions()
+        val flashDueCount = buildFlashcards().count { flashDue(it.id) }
+        c3.addView(tv("🔁 Câu sai đến hạn hôm nay: ${due.size} • 🃏 Flashcard đến hạn/chưa thuộc: $flashDueCount"))
+        root.addView(c3)
+        if (due.isNotEmpty()) root.addView(btn("🔁 Ôn câu đến hạn hôm nay (${due.size})") { showReviewDue() })
+        root.addView(btn("🃏 Học flashcard đến hạn", false) { showFlashHome() })
+
+        val c4 = card(); c4.addView(tv("📅 Kế hoạch 7 ngày tới (tự điều chỉnh)", 17f, navy, true)); c4.addView(space(6))
+        for ((day, items) in roadmapWeekLines()) {
+            c4.addView(tv(day, 15f, navy2, true))
+            for (it in items) c4.addView(tv("• $it"))
+            c4.addView(space(6))
+        }
+        c4.addView(tv("Mục tiêu mỗi ngày: khoảng ${if (dailyGoalMin > 0) dailyGoalMin else 60} phút" +
+            if (reminderAt.isNotBlank()) " • nhắc học lúc $reminderAt" else "", 13f, muted))
+        root.addView(c4)
+        root.addView(btn("📨 Chia sẻ báo cáo tuần cho phụ huynh") { shareText("Báo cáo ôn thi lớp 10", parentReportText()) })
+    }
+
+    private fun showProfileSettings() {
+        clear { showRoadmap() }
+        header("🎯 Hồ sơ & mục tiêu", "Ngày thi, mục tiêu điểm từng môn và giờ nhắc học (thông báo trên điện thoại)")
+        root.addView(btn("⬅ Về lộ trình", false) { showRoadmap() })
+        val c = card()
+        fun field(label: String, value: String, hint: String, numeric: Boolean = false): EditText {
+            c.addView(tv(label, 14f, muted, true))
+            val et = EditText(this); et.setText(value); et.hint = hint; et.textSize = 16f
+            if (numeric) et.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            c.addView(et); c.addView(space(8))
+            return et
+        }
+        val etName = field("Tên học sinh", studentName, "Ví dụ: Nguyễn Văn A")
+        val etExam = field("Ngày thi (năm-tháng-ngày)", examDate, "Ví dụ: 2027-06-01")
+        val etToan = field("Mục tiêu Toán (/10)", if (targetToan > 0) fmtScore(targetToan) else "8", "8", true)
+        val etVan = field("Mục tiêu Ngữ văn (/10)", if (targetVan > 0) fmtScore(targetVan) else "8", "8", true)
+        val etAnh = field("Mục tiêu Tiếng Anh (/10)", if (targetAnh > 0) fmtScore(targetAnh) else "8", "8", true)
+        val etGoal = field("Mục tiêu phút học mỗi ngày", (if (dailyGoalMin > 0) dailyGoalMin else 60).toString(), "60", true)
+        val etRemind = field("Giờ nhắc học (giờ:phút, để trống = tắt)", reminderAt, "19:30")
+        root.addView(c)
+        root.addView(btn("💾 Lưu mục tiêu") {
+            val exam = etExam.text.toString().trim()
+            if (exam.isNotEmpty()) {
+                try { LocalDate.parse(exam) } catch (e: Exception) {
+                    Toast.makeText(this, "Ngày thi cần dạng 2027-06-01", Toast.LENGTH_LONG).show(); return@btn
+                }
+            }
+            val remind = etRemind.text.toString().trim()
+            if (remind.isNotEmpty() && !Regex("^([01]?\\d|2[0-3]):[0-5]\\d$").matches(remind)) {
+                Toast.makeText(this, "Giờ nhắc cần dạng 19:30", Toast.LENGTH_LONG).show(); return@btn
+            }
+            studentName = etName.text.toString().trim()
+            examDate = exam
+            targetToan = etToan.text.toString().toDoubleOrNull() ?: 8.0
+            targetVan = etVan.text.toString().toDoubleOrNull() ?: 8.0
+            targetAnh = etAnh.text.toString().toDoubleOrNull() ?: 8.0
+            dailyGoalMin = etGoal.text.toString().toDoubleOrNull()?.toInt() ?: 60
+            reminderAt = remind
+            saveProgress(); scheduleReminder()
+            Toast.makeText(this, "Đã lưu mục tiêu. Lộ trình đã tính lại.", Toast.LENGTH_SHORT).show()
+            showRoadmap()
+        })
+        val c2 = card()
+        c2.addView(tv("🔔 Nhắc học bằng thông báo", 16f, navy, true)); c2.addView(space(4))
+        c2.addView(tv("Khi đặt giờ nhắc, điện thoại sẽ hiện thông báo học bài mỗi ngày vào giờ đó " +
+            "(cần cho phép thông báo; một số máy tiết kiệm pin có thể báo chậm vài phút)."))
+        root.addView(c2)
+    }
+
+    // Lên lịch thông báo nhắc học hằng ngày (inexact, không cần quyền báo thức chính xác).
+    private fun scheduleReminder() {
+        try {
+            val am = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+            val intent = Intent(this, ReminderReceiver::class.java)
+            val pi = android.app.PendingIntent.getBroadcast(
+                this, 1001, intent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+            if (reminderAt.isBlank()) { am.cancel(pi); return }
+            val parts = reminderAt.split(":")
+            val cal = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.HOUR_OF_DAY, parts[0].toInt())
+                set(java.util.Calendar.MINUTE, parts[1].toInt())
+                set(java.util.Calendar.SECOND, 0)
+                if (timeInMillis <= System.currentTimeMillis()) add(java.util.Calendar.DAY_OF_YEAR, 1)
+            }
+            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2001)
+            }
+        } catch (e: Exception) { /* máy không cho đặt lịch: nhắc trong app vẫn còn */ }
+    }
+
+    // Báo cáo tuần cho phụ huynh — chia sẻ qua intent (Zalo/email/Telegram…).
+    private fun parentReportText(): String {
+        val since = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
+        var n = 0; var sum = 0.0; var best = 0.0; var studySec = 0
+        for (i in 0 until attempts.length()) {
+            val a = attempts.optJSONObject(i) ?: continue
+            val fin = try {
+                SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(a.optString("finished_at"))?.time ?: 0L
+            } catch (e: Exception) { 0L }
+            if (fin < since) continue
+            n++; sum += a.optDouble("score10"); studySec += a.optInt("duration_sec")
+            if (a.optDouble("score10") > best) best = a.optDouble("score10")
+        }
+        val bySubj = statsBy { it.optString("subject") }
+        val weak = weakestTopicsKt().filter { it.third }.take(5)
+        val flashAll = buildFlashcards()
+        val flashKnown = flashAll.count { flashProgress.optJSONObject(it.id)?.optBoolean("known") == true }
+        val flashDueCount = flashAll.count { flashDue(it.id) }
+        return buildString {
+            append("📚 Báo cáo ôn thi lớp 10 — ${studentName.ifBlank { "Học sinh" }}\n")
+            append("Tuần qua: $n bài, điểm TB ${if (n > 0) fmtScore(sum / n) else "0"}/10, " +
+                "cao nhất ${fmtScore(best)}, học khoảng ${studySec / 60} phút.\n")
+            if (n == 0) append("Tuần qua chưa có bài làm nào — phụ huynh nhắc con học đều nhé.\n")
+            for (s in listOf("toan", "van", "anh")) {
+                val st = bySubj[s]
+                if (st == null || st.total == 0) append("• ${subjectName(s)}: chưa có dữ liệu, mục tiêu ${fmtScore(targetOf(s))}.\n")
+                else append("• ${subjectName(s)}: ước lượng ${fmtScore(st.percent / 10)}/10, mục tiêu ${fmtScore(targetOf(s))}, đúng ${st.correct}/${st.total} câu.\n")
+            }
+            if (weak.isNotEmpty()) {
+                append("Chuyên đề yếu cần ôn trước:\n")
+                for ((t, st, _) in weak) append("  - ${subjectName(t.subject)} — ${t.name}: ${st.percent.toInt()}% (${st.correct}/${st.total} câu đúng)\n")
+            }
+            append("Sổ câu sai: ${wrong.length()} câu, ${dueReviewQuestions().size} câu đến hạn ôn hôm nay. " +
+                "Flashcard: thuộc $flashKnown/${flashAll.size} thẻ, $flashDueCount thẻ đến hạn.\n")
+            val dl = daysLeftExam()
+            if (dl >= 0) append("Còn $dl ngày đến ngày thi ($examDate).\n")
+            append("Kế hoạch hôm nay: ${roadmapWeekLines().firstOrNull()?.second?.joinToString("; ") ?: ""}\n")
+            append("— QuangDev Ôn Thi 10")
+        }
+    }
+
+    // ---- Bài giáo viên giao: nhập mã bài điện thoại QDOT1.… ----
+    private fun showAssignmentCode() {
+        clear { showHome() }
+        header("📋 Bài giáo viên giao", "Dán mã bài giáo viên cấp (chuỗi QDOT1.… chứa đúng danh sách câu) để làm offline")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        val c = card()
+        c.addView(tv("Mã bài điện thoại", 15f, navy, true)); c.addView(space(4))
+        c.addView(tv("Giáo viên tạo bài trên máy tính sẽ có mã ngắn BAI-XXXXXX (làm trên máy/LAN) " +
+            "và mã điện thoại QDOT1.… — dán mã điện thoại vào đây. Làm xong bấm Chia sẻ kết quả gửi lại giáo viên.",
+            13f, muted))
+        c.addView(space(8))
+        val et = EditText(this); et.hint = "Dán mã QDOT1.… tại đây"; et.textSize = 13f
+        et.minLines = 3; et.maxLines = 6
+        et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        c.addView(et); c.addView(space(8))
+        root.addView(c)
+        root.addView(btn("▶️ Bắt đầu làm bài giao") {
+            startAssignmentFromCode(et.text.toString())
+        })
+        // Lịch sử bài giao đã làm trên máy này
+        val done = mutableListOf<JSONObject>()
+        for (i in 0 until attempts.length()) {
+            val a = attempts.optJSONObject(i) ?: continue
+            if (a.optString("kind") == "giao-bai") done.add(a)
+        }
+        if (done.isNotEmpty()) {
+            val c2 = card(); c2.addView(tv("Bài giao đã làm (${done.size})", 16f, navy, true)); c2.addView(space(6))
+            for (a in done.reversed().take(10)) {
+                c2.addView(tv("• ${a.optString("assignment_title").ifBlank { a.optString("assignment_code") }}: " +
+                    "${fmtScore(a.optDouble("score10"))}/10 (${a.optInt("correct")}/${a.optInt("total")} đúng) — " +
+                    a.optString("finished_at").replace("T", " ").take(16)))
+                c2.addView(space(4))
+            }
+            root.addView(c2)
+        }
+    }
+
+    private fun startAssignmentFromCode(raw: String) {
+        val code = raw.trim()
+        if (!code.startsWith("QDOT1.")) {
+            Toast.makeText(this,
+                "Mã này không phải mã bài điện thoại (cần chuỗi bắt đầu QDOT1.). " +
+                    "Mã ngắn BAI-XXXXXX làm trên máy tính/LAN của giáo viên.",
+                Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val json = String(android.util.Base64.decode(
+                code.removePrefix("QDOT1."),
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING), Charsets.UTF_8)
+            val o = JSONObject(json)
+            val ids = o.optJSONArray("question_ids") ?: JSONArray()
+            val qs = (0 until ids.length()).mapNotNull { id ->
+                questions.firstOrNull { it.id == ids.optString(id) }
+            }
+            if (qs.isEmpty()) {
+                Toast.makeText(this, "Bài giao không có câu nào khớp ngân hàng trên máy này.", Toast.LENGTH_LONG).show()
+                return
+            }
+            val title = o.optString("title").ifBlank { "Bài giáo viên giao" }
+            val s = Session("giao-bai", title, o.optString("subject"), o.optString("topic"),
+                groupTogether(qs), false, o.optInt("minutes") * 60)
+            s.assignmentCode = o.optString("code")
+            s.assignmentTitle = title
+            s.className = o.optString("class_name")
+            startSession(s)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Mã bài bị cắt/hỏng — dán lại toàn bộ chuỗi QDOT1.…", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun assignmentResultText(s: Session, score10: Double, correct: Int, duration: Int): String {
+        val wrongTopics = s.qs.filter { (s.points[it.id] ?: 0.0) < 0.99 }
+            .groupBy { topicName(it.topic) }.entries
+            .joinToString(", ") { "${it.key} (${it.value.size} câu)" }
+        return buildString {
+            append("📋 Kết quả bài giao — QuangDev Ôn Thi 10\n")
+            append("Học sinh: ${studentName.ifBlank { "(chưa đặt tên)" }}\n")
+            if (s.className.isNotBlank()) append("Lớp: ${s.className}\n")
+            append("Bài: ${s.assignmentTitle.ifBlank { s.title }} (mã ${s.assignmentCode})\n")
+            append("Điểm: ${fmtScore(score10)}/10 — đúng $correct/${s.qs.size} câu, thời gian ${fmtTime(duration)}\n")
+            if (wrongTopics.isNotBlank()) append("Chuyên đề còn sai: $wrongTopics\n")
+            append("Nộp lúc: ${isoTime(System.currentTimeMillis()).replace("T", " ").take(16)}")
+        }
+    }
+
+
+}
+
+// v0.4: nhận báo thức nhắc học, hiện thông báo và lên lịch lại ngày mai.
+class ReminderReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        try {
+            val prefs = context.getSharedPreferences("onthi10", Context.MODE_PRIVATE)
+            val raw = prefs.getString("progress", null) ?: return
+            val o = JSONObject(raw)
+            val reminderAt = o.optString("reminder_at")
+            if (reminderAt.isBlank()) return
+            val isBoot = intent.action == Intent.ACTION_BOOT_COMPLETED
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE)
+                as android.app.NotificationManager
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(android.app.NotificationChannel(
+                    "nhac-hoc", "Nhắc học", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            }
+            val open = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pi = android.app.PendingIntent.getActivity(
+                context, 1002, open,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+            val notif = android.app.Notification.Builder(context, "nhac-hoc")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Đến giờ ôn thi lớp 10 rồi!")
+                .setContentText("Mở QuangDev Ôn Thi 10 xem kế hoạch hôm nay: chuyên đề yếu, câu sai đến hạn, flashcard.")
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build()
+            if (!isBoot) nm.notify(1003, notif)
+            // Lên lịch lại cho ngày mai cùng giờ.
+            val parts = reminderAt.split(":")
+            if (parts.size == 2) {
+                val cal = java.util.Calendar.getInstance().apply {
+                    set(java.util.Calendar.HOUR_OF_DAY, parts[0].toInt())
+                    set(java.util.Calendar.MINUTE, parts[1].toInt())
+                    set(java.util.Calendar.SECOND, 0)
+                    if (isBoot) {
+                        if (timeInMillis <= System.currentTimeMillis()) add(java.util.Calendar.DAY_OF_YEAR, 1)
+                    } else {
+                        add(java.util.Calendar.DAY_OF_YEAR, 1)
+                    }
+                }
+                val am = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+                val next = android.app.PendingIntent.getBroadcast(
+                    context, 1001, Intent(context, ReminderReceiver::class.java),
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+                am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, cal.timeInMillis, next)
+            }
+        } catch (e: Exception) { /* không để nhắc học làm crash app */ }
     }
 }

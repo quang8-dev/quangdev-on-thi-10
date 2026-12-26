@@ -1,6 +1,6 @@
 package main
 
-// QuangDev Ôn Thi 10 v0.3 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
+// QuangDev Ôn Thi 10 v0.4 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
 // một file .exe Windows offline, giao diện web tiếng Việt.
 // Dữ liệu chuyên đề + câu hỏi nhúng bằng go:embed (data/topics.json,
 // data/questions.json); tiến độ học sinh lưu JSON trong thư mục data
@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const version = "0.3.0"
+const version = "0.4.0"
 
 // Mật khẩu quản trị mặc định bản DEV theo quy ước năm viết phần mềm.
 // Trước khi bán phải đổi khóa chính thức bằng mật khẩu thật (xem RELEASE.md).
@@ -97,13 +97,14 @@ var typeNames = map[string]string{
 // ---- Dữ liệu người dùng ----
 
 type Student struct {
-	ID           string    `json:"id"`
-	Name         string    `json:"name"`
-	ExamDate     string    `json:"exam_date"` // YYYY-MM-DD
-	TargetScore  float64   `json:"target_score"`
-	DailyGoalMin int       `json:"daily_goal_min"`
-	ReminderAt   string    `json:"reminder_at"` // HH:MM, nhắc trong app
-	CreatedAt    time.Time `json:"created_at"`
+	ID           string             `json:"id"`
+	Name         string             `json:"name"`
+	ExamDate     string             `json:"exam_date"`               // YYYY-MM-DD
+	TargetScore  float64            `json:"target_score"`            // mục tiêu chung (dữ liệu cũ)
+	TargetScores map[string]float64 `json:"target_scores,omitempty"` // v0.4: mục tiêu từng môn toan|van|anh
+	DailyGoalMin int                `json:"daily_goal_min"`
+	ReminderAt   string             `json:"reminder_at"` // HH:MM, nhắc trong app
+	CreatedAt    time.Time          `json:"created_at"`
 }
 
 type AnswerRec struct {
@@ -132,6 +133,10 @@ type Attempt struct {
 	Correct     int         `json:"correct"`
 	Total       int         `json:"total"`
 	Answers     []AnswerRec `json:"answers"`
+	// v0.4: bài giáo viên giao (trống với bài tự luyện cũ).
+	AssignmentID   string `json:"assignment_id,omitempty"`
+	AssignmentCode string `json:"assignment_code,omitempty"`
+	ClassID        string `json:"class_id,omitempty"`
 }
 
 type WrongEntry struct {
@@ -182,6 +187,12 @@ type Store struct {
 	Customers     []Customer                       `json:"customers,omitempty"`
 	GeminiKeyEnc  string                           `json:"gemini_key_enc,omitempty"` // AES-GCM, không hiện lại
 	GeminiModel   string                           `json:"gemini_model,omitempty"`
+	// v0.4: báo cáo phụ huynh (token/mật khẩu SMTP mã hoá AES-GCM,
+	// không xuất trong sao lưu) + lớp học/bài giao của giáo viên.
+	ParentReport ParentReportConfig `json:"parent_report,omitempty"`
+	ReportLog    []ReportLogEntry   `json:"report_log,omitempty"`
+	Classes      []Classroom        `json:"classes,omitempty"`
+	Assignments  []Assignment       `json:"assignments,omitempty"`
 }
 
 type App struct {

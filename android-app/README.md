@@ -1,10 +1,27 @@
-# QuangDev Ôn Thi 10 — Android v0.3
+# QuangDev Ôn Thi 10 — Android v0.4
 
 App học sinh độc lập, offline: kiến thức/công thức theo chuyên đề (Toán/Văn/Anh),
 luyện theo chuyên đề chấm ngay + giải thích, test nhanh 15 phút, thi thử bấm giờ
 chấm thang 10, sổ câu sai, câu đánh dấu, biểu đồ mạnh/yếu, tiến độ lưu trên điện
 thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấm (đạt 1 / một phần
 0,5 / chưa đạt 0).
+
+## Tính năng v0.4
+
+- **Lộ trình cá nhân hoá** tính từ tiến độ local: điểm yếu
+  môn/chuyên đề/mức độ, mục tiêu điểm từng môn + ngày thi + phút/ngày +
+  giờ nhắc (màn Hồ sơ & mục tiêu, lưu cùng SharedPreferences, tiến độ cũ
+  giữ nguyên), đếm ngược + giai đoạn ôn, kế hoạch 7 ngày ưu tiên chuyên
+  đề yếu/câu sai đến hạn/flashcard, **thông báo nhắc học** hằng ngày
+  (AlarmManager inexact + `ReminderReceiver`, quyền POST_NOTIFICATIONS,
+  lên lịch lại sau khởi động máy; máy tiết kiệm pin có thể báo chậm).
+- **Bài giáo viên giao**: dán mã bài điện thoại `QDOT1.…` (base64url JSON
+  chứa question_ids, cùng định dạng bản Windows sinh), làm offline chấm
+  thang 10, chia sẻ kết quả (text) cho giáo viên; lượt bài lưu
+  `kind=giao-bai` + mã bài/tên lớp, đồng bộ JSON kèm theo.
+- **Báo cáo phụ huynh**: tạo báo cáo tuần từ tiến độ local và chia sẻ qua
+  intent (không tự gửi Telegram/SMTP từ điện thoại — kênh tự động nằm ở
+  bản Windows).
 
 ## Tính năng v0.3
 
@@ -61,7 +78,7 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
 - Đồng bộ JSON xuất/nhập kèm lịch ôn (`review` + `next_review`/`review_stage`
   trong `wrong_book`); nhập gộp giữ lịch đến hạn sớm hơn.
 
-- Package: `com.quangdev.onthi10`, versionName 0.3, versionCode 3, minSdk 26, targetSdk 34.
+- Package: `com.quangdev.onthi10`, versionName 0.4, versionCode 4, minSdk 26, targetSdk 34.
 - Kotlin thuần, không AndroidX/thư viện ngoài; dữ liệu nhúng từ `../data/topics.json`
   + `../data/questions.json` (cùng schema bản Windows) vào assets lúc build.
 - Đồng bộ Windows: xuất/nhập JSON (sao chép, chia sẻ, lưu/chọn file) dùng đúng
@@ -73,14 +90,14 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
 
 ```bash
 bash build-manual.sh   # aapt2 + kotlinc + d8 + apksigner, ký debug
-# -> ~/workspace/your_files/QuangDevOnThi10-v0.3.apk
+# -> ~/workspace/your_files/QuangDevOnThi10-v0.4.apk
 ```
 
 Dùng toolchain tại `~/workspace/quangdev-kids-apk-build/toolchain/` (JDK 17, SDK 34),
 ghi đè bằng biến môi trường `TOOLCHAIN` nếu cần. Ký debug: cài trực tiếp được,
 trước khi bán/phát hành chính thức cần keystore riêng của QuangDev.
 
-Kiểm chứng v0.3: APK build thật bằng `build-manual.sh` (aapt2 + kotlinc +
-d8 + apksigner), ký debug, `aapt dump badging` xác nhận versionCode 3 /
-versionName 0.3; chỉ còn cảnh báo deprecated `onBackPressed`. Chưa chạy
-trên thiết bị Android thật (TTS tiếng Anh, in ấn cần kiểm chứng trên máy thật).
+Kiểm chứng: APK build thật bằng `build-manual.sh` (aapt2 + kotlinc +
+d8 + apksigner), ký debug, `aapt dump badging` xác nhận versionCode/
+versionName theo bản. Chưa chạy trên thiết bị Android thật (TTS tiếng
+Anh, in ấn, thông báo nhắc học cần kiểm chứng trên máy thật).

@@ -35,4 +35,8 @@
 - Dùng thử 30 ngày + ân hạn 5; hết hạn khóa quản lý, vẫn học cơ bản.
 - Key gắn một máy (mã máy `QDOT-…`); chuyển máy cấp key mới, thu hồi key
   cũ bằng danh sách thu hồi ký số (`/api/license/revoke`).
-- Sao lưu tiến độ JSON không chứa mật khẩu/API key/bản quyền.
+- Sao lưu tiến độ JSON không chứa mật khẩu/API key/bản quyền, cũng không
+  chứa bot token Telegram/mật khẩu SMTP báo cáo phụ huynh (mã hoá AES-GCM
+  local, đổi máy phải nhập lại). Trước khi bán kiểm chứng gửi Telegram/
+  email thật bằng bot/SMTP của phụ huynh mẫu và xuất điểm mở bằng Excel
+  thật.

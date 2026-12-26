@@ -8,7 +8,7 @@ máy tính Windows, mở bằng trình duyệt; điện thoại cùng Wi-Fi cũn
 
 ## 1. Cài đặt
 
-1. Chạy file `QuangDevOnThi10-Setup-v0.3.exe`.
+1. Chạy file `QuangDevOnThi10-Setup-v0.4.exe`.
 2. Chọn **1. Cài đặt / nâng cấp** (không cần quyền admin).
 3. Cài xong, bấm shortcut **QuangDev Ôn Thi 10** trên Desktop hoặc Start Menu.
 4. Trình duyệt tự mở trang của phần mềm (địa chỉ `http://127.0.0.1:8796/`).
@@ -138,3 +138,26 @@ trình, app tự chuyển sang thư mục AppData của người dùng. Sao ché
   để in/lưu PDF kèm đáp án trang cuối.
 - Tiến độ cũ giữ nguyên khi nâng cấp từ v0.2; file sao lưu JSON kèm thêm
   tiến độ flashcard và lịch sử nghe.
+
+## 9. Điểm mới v0.4
+
+- **Lộ trình** (tab Lộ trình): đặt ngày thi + mục tiêu điểm từng môn +
+  phút học/ngày + giờ nhắc; app phân tích điểm yếu theo môn/chuyên
+  đề/mức độ, đếm ngược ngày thi và xếp **kế hoạch 7 ngày tự điều
+  chỉnh** (chuyên đề yếu trước, câu sai đến hạn, flashcard chưa thuộc,
+  thi thử cuối tuần). Bấm nút cạnh từng việc để học ngay.
+- **Phụ huynh** (tab Phụ huynh, đăng nhập quản trị bằng mật khẩu dạng
+  `***-*-20**` rồi đổi ngay): tự nhập Telegram (bot token + chat id)
+  và/hoặc email SMTP của phụ huynh; bí mật lưu mã hoá trên máy, không
+  hiện lại. Bấm **Gửi thử** để kiểm tra, **Gửi báo cáo ngay**, hoặc bật
+  lịch gửi tự động hằng tuần (app cần đang chạy; máy tắt lúc đến giờ sẽ
+  gửi bù khi mở lại trong 72 giờ). Nhật ký gửi hiện rõ lỗi nếu sai
+  token/chat id/SMTP.
+- **Lớp học** (tab Lớp học): giáo viên (đăng nhập quản trị) tạo lớp,
+  thêm học sinh bằng tay hoặc dán/nhập CSV, giao bài theo chuyên đề/số
+  câu/hạn nộp. Học sinh nhập **mã lớp** + tên để vào lớp, hoặc nhập
+  **mã bài** để làm; nộp xong giáo viên thấy điểm từng em, xuất **CSV**
+  hoặc **Excel .xlsx**. Học sinh dùng điện thoại: giáo viên gửi **mã
+  bài điện thoại `QDOT1.…`** (trong danh sách bài đã giao), em dán vào
+  app Android, làm xong chia sẻ kết quả lại cho giáo viên.
+- Tiến độ cũ giữ nguyên khi nâng cấp từ v0.3.

@@ -759,9 +759,9 @@ func TestSessionAPINewModes(t *testing.T) {
 	var boot map[string]any
 	json.NewDecoder(resp.Body).Decode(&boot)
 	resp.Body.Close()
-	if boot["version"] != "0.3.0" || len(boot["exam_structures"].([]any)) != 4 ||
+	if boot["version"] != "0.4.0" || len(boot["exam_structures"].([]any)) != 4 ||
 		boot["types"].(map[string]any)["dung-sai"] == nil {
-		t.Fatalf("bootstrap v0.3 sai: version=%v structures=%v", boot["version"], boot["exam_structures"])
+		t.Fatalf("bootstrap v0.4 sai: version=%v structures=%v", boot["version"], boot["exam_structures"])
 	}
 }
 

@@ -146,7 +146,8 @@ func (a *App) routes() http.Handler {
 		writeJSON(w, map[string]any{"app": "QuangDev Ôn Thi 10", "version": version, "ok": true,
 			"topics": len(a.topics), "questions": len(a.allQuestions()),
 			"flashcards": len(a.flashcards()), "vocab": len(a.study.Vocab),
-			"listening": len(a.study.Listening), "exam_sets": len(examBankSets())})
+			"listening": len(a.study.Listening), "exam_sets": len(examBankSets()),
+			"classes": len(a.store.Classes), "assignments": len(a.store.Assignments)})
 	})
 	mux.HandleFunc("/api/shutdown", a.shutdown)
 	mux.HandleFunc("/api/bootstrap", a.bootstrap)
@@ -183,6 +184,20 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("/print/formulas", a.printFormulas)
 	mux.HandleFunc("/print/worksheet", a.printWorksheet)
 	mux.HandleFunc("/print/exam-set", a.printExamSet)
+	mux.HandleFunc("/api/roadmap", a.roadmap)
+	mux.HandleFunc("/api/roadmap/goals", a.roadmapGoals)
+	mux.HandleFunc("/api/report/config", a.reportConfig)
+	mux.HandleFunc("/api/report/preview", a.reportPreview)
+	mux.HandleFunc("/api/report/send", a.reportSend)
+	mux.HandleFunc("/api/classes", a.classesList)
+	mux.HandleFunc("/api/classes/delete", a.classDelete)
+	mux.HandleFunc("/api/classes/members", a.classMembers)
+	mux.HandleFunc("/api/classes/import", a.classImport)
+	mux.HandleFunc("/api/classes/detail", a.classroomDetail)
+	mux.HandleFunc("/api/classes/export", a.classExport)
+	mux.HandleFunc("/api/assignments", a.assignmentsCreate)
+	mux.HandleFunc("/api/class/join", a.classJoin)
+	mux.HandleFunc("/api/assignment/start", a.assignmentStart)
 	mux.HandleFunc("/api/backup/export", a.backupExport)
 	mux.HandleFunc("/api/backup/import", a.backupImport)
 	return mux
@@ -281,13 +296,17 @@ func (a *App) saveStudent(w http.ResponseWriter, r *http.Request) {
 		if st := a.studentByID(in.ID); st != nil {
 			st.Name, st.ExamDate, st.TargetScore = strings.TrimSpace(in.Name), in.ExamDate, in.TargetScore
 			st.DailyGoalMin, st.ReminderAt = in.DailyGoalMin, in.ReminderAt
+			if len(in.TargetScores) > 0 {
+				st.TargetScores = in.TargetScores
+			}
 			a.saveLocked()
 			writeJSON(w, st)
 			return
 		}
 	}
 	st := Student{ID: randID("hs-"), Name: strings.TrimSpace(in.Name), ExamDate: in.ExamDate,
-		TargetScore: in.TargetScore, DailyGoalMin: in.DailyGoalMin, ReminderAt: in.ReminderAt, CreatedAt: time.Now()}
+		TargetScore: in.TargetScore, TargetScores: in.TargetScores,
+		DailyGoalMin: in.DailyGoalMin, ReminderAt: in.ReminderAt, CreatedAt: time.Now()}
 	if st.DailyGoalMin <= 0 {
 		st.DailyGoalMin = 60
 	}
@@ -322,6 +341,18 @@ func (a *App) deleteStudent(w http.ResponseWriter, r *http.Request) {
 	delete(a.store.Marked, in.ID)
 	delete(a.store.FlashProgress, in.ID)
 	delete(a.store.ListeningLog, in.ID)
+	for ci := range a.store.Classes {
+		var kept []ClassMember
+		for _, m := range a.store.Classes[ci].Members {
+			if m.StudentID != in.ID {
+				kept = append(kept, m)
+			}
+		}
+		a.store.Classes[ci].Members = kept
+	}
+	if a.store.ParentReport.StudentID == in.ID {
+		a.store.ParentReport.StudentID = ""
+	}
 	a.saveLocked()
 	writeJSON(w, map[string]any{"ok": true})
 }
@@ -528,13 +559,16 @@ func (a *App) practiceCheck(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) sessionSubmit(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		StudentID   string       `json:"student_id"`
-		Kind        string       `json:"kind"`
-		Subject     string       `json:"subject"`
-		Topic       string       `json:"topic"`
-		StartedAt   time.Time    `json:"started_at"`
-		DurationSec int          `json:"duration_sec"`
-		Answers     []Submission `json:"answers"`
+		StudentID      string       `json:"student_id"`
+		Kind           string       `json:"kind"`
+		Subject        string       `json:"subject"`
+		Topic          string       `json:"topic"`
+		StartedAt      time.Time    `json:"started_at"`
+		DurationSec    int          `json:"duration_sec"`
+		Answers        []Submission `json:"answers"`
+		AssignmentID   string       `json:"assignment_id"`
+		AssignmentCode string       `json:"assignment_code"`
+		ClassID        string       `json:"class_id"`
 	}
 	if err := readJSON(r, &in); err != nil || len(in.Answers) == 0 {
 		writeErr(w, 400, "Bài nộp trống")
@@ -558,7 +592,15 @@ func (a *App) sessionSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	at := Attempt{ID: randID("bai-"), StudentID: st.ID, Kind: in.Kind, Subject: in.Subject,
 		Topic: in.Topic, StartedAt: in.StartedAt, FinishedAt: now, DurationSec: in.DurationSec,
-		Score10: score, Correct: correct, Total: len(recs), Answers: recs}
+		Score10: score, Correct: correct, Total: len(recs), Answers: recs,
+		AssignmentID: in.AssignmentID, AssignmentCode: in.AssignmentCode, ClassID: in.ClassID}
+	// Bài giao: gắn đúng lớp/mã từ bài giao trên máy (không tin client).
+	if as := a.assignmentByID(in.AssignmentID); as != nil {
+		at.AssignmentCode, at.ClassID = as.Code, as.ClassID
+		if at.Kind == "" || at.Kind == "luyen" {
+			at.Kind = "giao-bai"
+		}
+	}
 	if at.Kind == "" {
 		at.Kind = "luyen"
 	}
@@ -1063,6 +1105,8 @@ type backupData struct {
 	PersonalQuestions []Question                       `json:"personal_questions,omitempty"`
 	FlashProgress     map[string]map[string]FlashState `json:"flash_progress,omitempty"`
 	ListeningLog      map[string][]ListeningRec        `json:"listening_log,omitempty"`
+	Classes           []Classroom                      `json:"classes,omitempty"`
+	Assignments       []Assignment                     `json:"assignments,omitempty"`
 }
 
 func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
@@ -1072,7 +1116,8 @@ func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
 	b := backupData{App: "quangdev-on-thi-10", Version: version, ExportedAt: time.Now(),
 		WrongBook: map[string][]WrongEntry{}, Marked: map[string][]string{},
 		FlashProgress: map[string]map[string]FlashState{}, ListeningLog: map[string][]ListeningRec{},
-		PersonalQuestions: a.store.PersonalQuestions}
+		PersonalQuestions: a.store.PersonalQuestions,
+		Classes:           a.store.Classes, Assignments: a.store.Assignments}
 	for _, s := range a.store.Students {
 		if studentID == "" || s.ID == studentID {
 			b.Students = append(b.Students, s)
@@ -1087,7 +1132,8 @@ func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
 			b.Attempts = append(b.Attempts, at)
 		}
 	}
-	// Không xuất mật khẩu/API key/bản quyền trong file sao lưu tiến độ.
+	// Không xuất mật khẩu/API key/bot token/mật khẩu SMTP/bản quyền
+	// trong file sao lưu tiến độ (lớp/bài giao thì có, không chứa bí mật).
 	writeJSON(w, b)
 }
 
@@ -1113,6 +1159,8 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 		a.store.PersonalQuestions = in.Data.PersonalQuestions
 		a.store.FlashProgress = in.Data.FlashProgress
 		a.store.ListeningLog = in.Data.ListeningLog
+		a.store.Classes = in.Data.Classes
+		a.store.Assignments = in.Data.Assignments
 	} else {
 		studentIDs := map[string]bool{}
 		for _, s := range a.store.Students {
@@ -1181,6 +1229,24 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		classIDs := map[string]bool{}
+		for _, cl := range a.store.Classes {
+			classIDs[cl.ID] = true
+		}
+		for _, cl := range in.Data.Classes {
+			if !classIDs[cl.ID] {
+				a.store.Classes = append(a.store.Classes, cl)
+			}
+		}
+		assignIDs := map[string]bool{}
+		for _, as := range a.store.Assignments {
+			assignIDs[as.ID] = true
+		}
+		for _, as := range in.Data.Assignments {
+			if !assignIDs[as.ID] {
+				a.store.Assignments = append(a.store.Assignments, as)
+			}
+		}
 		qIDs := map[string]bool{}
 		for _, q := range a.store.PersonalQuestions {
 			qIDs[q.ID] = true
@@ -1244,6 +1310,7 @@ func main() {
 		fmt.Println("Không mở được cổng:", err)
 		os.Exit(1)
 	}
+	app.startReportScheduler() // báo cáo phụ huynh tự động theo lịch (nếu đã cấu hình)
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
 	fmt.Printf("QuangDev Ôn Thi 10 v%s đang chạy tại %s\nĐiện thoại cùng Wi-Fi mở: http://<IP-máy-tính>:%d/\nBấm nút Thoát hẳn trong app để tắt.\n", version, url, port)
 	if os.Getenv("QUANGDEV_ON_THI_10_NO_BROWSER") == "" {

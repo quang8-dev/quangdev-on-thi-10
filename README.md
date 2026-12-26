@@ -5,6 +5,35 @@ một file `.exe` Windows chạy offline, giao diện web tiếng Việt respons
 máy tính + điện thoại, tông xanh navy, logo Thơm AI. Go thuần thư viện
 chuẩn, không phụ thuộc ngoài (thư viện QR nội bộ trong `internal/qrcode`).
 
+## Tính năng v0.4 (giai đoạn 2 lộ trình "làm hết")
+
+- **Lộ trình cá nhân hoá** (tab Lộ trình, Windows + Android): phân tích
+  điểm yếu theo môn/chuyên đề/mức độ từ lịch sử, mục tiêu điểm **từng
+  môn**, đếm ngược ngày thi + giai đoạn ôn (xây nền/tăng tốc/nước
+  rút/tuần cuối), kế hoạch 7 ngày **tự điều chỉnh** mỗi lần mở (ưu tiên
+  chuyên đề yếu + câu sai ngắt quãng đến hạn + flashcard chưa thuộc +
+  thi thử cuối tuần/nước rút), nhắc học trong app; Android thêm thông
+  báo nhắc học hằng ngày (AlarmManager, cần quyền thông báo).
+- **Báo cáo phụ huynh Telegram/email** (tab Phụ huynh, cần quản trị):
+  phụ huynh tự nhập bot token/chat id + SMTP (host/cổng/bảo mật
+  STARTTLS/TLS/tài khoản/mật khẩu ứng dụng/from/to), bí mật lưu **mã
+  hoá AES-GCM local**, không hiện lại, không nằm trong sao lưu; gửi thử,
+  gửi ngay, **báo cáo tuần tự động** theo lịch chọn (khi app đang chạy,
+  gửi bù trong 72 giờ nếu máy tắt lúc đến giờ), nhật ký gửi + lỗi hiện
+  rõ. Chỉ gửi tới kênh phụ huynh tự cấu hình. Android: chia sẻ báo cáo
+  tuần qua intent (Zalo/email/Telegram…).
+- **Quản lý lớp học giáo viên** (tab Lớp học, Windows là chính): tạo lớp
+  + mã lớp `LOP-XXXXXX`, danh sách học sinh nhập tay/CSV (phẩy hoặc chấm
+  phẩy, có/không tiêu đề), giao bài theo môn/chuyên đề/mức độ/số
+  câu/thời gian/hạn nộp + mã bài `BAI-XXXXXX`, học sinh làm bằng hồ sơ +
+  mã lớp trên máy/LAN; giáo viên xem tiến độ/điểm từng em (đã nộp/chưa
+  nộp/nộp muộn/điểm cao nhất), xuất điểm **CSV** (UTF-8 BOM mở Excel) và
+  **Excel .xlsx thật** (OOXML tự tạo). Android: dán **mã bài điện thoại
+  `QDOT1.…`** (chứa đúng danh sách câu) làm offline, chia sẻ kết quả cho
+  giáo viên.
+- Tiến độ cũ giữ nguyên; sao lưu JSON kèm lớp/bài giao nhưng **không**
+  chứa bot token/mật khẩu SMTP.
+
 ## Tính năng v0.3 (giai đoạn 1 lộ trình "làm hết")
 
 - **Flashcard 380 thẻ**: 36 thẻ công thức Toán (từ `topics.formulas`),
@@ -76,7 +105,7 @@ Cần Go (máy này: `~/workspace/tools/go/bin`).
 export PATH="$HOME/workspace/tools/go/bin:$PATH"
 go vet ./... && go test ./...
 GOOS=windows GOARCH=amd64 go vet ./...
-VERSION=0.3 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.3.exe
+VERSION=0.4 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.4.exe
 ```
 
 Chạy thử trên Linux: `QUANGDEV_ON_THI_10_NO_BROWSER=1 go run .`
@@ -95,4 +124,6 @@ Menu, gỡ giữ dữ liệu.
   chạy `go run ./cmd/keysetup -password '<mật khẩu thật>' -label PRODUCTION`
   rồi build lại; key DEV sẽ hết hiệu lực. Xem `RELEASE.md`.
 - API key Gemini mã hoá bằng khóa suy ra từ mã máy: chép dữ liệu sang máy
-  khác sẽ không giải mã được, phải nhập lại key.
+  khác sẽ không giải mã được, phải nhập lại key. Bot token Telegram/mật
+  khẩu SMTP cũng vậy (mã hoá AES-GCM, nhập lại khi đổi máy); app chỉ gửi
+  báo cáo tới kênh phụ huynh tự cấu hình, không gửi dữ liệu nơi khác.

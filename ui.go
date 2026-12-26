@@ -77,9 +77,12 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 <section id="tab-listen" class="hidden"></section>
 <section id="tab-print" class="hidden"></section>
 <section id="tab-bank" class="hidden"></section>
+<section id="tab-roadmap" class="hidden"></section>
 <section id="tab-progress" class="hidden"></section>
 <section id="tab-wrong" class="hidden"></section>
 <section id="tab-ai" class="hidden"></section>
+<section id="tab-parent" class="hidden"></section>
+<section id="tab-class" class="hidden"></section>
 <section id="tab-license" class="hidden"></section>
 <section id="tab-admin" class="hidden"></section>
 <div id="runner"></div>
@@ -88,7 +91,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 var token=localStorage.getItem('qdot-token')||'';
 var studentId=localStorage.getItem('qdot-student')||'';
 var boot=null, progress=null, session=null, timerInt=null;
-var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['print','In ấn'],['bank','Kho đề'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['ai','Trợ lý AI'],['license','Bản quyền'],['admin','Quản trị']];
+var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['print','In ấn'],['bank','Kho đề'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['admin','Quản trị']];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function api(path,opt){opt=opt||{};opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
  if(token)opt.headers['X-Token']=token;
@@ -138,6 +141,9 @@ function showTab(id){
  if(id==='practice')renderPractice(); if(id==='exam')renderExamHome();
  if(id==='flash')renderFlash(); if(id==='listen')renderListen();
  if(id==='print')renderPrint(); if(id==='bank')renderBank();
+ if(id==='roadmap')renderRoadmap();
+ if(id==='parent')renderParent();
+ if(id==='class')renderClass();
  if(id==='progress'||id==='wrong')loadProgress(id);
  if(id==='ai')renderAI(); if(id==='license')renderLicense(); if(id==='admin')renderAdmin();
  window.scrollTo(0,0);
@@ -187,7 +193,9 @@ function renderHome(){
   '<button class="btn ghost" onclick="showTab(\'flash\')">Flashcard</button>'+
   '<button class="btn ghost" onclick="showTab(\'listen\')">Nghe tiếng Anh</button>'+
   '<button class="btn ghost" onclick="showTab(\'bank\')">Kho đề tỉnh/năm</button>'+
-  '<button class="btn ghost" onclick="showTab(\'print\')">In phiếu bài tập</button></div></div>';
+  '<button class="btn ghost" onclick="showTab(\'print\')">In phiếu bài tập</button>'+
+  '<button class="btn ghost" onclick="showTab(\'roadmap\')">Lộ trình cá nhân</button>'+
+  '<button class="btn ghost" onclick="showTab(\'class\')">Lớp học / bài giao</button></div></div>';
  }
  el.innerHTML=stu+'<div class="grid">'+cards+'</div>'+
  '<div class="card"><h2>Kế hoạch ôn hôm nay</h2><div id="homePlan" class="mut">'+(st?'Đang tải…':'Tạo hồ sơ học sinh để có kế hoạch ôn theo ngày đến ngày thi.')+'</div></div>';
@@ -321,7 +329,8 @@ function startSession(body){
  body.student_id=studentId;
  post('/api/session/start',body).then(function(s){
   session={kind:s.kind,subject:s.subject,topic:s.topic,title:s.title,minutes:s.minutes,
-   questions:s.questions,answers:{},self:{},checked:{},cur:0,startedAt:new Date(),deadline:null};
+   questions:s.questions,answers:{},self:{},checked:{},cur:0,startedAt:new Date(),deadline:null,
+   assignment_id:s.assignment_id||'',assignment_code:s.assignment_code||'',class_id:s.class_id||''};
   if(s.minutes>0)session.deadline=Date.now()+s.minutes*60000;
   TABS.forEach(function(t){document.getElementById('tab-'+t[0]).classList.add('hidden')});
   renderRunner();startTimer();
@@ -465,6 +474,7 @@ function submitSession(auto){
  var answers=s.questions.map(function(q){return {question_id:q.id,given:s.answers[q.id]||'',
   self_score:s.self[q.id]||0,points:q.points}});
  post('/api/session/submit',{student_id:studentId,kind:s.kind,subject:s.subject,topic:s.topic,
+  assignment_id:s.assignment_id||'',assignment_code:s.assignment_code||'',class_id:s.class_id||'',
   started_at:s.startedAt.toISOString(),duration_sec:Math.round((Date.now()-s.startedAt.getTime())/1000),answers:answers})
  .then(function(r){session=null;renderResult(r)}).catch(function(e){alert(e.message)});
 }
@@ -966,6 +976,345 @@ function renderBank(){
  }).catch(function(e){alert(e.message)});
 }
 function startExamSet(id){if(needStudent())return;startSession({kind:'de-mau',exam_set_id:id})}
+
+/* ---------- v0.4: Lộ trình cá nhân hoá ---------- */
+function planItemBtn(it){
+ if(it.kind==='review-due')return '<button class="btn ghost fix" onclick="onDueWrong()">Ôn ngay</button>';
+ if(it.kind==='flashcard')return '<button class="btn ghost fix" onclick="showTab(\'flash\')">Mở flashcard</button>';
+ if(it.kind==='exam')return '<button class="btn ghost fix" onclick="startExam(\''+it.subject+'\')">Thi thử</button>';
+ if(it.kind==='mixed')return '<button class="btn ghost fix" onclick="quickTest(\''+it.subject+'\')">Test nhanh</button>';
+ if(it.topic_id)return '<button class="btn ghost fix" onclick="practiceTopic(\''+it.subject+'\',\''+it.topic_id+'\')">Luyện ngay</button>';
+ return '';
+}
+function renderRoadmap(){
+ var el=document.getElementById('tab-roadmap');
+ if(needStudent())return;
+ el.innerHTML='<div class="card"><h2>Lộ trình cá nhân hoá</h2><p class="mut">Đang phân tích lịch sử học…</p></div>';
+ api('/api/roadmap?student_id='+encodeURIComponent(studentId)).then(function(rm){
+  window._roadmap=rm;
+  var targets=rm.targets.map(function(g){
+   var cur=g.current>=0?g.current+'/10':'chưa có dữ liệu';
+   var gap=g.current>=0?(g.gap>0?'còn thiếu '+g.gap:'đã đạt mục tiêu'):'';
+   var pct=g.current>=0?Math.min(100,g.current/g.target*100):0;
+   return '<div class="row"><div><b>'+esc(g.name)+'</b> — hiện tại '+cur+' · mục tiêu '+g.target+
+    (gap?' · <b>'+gap+'</b>':'')+' <span class="mut">('+g.correct+'/'+g.total+' câu đúng, '+g.weak_topics+' chuyên đề yếu)</span></div></div>'+
+    '<div class="bar'+(g.gap>1.5?' weak':'')+'"><i style="width:'+pct+'%"></i></div>'}).join('');
+  var week=rm.week_plan.map(function(d){
+   return '<tr><td style="white-space:nowrap"><b>'+esc(d.weekday)+'</b><br>'+esc(d.date)+'<br><span class="mut">~'+d.minutes+' phút</span></td><td>'+
+   d.items.map(function(it){
+     return '<div class="itemrow"><div class="grow">'+esc(it.title)+
+      (it.reason?'<br><span class="mut">'+esc(it.reason)+'</span>':'')+
+      ' <span class="badge">'+it.minutes+' phút</span></div>'+planItemBtn(it)+'</div>'}).join('')+'</td></tr>'}).join('');
+  var tmap={};rm.targets.forEach(function(g){tmap[g.subject]=g.target});
+  el.innerHTML=
+  '<div class="card"><h2>Lộ trình của '+esc(rm.student_name)+'</h2>'+
+  '<div class="row"><div class="card" style="text-align:center"><div class="big">'+(rm.days_left>=0?rm.days_left:'—')+'</div>ngày đến ngày thi'+(rm.exam_date?' ('+esc(rm.exam_date)+')':'')+'</div>'+
+  '<div class="card" style="text-align:center"><div class="big">'+esc(rm.phase)+'</div>'+esc(rm.phase_note)+'</div>'+
+  '<div class="card" style="text-align:center"><div class="big">'+rm.avg_score+'</div>điểm TB · xu hướng 7 ngày '+(rm.trend_7d>0?'+':'')+rm.trend_7d+'</div>'+
+  '<div class="card" style="text-align:center"><div class="big">'+rm.study_min_today+'/'+rm.daily_goal_min+'</div>phút hôm nay · tuần này '+rm.study_min_week+' phút</div></div>'+
+  (rm.reminders.length?'<div class="notice"><b>Nhắc học:</b><ul style="margin:4px 0">'+rm.reminders.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
+  '<p class="mut">'+esc(rm.note)+' Câu sai đến hạn: <b>'+rm.wrong_due+'/'+rm.wrong_total+'</b> · Flashcard thuộc <b>'+rm.flash_known+'/'+rm.flash_total+'</b>, đến hạn <b>'+rm.flash_due+'</b>.</p></div>'+
+  '<div class="card"><h2>Mục tiêu điểm từng môn</h2>'+targets+
+  '<h3>Chỉnh mục tiêu</h3><div class="row">'+
+  '<div><label>Ngày thi</label><input id="rmExam" type="date" value="'+esc(rm.exam_date||'')+'"></div>'+
+  '<div><label>Mục tiêu Toán</label><input id="rmToan" type="number" step="0.25" min="0" max="10" value="'+tmap.toan+'"></div>'+
+  '<div><label>Mục tiêu Văn</label><input id="rmVan" type="number" step="0.25" min="0" max="10" value="'+tmap.van+'"></div>'+
+  '<div><label>Mục tiêu Anh</label><input id="rmAnh" type="number" step="0.25" min="0" max="10" value="'+tmap.anh+'"></div>'+
+  '<div><label>Phút học/ngày</label><input id="rmGoal" type="number" value="'+rm.daily_goal_min+'"></div>'+
+  '<div><label>Giờ nhắc học</label><input id="rmRemind" type="time" value="'+esc((curStudent()||{}).reminder_at||'19:30')+'"></div></div>'+
+  '<p><button class="btn" onclick="saveRoadmapGoals()">Lưu mục tiêu & tính lại lộ trình</button></p></div>'+
+  '<div class="card"><h2>Điểm yếu theo môn / mức độ</h2>'+bars(rm.by_subject)+'<h3>Theo mức độ</h3>'+bars(rm.by_level)+'</div>'+
+  '<div class="card"><h2>Chuyên đề yếu nhất (ưu tiên ôn trước)</h2>'+bars(rm.weak_topics.length?rm.weak_topics:rm.by_topic.slice(0,8))+
+  (rm.untried_topics.length?'<p class="mut">Chưa luyện: '+rm.untried_topics.map(esc).join(' · ')+'</p>':'')+'</div>'+
+  '<div class="card"><h2>Kế hoạch 7 ngày tới (tự điều chỉnh)</h2><table>'+week+'</table></div>';
+ }).catch(function(e){el.innerHTML='<div class="notice">'+esc(e.message)+'</div>'});
+}
+function saveRoadmapGoals(){
+ post('/api/roadmap/goals',{student_id:studentId,exam_date:document.getElementById('rmExam').value,
+  target_scores:{toan:parseFloat(document.getElementById('rmToan').value)||0,
+   van:parseFloat(document.getElementById('rmVan').value)||0,
+   anh:parseFloat(document.getElementById('rmAnh').value)||0},
+  daily_goal_min:parseInt(document.getElementById('rmGoal').value)||60,
+  reminder_at:document.getElementById('rmRemind').value})
+ .then(function(){return loadBoot()}).then(function(){renderRoadmap();alert('Đã lưu mục tiêu, lộ trình đã tính lại')})
+ .catch(function(e){alert(e.message)});
+}
+
+/* ---------- v0.4: Báo cáo phụ huynh Telegram/email ---------- */
+function renderParent(){
+ var el=document.getElementById('tab-parent');
+ if(!token){
+  el.innerHTML='<div class="card"><h2>Báo cáo phụ huynh</h2>'+
+  '<p class="mut">Phụ huynh tự cấu hình kênh nhận báo cáo tuần (Telegram và/hoặc email). '+
+  'Bot token/mật khẩu SMTP lưu <b>mã hoá AES-GCM trên máy này</b>, không hiện lại, không nằm trong file sao lưu, '+
+  'và app chỉ gửi tới đúng kênh phụ huynh tự nhập. Cần đăng nhập quản trị để cấu hình.</p>'+
+  '<p><button class="btn" onclick="showTab(\'admin\')">Đăng nhập quản trị</button></p></div>';
+  return;
+ }
+ el.innerHTML='<div class="card"><h2>Báo cáo phụ huynh</h2><p class="mut">Đang tải cấu hình…</p></div>';
+ api('/api/report/config').then(function(r){
+  var c=r.config;
+  var stuOpts=boot.students.map(function(s){
+   return '<option value="'+s.id+'"'+(s.id===(c.student_id||studentId)?' selected':'')+'>'+esc(s.name)+'</option>'}).join('');
+  var wd=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'].map(function(n,i){
+   return '<option value="'+i+'"'+(i===c.weekday?' selected':'')+'>'+n+'</option>'}).join('');
+  var log=(r.log||[]).slice().reverse().map(function(x){
+   return '<tr><td>'+new Date(x.at).toLocaleString('vi-VN')+'</td><td>'+esc(x.channel)+'</td><td>'+
+    esc(x.kind)+'</td><td>'+(x.ok?'<span class="badge ok">Thành công</span>':'<span class="badge bad">Lỗi</span>')+
+    '</td><td>'+esc(x.message)+'</td></tr>'}).join('');
+  el.innerHTML=
+  '<div class="card"><h2>Báo cáo phụ huynh (Telegram / email)</h2>'+
+  '<p class="mut">Báo cáo gồm điểm tuần qua, thời gian học, chuyên đề yếu, câu sai đến hạn, flashcard và đếm ngược ngày thi. '+
+  'Token/mật khẩu lưu mã hoá AES-GCM local, không hiện lại; để trống khi lưu = giữ nguyên. '+
+  'Báo cáo tự động gửi khi app đang chạy; máy tắt lúc đến giờ sẽ gửi bù khi mở lại trong 72 giờ.</p>'+
+  '<label>Học sinh được báo cáo</label><select id="rpStudent">'+stuOpts+'</select>'+
+  '<h3>Telegram</h3><label><input type="checkbox" id="rpTgOn" style="width:auto" '+(c.telegram_enabled?'checked':'')+'> Bật gửi Telegram</label>'+
+  '<div class="row"><div><label>Bot token (từ @BotFather; '+(c.telegram_token_set?'đã lưu — để trống giữ nguyên':'chưa lưu')+')</label>'+
+  '<input id="rpTgToken" type="password" autocomplete="off" placeholder="Dán bot token"></div>'+
+  '<div><label>Chat ID phụ huynh</label><input id="rpTgChat" value="'+esc(c.telegram_chat_id||'')+'" placeholder="Ví dụ: 123456789"></div></div>'+
+  '<p class="mut">Cách lấy: tạo bot với @BotFather, phụ huynh bấm Start với bot, lấy chat id qua @userinfobot hoặc getUpdates.</p>'+
+  '<h3>Email (SMTP)</h3><label><input type="checkbox" id="rpMailOn" style="width:auto" '+(c.email_enabled?'checked':'')+'> Bật gửi email</label>'+
+  '<div class="row"><div><label>Máy chủ SMTP</label><input id="rpHost" value="'+esc(c.smtp_host||'')+'" placeholder="smtp.gmail.com"></div>'+
+  '<div><label>Cổng</label><input id="rpPort" type="number" value="'+(c.smtp_port||587)+'"></div>'+
+  '<div><label>Bảo mật</label><select id="rpSec">'+
+   '<option value="starttls"'+(c.smtp_security==='starttls'||!c.smtp_security?' selected':'')+'>STARTTLS (587)</option>'+
+   '<option value="tls"'+(c.smtp_security==='tls'?' selected':'')+'>TLS ngay (465)</option>'+
+   '<option value="none"'+(c.smtp_security==='none'?' selected':'')+'>Không mã hoá (máy chủ nội bộ)</option></select></div></div>'+
+  '<div class="row"><div><label>Tài khoản SMTP</label><input id="rpUser" value="'+esc(c.smtp_user||'')+'" placeholder="email gửi"></div>'+
+  '<div><label>Mật khẩu ứng dụng ('+(c.smtp_pass_set?'đã lưu — để trống giữ nguyên':'chưa lưu')+')</label>'+
+  '<input id="rpPass" type="password" autocomplete="off" placeholder="Mật khẩu ứng dụng, không phải mật khẩu chính"></div></div>'+
+  '<div class="row"><div><label>Email gửi (from)</label><input id="rpFrom" value="'+esc(c.smtp_from||'')+'"></div>'+
+  '<div><label>Email phụ huynh nhận (nhiều địa chỉ cách nhau dấu phẩy)</label><input id="rpTo" value="'+esc(c.smtp_to||'')+'"></div></div>'+
+  '<h3>Lịch gửi tự động hằng tuần</h3><label><input type="checkbox" id="rpSched" style="width:auto" '+(c.schedule_enabled?'checked':'')+'> Bật gửi tự động</label>'+
+  '<div class="row"><div><label>Ngày trong tuần</label><select id="rpWeekday">'+wd+'</select></div>'+
+  '<div><label>Giờ gửi</label><input id="rpTime" type="time" value="'+esc(c.send_time||'19:00')+'"></div></div>'+
+  '<p><button class="btn" onclick="saveReportConfig()">Lưu cấu hình (mã hoá bí mật)</button> '+
+  '<button class="btn ghost" onclick="sendReport(\'test\',\'telegram\')">Gửi thử Telegram</button> '+
+  '<button class="btn ghost" onclick="sendReport(\'test\',\'email\')">Gửi thử email</button> '+
+  '<button class="btn ok" onclick="sendReport(\'manual\',\'\')">Gửi báo cáo ngay</button> '+
+  '<button class="btn ghost" onclick="previewReport()">Xem trước báo cáo</button></p>'+
+  '<div id="rpResult"></div></div>'+
+  '<div class="card"><h2>Nhật ký gửi</h2>'+(log?'<table><tr><th>Thời gian</th><th>Kênh</th><th>Loại</th><th>Kết quả</th><th>Chi tiết/lỗi</th></tr>'+log+'</table>':'<p class="mut">Chưa gửi lần nào.</p>')+'</div>';
+ }).catch(function(e){el.innerHTML='<div class="notice">'+esc(e.message)+'</div>'});
+}
+function saveReportConfig(){
+ post('/api/report/config',{student_id:document.getElementById('rpStudent').value,
+  telegram_enabled:document.getElementById('rpTgOn').checked,
+  telegram_chat_id:document.getElementById('rpTgChat').value,
+  telegram_token:document.getElementById('rpTgToken').value,
+  email_enabled:document.getElementById('rpMailOn').checked,
+  smtp_host:document.getElementById('rpHost').value,
+  smtp_port:parseInt(document.getElementById('rpPort').value)||587,
+  smtp_user:document.getElementById('rpUser').value,
+  smtp_pass:document.getElementById('rpPass').value,
+  smtp_from:document.getElementById('rpFrom').value,
+  smtp_to:document.getElementById('rpTo').value,
+  smtp_security:document.getElementById('rpSec').value,
+  schedule_enabled:document.getElementById('rpSched').checked,
+  weekday:parseInt(document.getElementById('rpWeekday').value),
+  send_time:document.getElementById('rpTime').value})
+ .then(function(){alert('Đã lưu cấu hình báo cáo (token/mật khẩu đã mã hoá)');renderParent()})
+ .catch(function(e){alert(e.message)});
+}
+function sendReport(kind,channel){
+ var box=document.getElementById('rpResult');
+ box.innerHTML='<p class="mut">Đang gửi…</p>';
+ post('/api/report/send',{kind:kind,channel:channel}).then(function(r){
+  box.innerHTML=r.results.map(function(x){
+   return '<div class="notice '+(x.ok?'blue':'')+'"><b>'+esc(x.channel)+':</b> '+esc(x.message)+'</div>'}).join('')+
+   '<pre>'+esc(r.text)+'</pre>';
+  setTimeout(renderParent,4000);
+ }).catch(function(e){box.innerHTML='<div class="notice">'+esc(e.message)+'</div>'});
+}
+function previewReport(){
+ api('/api/report/preview?student_id='+encodeURIComponent(document.getElementById('rpStudent').value))
+ .then(function(r){document.getElementById('rpResult').innerHTML='<pre>'+esc(r.text)+'</pre>'})
+ .catch(function(e){alert(e.message)});
+}
+
+/* ---------- v0.4: Lớp học giáo viên + bài giao ---------- */
+var curClassId='';
+function renderClass(){
+ var el=document.getElementById('tab-class');
+ el.innerHTML=
+ '<div class="card"><h2>Học sinh: vào lớp / làm bài giao</h2>'+
+ '<div class="row"><div><label>Mã lớp giáo viên cấp</label><input id="joinCode" placeholder="LOP-XXXXXX"></div>'+
+ '<div><label>Tên của em</label><input id="joinName" value="'+esc((curStudent()||{}).name||'')+'"></div>'+
+ '<button class="btn fix" onclick="joinClass()">Vào lớp</button></div><div id="joinResult"></div>'+
+ '<h3>Làm bài bằng mã bài</h3><div class="row"><div><label>Mã bài (BAI-XXXXXX hoặc mã điện thoại QDOT1.…)</label>'+
+ '<input id="assignCode" placeholder="Dán mã bài giáo viên cấp"></div>'+
+ '<button class="btn fix" onclick="startAssignmentByCode()">Bắt đầu làm bài</button></div>'+
+ '<p class="mut">Bài giao chấm thang 10 như thi thử (không xem đáp án giữa chừng), nộp xong giáo viên thấy điểm trong lớp.</p></div>'+
+ '<div id="teacherBox"></div>';
+ renderTeacher();
+}
+function joinClass(){
+ post('/api/class/join',{class_code:document.getElementById('joinCode').value,
+  name:document.getElementById('joinName').value,student_id:studentId})
+ .then(function(r){
+  studentId=r.student.id;localStorage.setItem('qdot-student',studentId);
+  var list=r.assignments.map(function(a){
+   return '<div class="itemrow"><div class="grow"><b>'+esc(a.title)+'</b> <span class="badge">'+esc(a.code)+'</span>'+
+   '<br><span class="mut">'+esc(a.subject_name)+(a.topic_name?' — '+esc(a.topic_name):'')+' · '+a.count+' câu'+
+   (a.minutes?' · '+a.minutes+' phút':'')+(a.due_date?' · hạn nộp '+esc(a.due_date):'')+'</span>'+
+   (a.done?' <span class="badge ok">Đã nộp: '+a.score10+'/10</span>':' <span class="badge warn">Chưa nộp</span>')+'</div>'+
+   '<button class="btn fix" onclick="startAssignment(\''+a.id+'\')">'+(a.done?'Làm lại':'Làm bài')+'</button></div>'}).join('');
+  document.getElementById('joinResult').innerHTML='<div class="notice blue">Đã vào lớp <b>'+esc(r.class.name)+
+   '</b> với hồ sơ <b>'+esc(r.student.name)+'</b>.</div>'+(list||'<p class="mut">Lớp chưa có bài giao nào.</p>');
+  loadBoot();
+ }).catch(function(e){alert(e.message)});
+}
+function startAssignment(id){
+ post('/api/assignment/start',{assignment_id:id,student_id:studentId}).then(startAssignmentSession)
+ .catch(function(e){alert(e.message)});
+}
+function startAssignmentByCode(){
+ var code=document.getElementById('assignCode').value.trim();
+ if(!code){alert('Nhập mã bài trước nhé');return}
+ post('/api/assignment/start',{code:code,student_id:studentId,
+  name:document.getElementById('joinName').value,
+  class_code:document.getElementById('joinCode').value}).then(startAssignmentSession)
+ .catch(function(e){alert(e.message)});
+}
+function startAssignmentSession(s){
+ if(s.student_id){studentId=s.student_id;localStorage.setItem('qdot-student',studentId)}
+ session={kind:s.kind,subject:s.subject,topic:s.topic,title:s.title,minutes:s.minutes,
+  questions:s.questions,answers:{},self:{},checked:{},cur:0,startedAt:new Date(),deadline:null,
+  assignment_id:s.assignment_id,assignment_code:s.assignment_code,class_id:s.class_id};
+ if(s.minutes>0)session.deadline=Date.now()+s.minutes*60000;
+ TABS.forEach(function(t){document.getElementById('tab-'+t[0]).classList.add('hidden')});
+ renderRunner();startTimer();
+}
+function renderTeacher(){
+ var box=document.getElementById('teacherBox');if(!box)return;
+ if(!token){
+  box.innerHTML='<div class="card"><h2>Giáo viên: quản lý lớp</h2>'+
+  '<p class="mut">Tạo lớp, nhập danh sách học sinh, giao bài, xem điểm từng em và xuất CSV/Excel. Cần đăng nhập quản trị.</p>'+
+  '<p><button class="btn" onclick="showTab(\'admin\')">Đăng nhập quản trị</button></p></div>';
+  return;
+ }
+ box.innerHTML='<div class="card"><h2>Giáo viên: quản lý lớp</h2><p class="mut">Đang tải…</p></div>';
+ api('/api/classes').then(function(r){
+  var opts=r.classes.map(function(c){
+   return '<option value="'+c.id+'"'+(c.id===curClassId?' selected':'')+'>'+esc(c.name)+' ('+esc(c.code)+' · '+c.members+' HS · '+c.assignments+' bài)</option>'}).join('');
+  if(!curClassId&&r.classes.length)curClassId=r.classes[0].id;
+  box.innerHTML=
+  '<div class="card"><h2>Giáo viên: quản lý lớp</h2>'+
+  '<div class="row"><div><label>Tên lớp mới</label><input id="newClassName" placeholder="Ví dụ: 9A1"></div>'+
+  '<div><label>Giáo viên</label><input id="newClassTeacher" placeholder="Tên giáo viên"></div>'+
+  '<button class="btn fix" onclick="createClass()">Tạo lớp</button></div>'+
+  (r.classes.length?'<label>Chọn lớp</label><select id="classSel" onchange="curClassId=this.value;loadClassDetail()">'+opts+'</select>':'<p class="mut">Chưa có lớp nào.</p>')+
+  '<div id="classDetail"></div></div>';
+  if(curClassId)loadClassDetail();
+ }).catch(function(e){box.innerHTML='<div class="notice">'+esc(e.message)+'</div>'});
+}
+function createClass(){
+ post('/api/classes',{name:document.getElementById('newClassName').value,
+  teacher:document.getElementById('newClassTeacher').value})
+ .then(function(cl){curClassId=cl.id;alert('Đã tạo lớp '+cl.name+' — mã lớp cho học sinh: '+cl.code);renderTeacher()})
+ .catch(function(e){alert(e.message)});
+}
+function loadClassDetail(){
+ var box=document.getElementById('classDetail');if(!box||!curClassId)return;
+ box.innerHTML='<p class="mut">Đang tải lớp…</p>';
+ api('/api/classes/detail?class_id='+encodeURIComponent(curClassId)).then(function(d){
+  window._classDetail=d;
+  var assigns=d.assignments.map(function(a){
+   return '<div class="itemrow"><div class="grow"><b>'+esc(a.title)+'</b> <span class="badge">Mã bài '+esc(a.code)+'</span>'+
+   '<br><span class="mut">'+esc(a.subject_name)+(a.topic_name?' — '+esc(a.topic_name):'')+' · '+a.count+' câu'+
+   (a.minutes?' · '+a.minutes+' phút':'')+(a.due_date?' · hạn '+esc(a.due_date):'')+
+   ' · đã nộp '+a.submitted_count+'/'+d.members.length+'</span>'+
+   '<br><span class="mut">Mã bài điện thoại (dán vào app Android):</span> <input readonly value="'+esc(a.phone_code)+'" onclick="this.select()">'+
+   '</div><button class="btn danger fix" onclick="deleteAssignment(\''+a.id+'\')">Xoá bài</button></div>'}).join('');
+  var head='<tr><th>Học sinh</th><th>Bài đã làm</th><th>Điểm TB</th><th>Bài giao</th>'+
+   d.assignments.map(function(a){return '<th>'+esc(a.title)+'</th>'}).join('')+'<th></th></tr>';
+  var rows=d.members.map(function(m){
+   var cells=d.assignments.map(function(a){
+    var s=m.scores[a.id]||{};
+    return '<td>'+(s.done?'<b>'+s.score10+'</b>'+(s.late?' <span class="badge bad">muộn</span>':'')+
+     '<br><span class="mut">'+s.correct+'/'+s.total+' · '+s.tries+' lần</span>':'<span class="badge warn">Chưa nộp</span>')+'</td>'}).join('');
+   return '<tr><td><b>'+esc(m.name)+'</b>'+(m.code?'<br><span class="mut">'+esc(m.code)+'</span>':'')+'</td>'+
+   '<td>'+m.attempts+'</td><td>'+m.avg_score+'</td><td>'+m.assignments_done+'/'+m.assignments_total+'</td>'+cells+
+   '<td><button class="btn danger" onclick="removeMember(\''+m.id+'\')">Xoá</button></td></tr>'}).join('');
+  box.innerHTML=
+  '<div class="notice blue">Lớp <b>'+esc(d.class.name)+'</b> · mã lớp cho học sinh: <b style="font-size:17px">'+esc(d.class.code)+'</b>'+
+  (d.class.teacher?' · giáo viên '+esc(d.class.teacher):'')+'</div>'+
+  '<h3>Học sinh ('+d.members.length+')</h3>'+
+  '<div class="row"><div><label>Thêm tay: tên học sinh</label><input id="memberName" placeholder="Họ tên"></div>'+
+  '<div><label>Mã học sinh (tuỳ chọn)</label><input id="memberCode" placeholder="HS01"></div>'+
+  '<button class="btn fix" onclick="addMember()">Thêm</button></div>'+
+  '<label>Nhập danh sách CSV (mỗi dòng: Tên,Mã học sinh — dán từ Excel hoặc chọn file)</label>'+
+  '<textarea id="memberCSV" rows="4" placeholder="Nguyễn Văn An,HS01&#10;Trần Thị Bình,HS02"></textarea>'+
+  '<div class="row"><button class="btn ghost" onclick="importMembers()">Nhập CSV đã dán</button>'+
+  '<label class="fix" style="margin:0"><span class="btn ghost" style="display:inline-block">Chọn file CSV</span>'+
+  '<input type="file" accept=".csv,.txt" class="hidden" onchange="importMembersFile(this)"></label></div>'+
+  '<h3>Giao bài mới</h3>'+
+  '<div class="row"><div><label>Tiêu đề</label><input id="asTitle" placeholder="Ví dụ: Bài tập cuối tuần"></div>'+
+  '<div><label>Môn</label><select id="asSubject" onchange="document.getElementById(\'asTopic\').innerHTML=topicOptions(this.value)">'+
+  '<option value="toan">Toán</option><option value="van">Ngữ văn</option><option value="anh">Tiếng Anh</option></select></div></div>'+
+  '<label>Chuyên đề</label><select id="asTopic">'+topicOptions('toan')+'</select>'+
+  '<div class="row"><div><label>Mức độ</label><select id="asLevel"><option value="">Trộn mức độ</option>'+
+  '<option value="nhan-biet">Nhận biết</option><option value="thong-hieu">Thông hiểu</option>'+
+  '<option value="van-dung">Vận dụng</option><option value="van-dung-cao">Vận dụng cao</option></select></div>'+
+  '<div><label>Số câu</label><input id="asCount" type="number" value="10" min="1" max="50"></div>'+
+  '<div><label>Thời gian (phút, 0 = không bấm giờ)</label><input id="asMinutes" type="number" value="0" min="0"></div>'+
+  '<div><label>Hạn nộp</label><input id="asDue" type="date"></div></div>'+
+  '<p><button class="btn" onclick="createAssignment()">Giao bài + tạo mã bài</button></p>'+
+  '<h3>Bài đã giao ('+d.assignments.length+')</h3>'+(assigns||'<p class="mut">Chưa giao bài nào.</p>')+
+  '<h3>Tiến độ & điểm từng em</h3>'+(rows?'<div style="overflow-x:auto"><table>'+head+rows+'</table></div>':'<p class="mut">Chưa có học sinh.</p>')+
+  '<p><button class="btn" onclick="exportScores(\'csv\')">Xuất điểm CSV (mở Excel)</button> '+
+  '<button class="btn ghost" onclick="exportScores(\'xlsx\')">Xuất điểm Excel .xlsx</button> '+
+  '<button class="btn danger" onclick="deleteClass()">Xoá lớp</button></p>';
+ }).catch(function(e){box.innerHTML='<div class="notice">'+esc(e.message)+'</div>'});
+}
+function addMember(){
+ post('/api/classes/members',{class_id:curClassId,name:document.getElementById('memberName').value,
+  code:document.getElementById('memberCode').value})
+ .then(function(r){alert(r.note);loadClassDetail();loadBoot()}).catch(function(e){alert(e.message)});
+}
+function removeMember(id){
+ if(!confirm('Xoá học sinh khỏi lớp? Hồ sơ/tiến độ vẫn giữ.'))return;
+ post('/api/classes/members',{class_id:curClassId,member_id:id,delete:true})
+ .then(loadClassDetail).catch(function(e){alert(e.message)});
+}
+function importMembers(){
+ post('/api/classes/import',{class_id:curClassId,csv:document.getElementById('memberCSV').value})
+ .then(function(r){alert('Đã nhập CSV: thêm '+r.added+' học sinh, bỏ qua '+r.skipped+' (đã có trong lớp)');loadClassDetail();loadBoot()})
+ .catch(function(e){alert(e.message)});
+}
+function importMembersFile(input){
+ var f=input.files[0];if(!f)return;
+ f.text().then(function(t){document.getElementById('memberCSV').value=t;importMembers()});
+}
+function createAssignment(){
+ post('/api/assignments',{class_id:curClassId,title:document.getElementById('asTitle').value,
+  subject:document.getElementById('asSubject').value,topic:document.getElementById('asTopic').value,
+  level:document.getElementById('asLevel').value,count:parseInt(document.getElementById('asCount').value)||10,
+  minutes:parseInt(document.getElementById('asMinutes').value)||0,
+  due_date:document.getElementById('asDue').value})
+ .then(function(a){alert('Đã giao bài "'+a.title+'" — mã bài: '+a.code+'\nHọc sinh nhập mã này trên máy/LAN, hoặc dán mã bài điện thoại vào app Android.');loadClassDetail()})
+ .catch(function(e){alert(e.message)});
+}
+function deleteAssignment(id){
+ if(!confirm('Xoá bài giao này? Điểm đã nộp vẫn nằm trong lịch sử học sinh.'))return;
+ post('/api/assignments',{id:id,delete:true}).then(loadClassDetail).catch(function(e){alert(e.message)});
+}
+function deleteClass(){
+ if(!confirm('Xoá lớp và các bài giao của lớp? Hồ sơ/tiến độ học sinh vẫn giữ.'))return;
+ post('/api/classes/delete',{id:curClassId}).then(function(){curClassId='';renderTeacher()})
+ .catch(function(e){alert(e.message)});
+}
+function exportScores(format){
+ fetch('/api/classes/export?class_id='+encodeURIComponent(curClassId)+'&format='+format,
+  {headers:{'X-Token':token}}).then(function(r){
+   if(!r.ok)return r.json().then(function(j){throw new Error(j.error||'Lỗi xuất điểm')});
+   return r.blob();
+  }).then(function(blob){
+   var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+   a.download='QuangDevOnThi10-diem-lop.'+format;a.click();
+  }).catch(function(e){alert(e.message)});
+}
+
 
 buildTabs();
 if(token)document.getElementById('adminBtn').textContent='Quản trị ✓';
