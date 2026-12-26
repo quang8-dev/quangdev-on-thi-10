@@ -8,7 +8,7 @@ máy tính Windows, mở bằng trình duyệt; điện thoại cùng Wi-Fi cũn
 
 ## 1. Cài đặt
 
-1. Chạy file `QuangDevOnThi10-Setup-v0.4.exe`.
+1. Chạy file `QuangDevOnThi10-Setup-v0.5.exe`.
 2. Chọn **1. Cài đặt / nâng cấp** (không cần quyền admin).
 3. Cài xong, bấm shortcut **QuangDev Ôn Thi 10** trên Desktop hoặc Start Menu.
 4. Trình duyệt tự mở trang của phần mềm (địa chỉ `http://127.0.0.1:8796/`).
@@ -161,3 +161,27 @@ trình, app tự chuyển sang thư mục AppData của người dùng. Sao ché
   bài điện thoại `QDOT1.…`** (trong danh sách bài đã giao), em dán vào
   app Android, làm xong chia sẻ kết quả lại cho giáo viên.
 - Tiến độ cũ giữ nguyên khi nâng cấp từ v0.3.
+
+## 10. Điểm mới v0.5 — Phòng thi trực tuyến & thi đấu 1-1
+
+- **Phòng thi cùng mạng** (tab **Phòng thi & Thi đấu**): giáo viên đăng
+  nhập quản trị (mật khẩu mặc định dạng `***-*-20**`, đổi ngay), chọn
+  môn/chuyên đề/số câu/thời gian hoặc cấu trúc đề tham khảo rồi bấm
+  **Tạo phòng thi**. Màn hình hiện **mã phòng 6 ký tự + QR**: học sinh
+  cùng Wi-Fi quét QR bằng camera điện thoại (hoặc mở
+  `http://<IP-máy-tính>:8796/phong` nhập mã + tên), chờ giáo viên bấm
+  **Bắt đầu đồng loạt**. Đồng hồ chạy theo máy chủ, nộp bài một lần,
+  bảng xếp hạng cập nhật trực tiếp, hết giờ phòng tự đóng; đáp án +
+  lời giải chỉ hiện sau khi phòng kết thúc. Mã phòng chờ hết hạn sau
+  2 giờ; tối đa 60 em/phòng.
+- **Thi đấu 1-1**: nhập tên/môn/chuyên đề/số câu/giây mỗi câu, bấm
+  **Tạo mã thách đấu**, đưa mã cho bạn cùng Wi-Fi (bạn mở trang
+  `/phong` chọn nhận thách đấu, hoặc nhập mã ở mục vào phòng). Hai
+  người cùng bộ câu, từng câu bấm giờ: đúng 100 điểm + thưởng tốc độ
+  tối đa 100. Không có mạng thì chơi **cùng máy hai lượt luân phiên**
+  ngay trong tab này. Thắng/hòa/thua nhận 50/25/10 điểm thưởng, có huy
+  hiệu và bảng xếp hạng theo lớp.
+- **Điện thoại Android**: mở app → **Phòng thi trực tuyến & thi đấu
+  1-1**, nhập địa chỉ máy chủ giáo viên đưa (ví dụ `192.168.1.10:8796`)
+  + mã 6 ký tự. Điện thoại phải cùng Wi-Fi với máy tính chủ phòng.
+- Tiến độ cũ giữ nguyên khi nâng cấp từ v0.4.

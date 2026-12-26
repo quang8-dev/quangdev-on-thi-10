@@ -250,7 +250,7 @@ func TestStudyAPIHTTP(t *testing.T) {
 		return out
 	}
 	health := get("/api/health")
-	if health["version"] != "0.4.0" || health["vocab"].(float64) < 300 ||
+	if health["version"] != "0.5.0" || health["vocab"].(float64) < 300 ||
 		health["exam_sets"].(float64) != 27 {
 		t.Fatalf("health v0.4 sai: %v", health)
 	}

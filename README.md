@@ -5,6 +5,40 @@ một file `.exe` Windows chạy offline, giao diện web tiếng Việt respons
 máy tính + điện thoại, tông xanh navy, logo Thơm AI. Go thuần thư viện
 chuẩn, không phụ thuộc ngoài (thư viện QR nội bộ trong `internal/qrcode`).
 
+## Tính năng v0.5 (giai đoạn 3 lộ trình "làm hết")
+
+- **Phòng thi trực tuyến cùng mạng** (tab Phòng thi & Thi đấu, Windows
+  là máy chủ): giáo viên/chủ phòng (đăng nhập quản trị) tạo phòng **mã
+  6 ký tự**, chọn môn/chuyên đề/số câu/thời gian hoặc cấu trúc đề tham
+  khảo Chung/Hà Nội/TP.HCM/Đà Nẵng, giới hạn số em (tối đa 60); học
+  sinh vào bằng mã + tên từ trình duyệt điện thoại/máy tính **cùng
+  Wi-Fi** qua trang nhẹ `/phong` (quét QR chiếu trên màn hình chủ
+  phòng), chủ phòng bấm **Bắt đầu đồng loạt**, đồng hồ đếm ngược **theo
+  máy chủ** (polling 2 giây), nộp bài **một lần**, bảng xếp hạng trực
+  tiếp, kết quả từng em + đáp án/lời giải chỉ hiện sau khi phòng kết
+  thúc, hết giờ phòng **tự đóng** (ân hạn nộp 15 giây), cả phòng nộp
+  xong đóng luôn. Top 1/2/3 nhận 30/20/10 điểm thưởng, em đã nộp còn
+  lại 5. Trùng tên hồ sơ sẵn có thì bài ghi vào tiến độ + sổ câu sai.
+- **Thi đấu 1-1 theo chuyên đề**: tạo trận **mã thách đấu 6 ký tự**,
+  hai người cùng bộ câu ngắn chấm tự động, từng câu bấm giờ đồng bộ máy
+  chủ, điểm = đúng 100 + thưởng tốc độ tối đa 100 (đúng một phần theo
+  tỉ lệ); hoặc **chơi cùng máy hai lượt luân phiên** (hot-seat, không
+  cần mạng — thời gian từng câu do trình duyệt đo). Thắng +50 điểm
+  thưởng, hòa +25, thua +10; **huy hiệu** theo trận thắng/điểm tích
+  lũy; **bảng xếp hạng lớp/local** theo điểm thưởng (lọc theo lớp).
+- **An toàn**: mã phòng chờ hết hạn 2 giờ (kết quả giữ 2 giờ), mã thách
+  đấu chờ 30 phút; token riêng từng người + token chủ phòng; không gửi
+  đáp án trước khi phòng kết thúc/câu đấu kết thúc; giới hạn số
+  người/phòng và số phòng/trận đồng thời; **nhật ký phòng/trận** lưu
+  bền (tab Phòng thi & Thi đấu, cần quản trị). Phòng/trận đang chạy chỉ
+  ở bộ nhớ máy chủ — tắt app là đóng; điểm thưởng lưu bền + kèm sao lưu.
+- **Android v0.5**: màn Phòng thi & thi đấu nhập **địa chỉ máy chủ
+  (IP:cổng) + mã** mở trang `/phong` ngay trong app (WebView) hoặc
+  trình duyệt ngoài; quét QR của giáo viên bằng camera cũng vào thẳng.
+  Giới hạn: phải cùng Wi-Fi với máy chủ Windows đang chạy, điểm
+  thưởng/xếp hạng lưu trên máy chủ.
+- Tiến độ cũ giữ nguyên; sao lưu JSON kèm điểm thưởng.
+
 ## Tính năng v0.4 (giai đoạn 2 lộ trình "làm hết")
 
 - **Lộ trình cá nhân hoá** (tab Lộ trình, Windows + Android): phân tích
@@ -105,7 +139,7 @@ Cần Go (máy này: `~/workspace/tools/go/bin`).
 export PATH="$HOME/workspace/tools/go/bin:$PATH"
 go vet ./... && go test ./...
 GOOS=windows GOARCH=amd64 go vet ./...
-VERSION=0.4 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.4.exe
+VERSION=0.5 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.5.exe
 ```
 
 Chạy thử trên Linux: `QUANGDEV_ON_THI_10_NO_BROWSER=1 go run .`

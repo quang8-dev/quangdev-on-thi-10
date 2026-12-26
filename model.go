@@ -1,6 +1,6 @@
 package main
 
-// QuangDev Ôn Thi 10 v0.4 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
+// QuangDev Ôn Thi 10 v0.5 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
 // một file .exe Windows offline, giao diện web tiếng Việt.
 // Dữ liệu chuyên đề + câu hỏi nhúng bằng go:embed (data/topics.json,
 // data/questions.json); tiến độ học sinh lưu JSON trong thư mục data
@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const version = "0.4.0"
+const version = "0.5.0"
 
 // Mật khẩu quản trị mặc định bản DEV theo quy ước năm viết phần mềm.
 // Trước khi bán phải đổi khóa chính thức bằng mật khẩu thật (xem RELEASE.md).
@@ -193,6 +193,10 @@ type Store struct {
 	ReportLog    []ReportLogEntry   `json:"report_log,omitempty"`
 	Classes      []Classroom        `json:"classes,omitempty"`
 	Assignments  []Assignment       `json:"assignments,omitempty"`
+	// v0.5: điểm thưởng thi đấu/phòng thi + nhật ký phòng (phòng/trận
+	// đang chạy chỉ ở bộ nhớ, tắt app là đóng; điểm thưởng lưu bền).
+	ArenaScores []ArenaScore   `json:"arena_scores,omitempty"`
+	RoomLog     []RoomLogEntry `json:"room_log,omitempty"`
 }
 
 type App struct {
@@ -203,6 +207,9 @@ type App struct {
 	questions []Question // ngân hàng gốc nhúng
 	study     StudyData  // từ vựng/dẫn chứng/bài nghe v0.3
 	tokens    map[string]time.Time
+	rooms     map[string]*ExamRoom // v0.5 phòng thi trực tuyến (bộ nhớ)
+	duels     map[string]*Duel     // v0.5 thi đấu 1-1 qua mã (bộ nhớ)
+	hotseats  map[string]*HotSeat  // v0.5 thi đấu cùng máy (bộ nhớ)
 }
 
 func hashSecret(s string) string {

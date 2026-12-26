@@ -419,6 +419,7 @@ class MainActivity : Activity() {
         root.addView(btn("⭐ Câu đã đánh dấu (${marked.size})", false) { showMarked() })
         root.addView(btn("🗺 Lộ trình cá nhân hoá — điểm yếu, mục tiêu từng môn, kế hoạch tuần") { showRoadmap() })
         root.addView(btn("📋 Bài giáo viên giao — nhập mã bài QDOT1.…") { showAssignmentCode() })
+        root.addView(btn("🏫 Phòng thi trực tuyến & thi đấu 1-1 — nhập mã + địa chỉ máy chủ (cùng Wi-Fi)") { showArena() })
         root.addView(btn("📨 Báo cáo tuần cho phụ huynh — chia sẻ qua Zalo/email", false) {
             shareText("Báo cáo ôn thi lớp 10", parentReportText())
         })
@@ -426,7 +427,7 @@ class MainActivity : Activity() {
         root.addView(btn("🔄 Đồng bộ tiến độ với máy tính (Windows)", false) { showSync() })
         root.addView(btn("👤 Tên học sinh" + if (studentName.isNotBlank()) ": $studentName" else "", false) { editName() })
         root.addView(space(6))
-        root.addView(tv("QuangDev Ôn Thi 10 v0.4 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
+        root.addView(tv("QuangDev Ôn Thi 10 v0.5 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
             12f, muted))
     }
 
@@ -1319,7 +1320,7 @@ class MainActivity : Activity() {
     // nút nhập file này thì vẫn xem/lưu trữ được, và nhập ngược vào điện thoại luôn được.
     private fun exportJson(): String {
         val o = JSONObject()
-        o.put("app", "QuangDevOnThi10"); o.put("version", "0.4"); o.put("source", "android")
+        o.put("app", "QuangDevOnThi10"); o.put("version", "0.5"); o.put("source", "android")
         o.put("exported_at", isoTime(System.currentTimeMillis()))
         val st = JSONObject()
         st.put("id", "android"); st.put("name", studentName.ifBlank { "Học sinh (điện thoại)" })
@@ -1428,6 +1429,73 @@ class MainActivity : Activity() {
 
     private val reqCreateDoc = 101
     private val reqOpenDoc = 102
+
+    // ================= v0.5: Phòng thi trực tuyến + thi đấu 1-1 =================
+    // Điện thoại cùng Wi-Fi với máy tính chủ phòng: nhập địa chỉ máy chủ
+    // (IP:cổng giáo viên đưa, ví dụ 192.168.1.10:8796) + mã phòng/mã thách
+    // đấu 6 ký tự, app mở trang nhẹ /phong ngay trong app (WebView) hoặc
+    // trình duyệt ngoài. Quét QR trên màn hình giáo viên bằng camera điện
+    // thoại cũng mở thẳng trang vào phòng. Giới hạn: cần cùng mạng LAN,
+    // máy chủ phải đang chạy bản Windows; điểm thưởng/xếp hạng lưu trên
+    // máy chủ, không đồng bộ về tiến độ offline của điện thoại.
+    private fun showArena() {
+        clear { showHome() }
+        header("🏫 Phòng thi & thi đấu 1-1",
+            "Cùng Wi-Fi với máy tính chủ phòng. Nhập địa chỉ máy chủ + mã 6 ký tự.")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        val prefs = getSharedPreferences("onthi10", MODE_PRIVATE)
+        val c = card()
+        c.addView(tv("Địa chỉ máy chủ (IP:cổng)", 15f, navy, true)); c.addView(space(4))
+        val server = EditText(this)
+        server.setText(prefs.getString("arena_server", ""))
+        server.hint = "Ví dụ: 192.168.1.10:8796"
+        c.addView(server); c.addView(space(8))
+        c.addView(tv("Mã phòng / mã thách đấu (6 ký tự)", 15f, navy, true)); c.addView(space(4))
+        val code = EditText(this); code.hint = "Ví dụ: K7QX2M"
+        c.addView(code); c.addView(space(10))
+        fun joinUrl(kind: String): String? {
+            var host = server.text.toString().trim()
+                .removePrefix("http://").removePrefix("https://").trimEnd('/')
+            val cd = code.text.toString().trim().uppercase()
+            if (host.isBlank() || cd.length != 6) {
+                Toast.makeText(this, "Nhập đủ địa chỉ máy chủ và mã 6 ký tự", Toast.LENGTH_LONG).show()
+                return null
+            }
+            if (!host.contains(":")) host += ":8796"
+            prefs.edit().putString("arena_server", host).apply()
+            return "http://$host/phong?$kind=$cd"
+        }
+        c.addView(btn("🏫 Vào phòng thi (trong app)") { joinUrl("code")?.let { openArenaWeb(it) } })
+        c.addView(btn("⚔️ Nhận thách đấu 1-1 (trong app)", false) { joinUrl("duel")?.let { openArenaWeb(it) } })
+        c.addView(btn("🌐 Mở bằng trình duyệt ngoài", false) {
+            joinUrl("code")?.let {
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+                catch (e: Exception) { Toast.makeText(this, "Không mở được trình duyệt", Toast.LENGTH_LONG).show() }
+            }
+        })
+        root.addView(c)
+        val c2 = card()
+        c2.addView(tv("ℹ️ Cách dùng & giới hạn", 16f, navy, true)); c2.addView(space(4))
+        c2.addView(tv("• Giáo viên tạo phòng/trận trên máy tính (tab Phòng thi & Thi đấu) rồi đọc mã + địa chỉ máy chủ, hoặc chiếu QR để quét bằng camera điện thoại (mở trình duyệt vào thẳng phòng).\n" +
+            "• Điện thoại và máy chủ phải cùng Wi-Fi; khác mạng/4G không vào được.\n" +
+            "• Đồng hồ, chấm điểm, xếp hạng theo máy chủ; điểm thưởng lưu trên máy chủ.\n" +
+            "• Đấu cùng máy hai lượt luân phiên chơi trên bản Windows (tab Phòng thi & Thi đấu)."))
+        root.addView(c2)
+    }
+
+    private fun openArenaWeb(url: String) {
+        clear { showArena() }
+        header("🏫 Phòng thi trực tuyến", url)
+        root.addView(btn("⬅ Quay lại nhập mã", false) { showArena() })
+        val wv = WebView(this)
+        wv.settings.javaScriptEnabled = true
+        wv.settings.domStorageEnabled = true
+        wv.webViewClient = WebViewClient()
+        wv.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(640))
+        root.addView(wv)
+        wv.loadUrl(url)
+    }
 
     private fun showSync() {
         clear { showHome() }

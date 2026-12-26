@@ -83,6 +83,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 <section id="tab-ai" class="hidden"></section>
 <section id="tab-parent" class="hidden"></section>
 <section id="tab-class" class="hidden"></section>
+<section id="tab-arena" class="hidden"></section>
 <section id="tab-license" class="hidden"></section>
 <section id="tab-admin" class="hidden"></section>
 <div id="runner"></div>
@@ -91,7 +92,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 var token=localStorage.getItem('qdot-token')||'';
 var studentId=localStorage.getItem('qdot-student')||'';
 var boot=null, progress=null, session=null, timerInt=null;
-var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['print','In ấn'],['bank','Kho đề'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['admin','Quản trị']];
+var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['print','In ấn'],['bank','Kho đề'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['arena','Phòng thi & Thi đấu'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['admin','Quản trị']];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function api(path,opt){opt=opt||{};opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
  if(token)opt.headers['X-Token']=token;
@@ -133,7 +134,7 @@ function formatAnswer(q,val){
  if(q.type==='dien-khuyet')return val.split(';;').map(function(p){return p.trim()||'—'}).join(' | ');
  return val;
 }
-function showTab(id){
+function showTab(id){if(typeof arenaPoll!=='undefined'&&arenaPoll){clearInterval(arenaPoll);arenaPoll=null}
  TABS.forEach(function(t){document.getElementById('tab-'+t[0]).classList.toggle('hidden',t[0]!==id)});
  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===id)});
  document.getElementById('runner').innerHTML='';
@@ -144,6 +145,7 @@ function showTab(id){
  if(id==='roadmap')renderRoadmap();
  if(id==='parent')renderParent();
  if(id==='class')renderClass();
+ if(id==='arena')renderArena();
  if(id==='progress'||id==='wrong')loadProgress(id);
  if(id==='ai')renderAI(); if(id==='license')renderLicense(); if(id==='admin')renderAdmin();
  window.scrollTo(0,0);
@@ -1313,6 +1315,252 @@ function exportScores(format){
    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
    a.download='QuangDevOnThi10-diem-lop.'+format;a.click();
   }).catch(function(e){alert(e.message)});
+}
+
+
+/* ---------- v0.5 Phòng thi trực tuyến + Thi đấu 1-1 ---------- */
+var arenaPoll=null,hostRoom=null,hostToken='',myDuel=null,hotSeat=null,arenaAns={};
+function arenaTopicOptions(subject){
+ return '<option value="">Tất cả chuyên đề</option>'+boot.topics.filter(function(t){return !subject||t.subject===subject})
+ .map(function(t){return '<option value="'+t.id+'">'+esc(subjectName(t.subject))+' · '+esc(t.name)+'</option>'}).join('');
+}
+function arenaSubjectOptions(sel){
+ return ['toan','van','anh'].map(function(s){return '<option value="'+s+'"'+(s===sel?' selected':'')+'>'+subjectName(s)+'</option>'}).join('');
+}
+function renderArena(){
+ var st=curStudent();
+ document.getElementById('tab-arena').innerHTML=
+ '<div class="card"><h2>🏫 Phòng thi trực tuyến cùng mạng (giáo viên/chủ phòng)</h2>'+
+ '<p class="mut">Tạo phòng mã 6 ký tự (cần đăng nhập quản trị), học sinh vào bằng mã + tên từ trình duyệt điện thoại/máy tính <b>cùng Wi-Fi</b> qua trang nhẹ <b>/phong</b> (quét QR), chủ phòng bấm bắt đầu đồng loạt, đồng hồ theo máy chủ, xếp hạng trực tiếp, hết giờ phòng tự đóng. Mã phòng chờ hết hạn sau 2 giờ.</p>'+
+ '<div class="row"><div><label>Tên phòng</label><input id="rmTitle" placeholder="Ví dụ: Kiểm tra 15 phút Toán 9A1"></div>'+
+ '<div><label>Môn</label><select id="rmSubject" onchange="document.getElementById(\'rmTopic\').innerHTML=arenaTopicOptions(this.value)">'+arenaSubjectOptions('toan')+'</select></div>'+
+ '<div><label>Chuyên đề (khi tự chọn)</label><select id="rmTopic">'+arenaTopicOptions('toan')+'</select></div></div>'+
+ '<div class="row"><div><label>Cấu trúc</label><select id="rmStructure"><option value="tuy-chon">Tự chọn số câu/chuyên đề</option>'+
+ boot.exam_structures.map(function(x){return '<option value="'+x.id+'">Cấu trúc tham khảo '+esc(x.name)+'</option>'}).join('')+'</select></div>'+
+ '<div><label>Số câu (tự chọn, 5–60)</label><input id="rmCount" type="number" value="20" min="5" max="60"></div>'+
+ '<div><label>Thời gian (phút)</label><input id="rmMinutes" type="number" value="15" min="1" max="180"></div>'+
+ '<div><label>Tối đa học sinh</label><input id="rmMax" type="number" value="40" min="2" max="60"></div></div>'+
+ '<p style="margin-top:12px"><button class="btn ok" onclick="createRoom()">Tạo phòng thi</button></p><div id="hostBox"></div></div>'+
+ '<div class="card"><h2>🎟 Vào phòng / nhận thách đấu bằng mã</h2>'+
+ '<div class="row"><div><label>Mã 6 ký tự</label><input id="joinCode" maxlength="6" style="text-transform:uppercase" placeholder="Ví dụ: K7QX2M"></div>'+
+ '<div class="fix" style="align-self:flex-end"><button class="btn" onclick="openJoin(\'code\')">Vào phòng thi</button> '+
+ '<button class="btn ghost" onclick="openJoin(\'duel\')">Nhận thách đấu</button></div></div>'+
+ '<p class="mut">Mở trang nhẹ /phong để nhập tên và làm bài — dùng được trên điện thoại cùng Wi-Fi, không cần hồ sơ.</p></div>'+
+ '<div class="card"><h2>⚔️ Thi đấu 1-1 theo chuyên đề</h2>'+
+ '<p class="mut">Hai người cùng bộ câu ngắn, từng câu bấm giờ đồng bộ máy chủ: đúng 100 điểm + thưởng tốc độ tối đa 100. Thắng +50 điểm thưởng, hòa +25, thua +10; huy hiệu theo trận thắng/điểm tích lũy.</p>'+
+ '<div class="row"><div><label>Tên người thách đấu</label><input id="duName" value="'+esc(st?st.name:'')+'" placeholder="Tên của em"></div>'+
+ '<div><label>Lớp (xếp hạng theo lớp)</label><input id="duClass" placeholder="Ví dụ: 9A1"></div>'+
+ '<div><label>Môn</label><select id="duSubject" onchange="document.getElementById(\'duTopic\').innerHTML=arenaTopicOptions(this.value);document.getElementById(\'hsTopic\').innerHTML=arenaTopicOptions(this.value)">'+arenaSubjectOptions('toan')+'</select></div>'+
+ '<div><label>Chuyên đề</label><select id="duTopic">'+arenaTopicOptions('toan')+'</select></div>'+
+ '<div><label>Số câu (5–20)</label><input id="duCount" type="number" value="10" min="5" max="20"></div>'+
+ '<div><label>Giây/câu</label><input id="duPerQ" type="number" value="30" min="10" max="120"></div></div>'+
+ '<p style="margin-top:12px"><button class="btn ok" onclick="createDuel()">Tạo mã thách đấu (qua mạng)</button></p><div id="duelBox"></div>'+
+ '<h3>Chơi cùng máy hai lượt luân phiên (không cần mạng)</h3>'+
+ '<div class="row"><div><label>Người chơi 1</label><input id="hsName1" value="'+esc(st?st.name:'')+'"></div>'+
+ '<div><label>Người chơi 2</label><input id="hsName2" placeholder="Tên bạn đấu"></div>'+
+ '<div><label>Chuyên đề</label><select id="hsTopic">'+arenaTopicOptions('toan')+'</select></div></div>'+
+ '<p style="margin-top:12px"><button class="btn" onclick="createHotSeat()">Bắt đầu đấu cùng máy</button></p><div id="hotBox"></div></div>'+
+ '<div class="card"><h2>🏅 Bảng xếp hạng điểm thưởng (lớp/local)</h2><div id="arenaBoard">Đang tải…</div></div>'+
+ '<div class="card"><h2>🧾 Nhật ký phòng/trận</h2><div id="arenaLog"><p class="mut">Cần đăng nhập quản trị để xem nhật ký phòng.</p></div></div>';
+ loadArenaBoard('');loadArenaLog();
+ if(hostRoom)renderHostRoom();
+}
+function openJoin(kind){
+ var code=document.getElementById('joinCode').value.trim().toUpperCase();
+ if(!code){alert('Nhập mã 6 ký tự');return}
+ window.open('/phong?'+kind+'='+encodeURIComponent(code),'_blank');
+}
+function createRoom(){
+ post('/api/rooms/create',{title:document.getElementById('rmTitle').value,
+  subject:document.getElementById('rmSubject').value,topic:document.getElementById('rmTopic').value,
+  structure:document.getElementById('rmStructure').value,
+  count:parseInt(document.getElementById('rmCount').value)||20,
+  minutes:parseInt(document.getElementById('rmMinutes').value)||15,
+  max_people:parseInt(document.getElementById('rmMax').value)||40})
+ .then(function(r){hostRoom=r.room;hostToken=r.host_token;renderHostRoom();startHostPoll()})
+ .catch(function(e){alert(e.message)});
+}
+function startHostPoll(){
+ if(arenaPoll)clearInterval(arenaPoll);
+ arenaPoll=setInterval(function(){
+  if(!hostRoom)return;
+  api('/api/rooms/state?code='+hostRoom.code+'&host_token='+hostToken)
+  .then(function(r){hostRoom=r.room;renderHostRoom()}).catch(function(){});
+ },2000);
+}
+function rankingTable(rk){
+ if(!rk||!rk.length)return '<p class="mut">Chưa có học sinh nào vào phòng.</p>';
+ return '<table><tr><th>#</th><th>Học sinh</th><th>Trạng thái</th><th>Điểm</th><th>Đúng</th><th>Thời gian</th><th>Thưởng</th></tr>'+
+ rk.map(function(p){return '<tr><td>'+p.rank+'</td><td>'+esc(p.name)+(p.class?' <span class="mut">('+esc(p.class)+')</span>':'')+'</td>'+
+ '<td>'+(p.submitted?'<span class="badge ok">Đã nộp</span>':'<span class="badge warn">Chờ/đang làm</span>')+'</td>'+
+ '<td>'+(p.submitted?'<b>'+p.score10+'</b>':'—')+'</td><td>'+(p.submitted?p.correct+'/'+p.total:'—')+'</td>'+
+ '<td>'+(p.submitted?Math.floor(p.duration_sec/60)+':'+('0'+(p.duration_sec%60)).slice(-2):'—')+'</td>'+
+ '<td>'+(p.reward?'+'+p.reward:'—')+'</td></tr>'}).join('')+'</table>';
+}
+function renderHostRoom(){
+ var box=document.getElementById('hostBox');if(!box||!hostRoom)return;
+ var rm=hostRoom,joinURL=location.origin+'/phong?code='+rm.code;
+ var statusTxt=rm.status==='cho'?'Đang chờ học sinh vào':(rm.status==='dang-thi'?'Đang thi — còn '+Math.floor(rm.remaining_sec/60)+':'+('0'+(rm.remaining_sec%60)).slice(-2):'Đã kết thúc');
+ box.innerHTML='<div class="notice blue"><div class="row"><div><b>'+esc(rm.title)+'</b> · '+esc(rm.subject_name)+' · '+
+ rm.question_count+' câu · '+rm.minutes+' phút<br><span class="big">'+esc(rm.code)+'</span><br>'+
+ '<span class="mut">Học sinh cùng Wi-Fi quét QR hoặc mở: '+esc(joinURL)+'<br>Trạng thái: <b>'+statusTxt+'</b> · '+rm.people+'/'+rm.max_people+' em · đã nộp '+rm.submitted_count+'</span></div>'+
+ '<div class="fix"><img src="/api/rooms/qr?code='+rm.code+'" style="width:150px" alt="QR vào phòng"></div></div>'+
+ '<p>'+(rm.status==='cho'?'<button class="btn ok" onclick="hostAction(\'start\')">▶ Bắt đầu đồng loạt</button> ':'')+
+ (rm.status!=='ket-thuc'?'<button class="btn danger" onclick="hostAction(\'close\')">Đóng phòng</button>':'')+'</p></div>'+
+ '<h3>Bảng xếp hạng trực tiếp</h3>'+rankingTable(rm.ranking);
+}
+function hostAction(action){
+ if(action==='close'&&!confirm('Đóng phòng ngay? Em chưa nộp tính 0 điểm.'))return;
+ post('/api/rooms/'+action,{code:hostRoom.code,host_token:hostToken})
+ .then(function(r){hostRoom=r.room;renderHostRoom();loadArenaLog()}).catch(function(e){alert(e.message)});
+}
+/* câu hỏi thi đấu trong giao diện chính (câu ngắn chấm tự động) */
+function aqBody(q){
+ var ans=arenaAns[q.id],h=passageHTML(q)+'<p style="font-size:16px;white-space:pre-wrap">'+esc(q.question)+'</p>';
+ if(isMCType(q.type)){
+  h+=q.options.map(function(o,i){return '<button class="opt'+(String(ans)===String(i)?' sel':'')+'" onclick="aqSet(\''+i+'\')">'+esc(o)+'</button>'}).join('');
+ }else if(q.type==='dung-sai'){
+  var ds=String(ans||'').split('');
+  h+=(q.items||[]).map(function(it,i){return '<div class="itemrow"><div class="grow"><b>'+(i+1)+'.</b> '+esc(it)+'</div>'+
+   '<button class="btn dsbtn '+(ds[i]==='D'?'':'ghost')+'" onclick="aqDS('+i+',\'D\')">Đúng</button>'+
+   '<button class="btn dsbtn '+(ds[i]==='S'?'danger':'ghost')+'" onclick="aqDS('+i+',\'S\')">Sai</button></div>'}).join('');
+ }else if(q.type==='ghep-noi'||q.type==='sap-xep'){
+  var els=q.type==='sap-xep'?((q.items&&q.items.length)?q.items:q.options):q.items;
+  var pairs=String(ans||'').split(',');
+  h+=els.map(function(it,i){
+   var opts='<option value="-1">— Chọn —</option>'+(q.type==='sap-xep'?els:q.options).map(function(o,j){
+    return '<option value="'+j+'"'+(String(pairs[i])===String(j)?' selected':'')+'>'+esc(o)+'</option>'}).join('');
+   return '<div class="itemrow"><div class="grow"><b>'+(i+1)+'.</b> '+esc(it)+'</div><select onchange="aqPair('+i+',this.value)">'+opts+'</select></div>'}).join('');
+ }else if(q.type==='dien-khuyet'){
+  var vals=String(ans||'').split(';;');
+  for(var i=0;i<(q.blanks||1);i++)h+='<div class="blankrow"><span class="badge fix">Chỗ trống '+(i+1)+'</span><input value="'+esc(vals[i]||'')+'" oninput="aqBlank('+i+',this.value)"></div>';
+ }else{
+  h+='<input placeholder="Nhập đáp án…" value="'+esc(ans||'')+'" oninput="arenaAns[\''+q.id+'\']=this.value">';
+ }
+ return h;
+}
+function aqCurQ(){return hotSeat?hotSeat.questions[hotSeat.cur]:myDuel.duel.question}
+function aqSet(v){arenaAns[aqCurQ().id]=v;if(hotSeat)renderHotSeat();else renderDuelBox()}
+function aqDS(i,v){var q=aqCurQ(),a=String(arenaAns[q.id]||'').split('');
+ while(a.length<(q.items||[]).length)a.push('-');a[i]=v;arenaAns[q.id]=a.join('');aqSet(arenaAns[q.id])}
+function aqPair(i,v){var q=aqCurQ(),a=String(arenaAns[q.id]||'').split(',');
+ var n=q.type==='sap-xep'?((q.items&&q.items.length)?q.items:q.options).length:(q.items||[]).length;
+ while(a.length<n)a.push('-1');a[i]=v;arenaAns[q.id]=a.join(',');aqSet(arenaAns[q.id])}
+function aqBlank(i,v){var q=aqCurQ(),a=String(arenaAns[q.id]||'').split(';;');
+ while(a.length<(q.blanks||1))a.push('');a[i]=v;arenaAns[q.id]=a.join(';;')}
+function createDuel(){
+ post('/api/duels/create',{name:document.getElementById('duName').value,
+  class:document.getElementById('duClass').value,subject:document.getElementById('duSubject').value,
+  topic:document.getElementById('duTopic').value,count:parseInt(document.getElementById('duCount').value)||10,
+  per_question_sec:parseInt(document.getElementById('duPerQ').value)||30})
+ .then(function(r){myDuel={code:r.code,player_id:r.player_id,token:r.token,duel:r.duel};arenaAns={};
+  renderDuelBox();
+  if(arenaPoll)clearInterval(arenaPoll);
+  arenaPoll=setInterval(pollDuel,1500);})
+ .catch(function(e){alert(e.message)});
+}
+function pollDuel(){
+ if(!myDuel)return;
+ api('/api/duels/state?code='+myDuel.code+'&player_id='+myDuel.player_id+'&token='+myDuel.token)
+ .then(function(r){var old=myDuel.duel;myDuel.duel=r.duel;
+  if(!old||old.status!==r.duel.status||old.round!==r.duel.round||r.duel.status!=='dang-dau')renderDuelBox();
+  else{var t=document.getElementById('duelTimer');if(t)t.textContent=r.duel.remaining_sec+'s';
+   var m=document.getElementById('duelMeta');if(m)m.innerHTML=duelMeta();}
+ }).catch(function(){});
+}
+function duelMeta(){
+ return myDuel.duel.players.map(function(p){return '<span class="badge '+(p.is_me?'ok':'')+'">'+esc(p.name)+(p.is_me?' (em)':'')+': <b>'+p.score+'</b> · đúng '+p.correct+'</span>'}).join(' ');
+}
+function renderDuelBox(){
+ var box=document.getElementById('duelBox');if(!box||!myDuel)return;
+ var d=myDuel.duel;
+ if(d.status==='cho'){
+  box.innerHTML='<div class="notice blue" style="text-align:center">Mã thách đấu<br><span class="big">'+esc(d.code)+'</span><br>'+
+  '<span class="mut">Bạn đấu cùng Wi-Fi mở '+esc(location.origin+'/phong?duel='+d.code)+' hoặc nhập mã ở mục trên. Mã hết hạn sau 30 phút nếu chưa ai nhận.</span></div>';
+  return;
+ }
+ if(d.status==='dang-dau'){
+  var q=d.question;
+  box.innerHTML='<div class="row"><div><h3>Câu '+(d.round+1)+'/'+d.question_count+'</h3><span id="duelMeta">'+duelMeta()+'</span></div>'+
+  '<div class="fix timer" id="duelTimer">'+d.remaining_sec+'s</div></div>'+
+  '<span class="badge">'+esc(q.topic_name)+'</span><span class="badge warn">'+levelName(q.level)+'</span>'+aqBody(q)+
+  (d.i_answered?'<div class="notice blue">Đã gửi đáp án, chờ đối thủ/hết giờ câu…</div>'
+   :'<p style="margin-top:12px"><button class="btn ok" onclick="answerDuel()">Gửi đáp án</button></p>');
+  return;
+ }
+ var me=d.players.filter(function(p){return p.is_me})[0]||{};
+ box.innerHTML='<div class="notice blue" style="text-align:center"><h3>'+(d.winner?(d.winner===me.name?'🏆 Em thắng!':'Thua rồi — cố lên!'):'🤝 Hòa!')+'</h3>'+
+ '<p>'+duelMeta()+'</p>'+(me.reward?'<span class="badge ok">+'+me.reward+' điểm thưởng</span>':'')+'</div>'+
+ (d.history||[]).map(function(x,i){return '<p><b>Câu '+(i+1)+':</b> '+esc(d.players[0].name)+' '+x.p0.points+' điểm · '+
+  esc(d.players[1].name)+' '+x.p1.points+' điểm · đáp án <b>'+esc(formatAnswer(x.question,x.answer))+'</b></p>'}).join('');
+ loadArenaBoard('');
+}
+function answerDuel(){
+ var d=myDuel.duel;
+ post('/api/duels/answer',{code:myDuel.code,player_id:myDuel.player_id,token:myDuel.token,
+  round:d.round,given:arenaAns[d.question.id]||''})
+ .then(function(r){myDuel.duel=r.duel;renderDuelBox()}).catch(function(e){alert(e.message);pollDuel()});
+}
+/* hot-seat: người 1 làm hết bộ câu (bấm giờ từng câu), rồi người 2 cùng bộ câu */
+function createHotSeat(){
+ post('/api/duels/hotseat',{name1:document.getElementById('hsName1').value,
+  name2:document.getElementById('hsName2').value,class:document.getElementById('duClass').value,
+  subject:document.getElementById('duSubject').value,topic:document.getElementById('hsTopic').value,
+  count:parseInt(document.getElementById('duCount').value)||10,
+  per_question_sec:parseInt(document.getElementById('duPerQ').value)||30})
+ .then(function(r){hotSeat={id:r.id,token:r.token,names:r.names,questions:r.questions,
+  perQ:r.per_question_sec,turn:0,cur:0,answers:[[],[]],startedAt:Date.now()};arenaAns={};renderHotSeat()})
+ .catch(function(e){alert(e.message)});
+}
+function renderHotSeat(){
+ var box=document.getElementById('hotBox');if(!box||!hotSeat)return;
+ var q=hotSeat.questions[hotSeat.cur];
+ box.innerHTML='<div class="notice blue"><b>Lượt của '+esc(hotSeat.names[hotSeat.turn])+'</b> · câu '+(hotSeat.cur+1)+'/'+hotSeat.questions.length+
+ ' · tối đa '+hotSeat.perQ+' giây/câu (đồng hồ trình duyệt đo)'+(hotSeat.turn===0?' · người chơi 2 quay mặt đi nhé!':'')+'</div>'+
+ '<span class="badge">'+esc(q.topic_name)+'</span><span class="badge warn">'+levelName(q.level)+'</span>'+aqBody(q)+
+ '<p style="margin-top:12px"><button class="btn ok" onclick="hotNext()">'+
+ (hotSeat.cur>=hotSeat.questions.length-1?(hotSeat.turn===0?'Xong lượt 1 — chuyển máy':'Nộp cả hai lượt, chấm điểm'):'Câu tiếp →')+'</button></p>';
+}
+function hotNext(){
+ var q=hotSeat.questions[hotSeat.cur];
+ var used=Math.min(hotSeat.perQ,Math.round((Date.now()-hotSeat.startedAt)/1000));
+ hotSeat.answers[hotSeat.turn][hotSeat.cur]={given:arenaAns[q.id]||'',used_sec:used};
+ if(hotSeat.cur<hotSeat.questions.length-1){hotSeat.cur++;hotSeat.startedAt=Date.now();renderHotSeat();return}
+ if(hotSeat.turn===0){
+  hotSeat.turn=1;hotSeat.cur=0;arenaAns={};hotSeat.startedAt=Date.now();
+  alert('Chuyển máy cho '+hotSeat.names[1]+' — cùng bộ câu, bấm OK để bắt đầu lượt 2.');
+  renderHotSeat();return;
+ }
+ var hs=hotSeat;hotSeat=null;
+ post('/api/duels/hotseat/submit',{id:hs.id,token:hs.token,answers:hs.answers})
+ .then(function(r){
+  document.getElementById('hotBox').innerHTML='<div class="notice blue" style="text-align:center"><h3>'+
+  (r.winner?'🏆 '+esc(r.winner)+' thắng!':'🤝 Hòa!')+'</h3><p>'+esc(r.names[0])+': <b>'+r.scores[0]+'</b> điểm (đúng '+r.corrects[0]+', +'+r.rewards[0]+' thưởng) · '+
+  esc(r.names[1])+': <b>'+r.scores[1]+'</b> điểm (đúng '+r.corrects[1]+', +'+r.rewards[1]+' thưởng)</p></div>'+
+  r.detail.map(function(x,i){return '<p><b>Câu '+(i+1)+':</b> '+esc(r.names[0])+' '+x.p0.points+' · '+esc(r.names[1])+' '+x.p1.points+
+   ' · đáp án <b>'+esc(formatAnswer(x.question,x.answer))+'</b></p>'}).join('');
+  loadArenaBoard('');
+ }).catch(function(e){alert(e.message)});
+}
+function loadArenaBoard(cls){
+ api('/api/arena/leaderboard'+(cls?'?class='+encodeURIComponent(cls):'')).then(function(r){
+  var el=document.getElementById('arenaBoard');if(!el)return;
+  var filter='<div class="row"><div><label>Lọc theo lớp</label><select onchange="loadArenaBoard(this.value)">'+
+   '<option value="">Tất cả</option>'+r.classes.map(function(c){return '<option value="'+esc(c)+'"'+(c===cls?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div></div>';
+  el.innerHTML=filter+(r.leaderboard.length?'<table><tr><th>#</th><th>Học sinh</th><th>Lớp</th><th>Điểm thưởng</th><th>Thắng/Trận</th><th>Huy hiệu</th></tr>'+
+   r.leaderboard.map(function(p,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.class||'—')+'</td><td><b>'+p.points+'</b></td><td>'+p.wins+'/'+p.games+'</td><td>'+p.badges.map(function(b){return '<span class="badge">'+esc(b)+'</span>'}).join('')+'</td></tr>'}).join('')+'</table>'
+   :'<p class="mut">Chưa có điểm thưởng — thi phòng hoặc đấu 1-1 để tích lũy.</p>');
+ }).catch(function(){});
+}
+function loadArenaLog(){
+ if(!token)return;
+ api('/api/rooms/list').then(function(r){
+  var el=document.getElementById('arenaLog');if(!el)return;
+  var log=(r.log||[]).slice().reverse();
+  el.innerHTML=log.length?'<table><tr><th>Thời gian</th><th>Mã</th><th>Loại</th><th>Sự kiện</th><th>Chi tiết</th></tr>'+
+   log.slice(0,30).map(function(x){return '<tr><td>'+esc(new Date(x.at).toLocaleString('vi-VN'))+'</td><td>'+esc(x.code)+'</td><td>'+esc(x.kind)+'</td><td>'+esc(x.event)+'</td><td>'+esc(x.detail||'')+'</td></tr>'}).join('')+'</table>'
+   :'<p class="mut">Chưa có phòng/trận nào.</p>';
+ }).catch(function(){});
 }
 
 

@@ -147,7 +147,8 @@ func (a *App) routes() http.Handler {
 			"topics": len(a.topics), "questions": len(a.allQuestions()),
 			"flashcards": len(a.flashcards()), "vocab": len(a.study.Vocab),
 			"listening": len(a.study.Listening), "exam_sets": len(examBankSets()),
-			"classes": len(a.store.Classes), "assignments": len(a.store.Assignments)})
+			"classes": len(a.store.Classes), "assignments": len(a.store.Assignments),
+			"arena_scores": len(a.store.ArenaScores)})
 	})
 	mux.HandleFunc("/api/shutdown", a.shutdown)
 	mux.HandleFunc("/api/bootstrap", a.bootstrap)
@@ -198,6 +199,22 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("/api/assignments", a.assignmentsCreate)
 	mux.HandleFunc("/api/class/join", a.classJoin)
 	mux.HandleFunc("/api/assignment/start", a.assignmentStart)
+	mux.HandleFunc("/phong", a.roomPage)
+	mux.HandleFunc("/api/rooms/create", a.roomCreate)
+	mux.HandleFunc("/api/rooms/join", a.roomJoin)
+	mux.HandleFunc("/api/rooms/state", a.roomState)
+	mux.HandleFunc("/api/rooms/start", a.roomStart)
+	mux.HandleFunc("/api/rooms/close", a.roomClose)
+	mux.HandleFunc("/api/rooms/submit", a.roomSubmit)
+	mux.HandleFunc("/api/rooms/list", a.roomsList)
+	mux.HandleFunc("/api/rooms/qr", a.roomQR)
+	mux.HandleFunc("/api/duels/create", a.duelCreate)
+	mux.HandleFunc("/api/duels/join", a.duelJoin)
+	mux.HandleFunc("/api/duels/state", a.duelState)
+	mux.HandleFunc("/api/duels/answer", a.duelAnswer)
+	mux.HandleFunc("/api/duels/hotseat", a.hotseatCreate)
+	mux.HandleFunc("/api/duels/hotseat/submit", a.hotseatSubmit)
+	mux.HandleFunc("/api/arena/leaderboard", a.arenaLeaderboard)
 	mux.HandleFunc("/api/backup/export", a.backupExport)
 	mux.HandleFunc("/api/backup/import", a.backupImport)
 	return mux
@@ -1107,6 +1124,7 @@ type backupData struct {
 	ListeningLog      map[string][]ListeningRec        `json:"listening_log,omitempty"`
 	Classes           []Classroom                      `json:"classes,omitempty"`
 	Assignments       []Assignment                     `json:"assignments,omitempty"`
+	ArenaScores       []ArenaScore                     `json:"arena_scores,omitempty"`
 }
 
 func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
@@ -1117,7 +1135,8 @@ func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
 		WrongBook: map[string][]WrongEntry{}, Marked: map[string][]string{},
 		FlashProgress: map[string]map[string]FlashState{}, ListeningLog: map[string][]ListeningRec{},
 		PersonalQuestions: a.store.PersonalQuestions,
-		Classes:           a.store.Classes, Assignments: a.store.Assignments}
+		Classes:           a.store.Classes, Assignments: a.store.Assignments,
+		ArenaScores: a.store.ArenaScores}
 	for _, s := range a.store.Students {
 		if studentID == "" || s.ID == studentID {
 			b.Students = append(b.Students, s)
@@ -1161,6 +1180,7 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 		a.store.ListeningLog = in.Data.ListeningLog
 		a.store.Classes = in.Data.Classes
 		a.store.Assignments = in.Data.Assignments
+		a.store.ArenaScores = in.Data.ArenaScores
 	} else {
 		studentIDs := map[string]bool{}
 		for _, s := range a.store.Students {
