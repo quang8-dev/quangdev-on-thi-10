@@ -24,6 +24,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -41,7 +42,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 
-// QuangDev Ôn Thi 10 v0.4 — bản Android cho học sinh, offline hoàn toàn.
+// QuangDev Ôn Thi 10 v0.6 — bản Android cho học sinh, offline hoàn toàn.
 // Dữ liệu nhúng trong assets (topics.json + questions.json, cùng schema bản Windows).
 // Tiến độ lưu SharedPreferences; xuất/nhập JSON đồng bộ với Windows (xem màn Đồng bộ).
 
@@ -88,6 +89,8 @@ class MainActivity : Activity() {
     private var review = JSONObject()           // questionId -> {nextReview: epochDay, stage: 0..2} ôn ngắt quãng 1/3/7 ngày
     private var flashProgress = JSONObject()    // v0.3 cardId -> {stage, known, nextReview: epochDay, reviews}
     private var listeningLog = JSONArray()      // v0.3 lịch sử nghe {item_id, mode, ratio, at}
+    private var essayLog = JSONArray()          // v0.6 lịch sử bài văn đã chấm
+    private var speakingLog = JSONArray()       // v0.6 lịch sử luyện nói
     private var studentName = ""
     // v0.4: hồ sơ lộ trình (tiến độ cũ chưa có: mặc định trống/8 điểm)
     private var examDate = ""
@@ -226,6 +229,8 @@ class MainActivity : Activity() {
             review = o.optJSONObject("review") ?: JSONObject()   // tiến độ cũ (v0.1) chưa có: mặc định trống
             flashProgress = o.optJSONObject("flash") ?: JSONObject()       // v0.3, cũ chưa có: trống
             listeningLog = o.optJSONArray("listening") ?: JSONArray()      // v0.3, cũ chưa có: trống
+            essayLog = o.optJSONArray("essay_log") ?: JSONArray()          // v0.6, cũ chưa có: trống
+            speakingLog = o.optJSONArray("speaking_log") ?: JSONArray()    // v0.6, cũ chưa có: trống
             studentName = o.optString("student_name")
             examDate = o.optString("exam_date")
             targetToan = o.optDouble("target_toan"); targetVan = o.optDouble("target_van")
@@ -243,6 +248,7 @@ class MainActivity : Activity() {
         o.put("topic_stats", topicStats); o.put("student_name", studentName)
         o.put("review", review)
         o.put("flash", flashProgress); o.put("listening", listeningLog)
+        o.put("essay_log", essayLog); o.put("speaking_log", speakingLog)
         o.put("exam_date", examDate)
         o.put("target_toan", targetToan); o.put("target_van", targetVan); o.put("target_anh", targetAnh)
         o.put("daily_goal_min", dailyGoalMin); o.put("reminder_at", reminderAt)
@@ -409,6 +415,8 @@ class MainActivity : Activity() {
         root.addView(tv("Học thuộc & nghe", 17f, navy, true)); root.addView(space(8))
         root.addView(btn("🃏 Flashcard — công thức Toán • từ vựng Anh • dẫn chứng Văn (ôn 1/3/7 ngày)") { showFlashHome() })
         root.addView(btn("🎧 Nghe tiếng Anh — chép chính tả + điền từ (giọng đọc của máy)", false) { showListeningHome() })
+        root.addView(btn("✍️ Chấm bài văn theo tiêu chí — Gemini AI (cần key/mạng) hoặc offline theo rubric") { showEssayHome() })
+        root.addView(btn("🎤 Luyện nói tiếng Anh — nghe mẫu, ghi âm, chấm phát âm từng từ", false) { showSpeakingHome() })
         root.addView(btn("🖨 Sổ tay công thức & phiếu bài tập — in/chia sẻ (đáp án trang cuối)", false) { showPrintHome() })
         root.addView(space(4))
         root.addView(tv("Ôn lại & theo dõi", 17f, navy, true)); root.addView(space(8))
@@ -427,7 +435,7 @@ class MainActivity : Activity() {
         root.addView(btn("🔄 Đồng bộ tiến độ với máy tính (Windows)", false) { showSync() })
         root.addView(btn("👤 Tên học sinh" + if (studentName.isNotBlank()) ": $studentName" else "", false) { editName() })
         root.addView(space(6))
-        root.addView(tv("QuangDev Ôn Thi 10 v0.5 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
+        root.addView(tv("QuangDev Ôn Thi 10 v0.6 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
             12f, muted))
     }
 
@@ -1320,7 +1328,7 @@ class MainActivity : Activity() {
     // nút nhập file này thì vẫn xem/lưu trữ được, và nhập ngược vào điện thoại luôn được.
     private fun exportJson(): String {
         val o = JSONObject()
-        o.put("app", "QuangDevOnThi10"); o.put("version", "0.5"); o.put("source", "android")
+        o.put("app", "QuangDevOnThi10"); o.put("version", "0.6"); o.put("source", "android")
         o.put("exported_at", isoTime(System.currentTimeMillis()))
         val st = JSONObject()
         st.put("id", "android"); st.put("name", studentName.ifBlank { "Học sinh (điện thoại)" })
@@ -1347,6 +1355,8 @@ class MainActivity : Activity() {
         o.put("topic_stats", topicStats)
         o.put("review", review)   // lịch ôn ngắt quãng (nextReview epochDay + stage)
         o.put("flash", flashProgress); o.put("listening", listeningLog)
+        o.put("essay_log", JSONObject().put("android", essayLog))
+        o.put("speaking_log", JSONObject().put("android", speakingLog))
         o.put("exam_date", examDate)
         o.put("target_toan", targetToan); o.put("target_van", targetVan); o.put("target_anh", targetAnh)
         o.put("daily_goal_min", dailyGoalMin); o.put("reminder_at", reminderAt)  // v0.3
@@ -1416,6 +1426,27 @@ class MainActivity : Activity() {
             if (curSt == null || incSt.optInt("reviews") > curSt.optInt("reviews"))
                 flashProgress.put(cid, incSt)
         }
+        // v0.6: gộp lịch sử bài văn/luyện nói (map Windows hoặc mảng Android)
+        fun mergeLog(incoming: JSONArray?, target: JSONArray, keyOf: (JSONObject) -> String) {
+            if (incoming == null) return
+            val seen = (0 until target.length()).mapNotNull { target.optJSONObject(it) }
+                .map(keyOf).toMutableSet()
+            for (i in 0 until incoming.length()) {
+                val rec = incoming.optJSONObject(i) ?: continue
+                if (seen.add(keyOf(rec))) target.put(rec)
+            }
+        }
+        fun flattenLog(v: Any?): JSONArray? = when (v) {
+            is JSONArray -> v
+            is JSONObject -> JSONArray().also { out -> for (sid in v.keys()) {
+                val arr = v.optJSONArray(sid) ?: continue
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { out.put(it) } } }
+            else -> null
+        }
+        mergeLog(flattenLog(o.opt("essay_log")), essayLog) {
+            it.optString("prompt") + it.optLong("at") + it.optString("essay").take(40) }
+        mergeLog(flattenLog(o.opt("speaking_log")), speakingLog) {
+            it.optString("item_id") + it.optLong("at") + it.optString("heard") }
         if (examDate.isBlank()) examDate = o.optString("exam_date")
         if (targetToan == 0.0) targetToan = o.optDouble("target_toan")
         if (targetVan == 0.0) targetVan = o.optDouble("target_van")
@@ -1569,6 +1600,19 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == reqSpeech) {
+            if (resultCode == RESULT_OK) {
+                val heard = data?.getStringArrayListExtra(
+                    android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: ""
+                if (heard.isNotBlank()) {
+                    pendingSpeakHeard?.setText(heard)
+                    scoreSpeakingNow()
+                } else Toast.makeText(this, "Không nghe rõ — đọc to, rõ rồi thử lại nhé.",
+                    Toast.LENGTH_LONG).show()
+            } else Toast.makeText(this, "Đã hủy ghi âm hoặc máy không nhận dạng được " +
+                "(dịch vụ nhận dạng thường cần mạng).", Toast.LENGTH_LONG).show()
+            return
+        }
         if (resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
         try {
@@ -2502,6 +2546,622 @@ class MainActivity : Activity() {
         }
     }
 
+
+    // ================= v0.6: Chấm bài văn + Luyện nói tiếng Anh =================
+    // Chấm văn: Gemini nếu học sinh/phụ huynh tự nhập API key trong app
+    // (lưu mã hoá AES-GCM bằng khóa AndroidKeyStore, không hiện lại, cần
+    // mạng) hoặc chấm offline theo rubric tự chấm + kiểm tra cơ bản;
+    // hoặc xuất/chia sẻ bài. Luyện nói: TTS + SpeechRecognizer của
+    // Android (quyền micro chỉ xin khi bấm ghi; app không lưu bản ghi,
+    // giọng nói đi tới dịch vụ nhận dạng của máy, thường cần mạng).
+
+    private data class EssayPromptKt(val id: String, val kind: String, val title: String,
+        val text: String, val words: String)
+    private data class SpeakingItemKt(val id: String, val topic: String, val title: String,
+        val text: String, val vi: String)
+
+    private val essayPromptsKt = listOf(
+        EssayPromptKt("de-xh-01","nghi-luan-xa-hoi","Ý nghĩa của lòng biết ơn","Viết bài văn nghị luận trình bày suy nghĩ của em về ý nghĩa của lòng biết ơn trong cuộc sống.","400–600 chữ"),
+        EssayPromptKt("de-xh-02","nghi-luan-xa-hoi","Tác hại của việc nghiện điện thoại","Viết bài văn nghị luận về tác hại của việc học sinh sử dụng điện thoại quá mức và cách khắc phục.","400–600 chữ"),
+        EssayPromptKt("de-xh-03","nghi-luan-xa-hoi","Tinh thần vượt khó","Viết bài văn nghị luận về vai trò của tinh thần vượt khó đối với học sinh trong học tập và cuộc sống.","400–600 chữ"),
+        EssayPromptKt("de-xh-04","nghi-luan-xa-hoi","Bảo vệ môi trường sống quanh em","Viết bài văn nghị luận trình bày suy nghĩ về trách nhiệm của học sinh trong việc bảo vệ môi trường.","400–600 chữ"),
+        EssayPromptKt("de-vh-01","nghi-luan-van-hoc","Tình đồng chí trong bài thơ Đồng chí","Phân tích tình đồng chí của người lính trong bài thơ \"Đồng chí\" của Chính Hữu.","400–600 chữ"),
+        EssayPromptKt("de-vh-02","nghi-luan-van-hoc","Vẻ đẹp người lao động trong Đoàn thuyền đánh cá","Cảm nhận của em về vẻ đẹp của người lao động và thiên nhiên trong bài thơ \"Đoàn thuyền đánh cá\" của Huy Cận.","400–600 chữ"),
+        EssayPromptKt("de-vh-03","nghi-luan-van-hoc","Nhân vật ông Hai (Làng)","Phân tích diễn biến tâm trạng của nhân vật ông Hai trong truyện ngắn \"Làng\" của Kim Lân.","400–600 chữ"),
+        EssayPromptKt("de-dv-01","doan-van","Đoạn văn: vai trò của sách","Viết đoạn văn (khoảng 200 chữ) trình bày suy nghĩ về vai trò của sách đối với học sinh.","khoảng 200 chữ"),
+        EssayPromptKt("de-dv-02","doan-van","Đoạn văn: tình bạn đẹp","Viết đoạn văn (khoảng 200 chữ) nêu suy nghĩ của em về một tình bạn đẹp.","khoảng 200 chữ"),
+        EssayPromptKt("de-dv-03","doan-van","Đoạn văn: học từ thất bại","Viết đoạn văn (khoảng 200 chữ) về bài học em rút ra từ một lần thất bại.","khoảng 200 chữ")
+    )
+    private val speakingItemsKt = listOf(
+        SpeakingItemKt("spk-01","Trường học","My school","My school is not far from my house, so I usually walk there with my friends.","Trường em không xa nhà nên em thường đi bộ tới trường cùng bạn."),
+        SpeakingItemKt("spk-02","Trường học","Favourite subject","English is my favourite subject because it helps me talk to people from other countries.","Tiếng Anh là môn em thích nhất vì giúp em nói chuyện với người nước ngoài."),
+        SpeakingItemKt("spk-03","Trường học","After school","After school, I often play football with my classmates in the school yard.","Sau giờ học, em thường đá bóng với bạn cùng lớp ở sân trường."),
+        SpeakingItemKt("spk-04","Trường học","Exam preparation","I am preparing for the entrance exam, so I study a little every day.","Em đang ôn thi vào lớp mười nên ngày nào em cũng học một ít."),
+        SpeakingItemKt("spk-05","Gia đình","My family","There are four people in my family: my parents, my younger sister and me.","Gia đình em có bốn người: bố mẹ, em gái và em."),
+        SpeakingItemKt("spk-06","Gia đình","Weekend at home","At the weekend, my family often cooks together and watches a film in the evening.","Cuối tuần, gia đình em thường nấu ăn cùng nhau và xem phim vào buổi tối."),
+        SpeakingItemKt("spk-07","Gia đình","Helping parents","I help my mother wash the dishes and clean the house every day.","Em giúp mẹ rửa bát và dọn nhà mỗi ngày."),
+        SpeakingItemKt("spk-08","Sở thích","Reading books","I love reading books because every story teaches me something new about life.","Em thích đọc sách vì mỗi câu chuyện dạy em điều mới về cuộc sống."),
+        SpeakingItemKt("spk-09","Sở thích","Music","Listening to music helps me relax after a long day at school.","Nghe nhạc giúp em thư giãn sau một ngày dài ở trường."),
+        SpeakingItemKt("spk-10","Sở thích","Playing sports","Playing sports keeps me healthy and makes me feel happy and strong.","Chơi thể thao giúp em khỏe mạnh, vui vẻ và mạnh mẽ."),
+        SpeakingItemKt("spk-11","Môi trường","Protecting the environment","We should protect the environment by planting more trees and saving water.","Chúng ta nên bảo vệ môi trường bằng cách trồng thêm cây và tiết kiệm nước."),
+        SpeakingItemKt("spk-12","Môi trường","Plastic bags","Using fewer plastic bags is a simple way to keep our town clean.","Dùng ít túi ni lông hơn là cách đơn giản để giữ thị trấn sạch đẹp."),
+        SpeakingItemKt("spk-13","Môi trường","Clean air","Trees give us clean air and shade on hot summer days.","Cây xanh cho chúng ta không khí sạch và bóng mát vào những ngày hè nóng."),
+        SpeakingItemKt("spk-14","Công nghệ","The Internet","The Internet helps students find information and learn new skills quickly.","Internet giúp học sinh tìm thông tin và học kỹ năng mới nhanh chóng."),
+        SpeakingItemKt("spk-15","Công nghệ","Smartphones","Smartphones are useful, but we should not spend too much time on them.","Điện thoại thông minh rất hữu ích, nhưng chúng ta không nên dùng quá nhiều."),
+        SpeakingItemKt("spk-16","Công nghệ","Online learning","Online lessons allow me to review difficult topics at home.","Bài học trực tuyến giúp em ôn lại những chủ đề khó ở nhà."),
+        SpeakingItemKt("spk-17","Quê hương","My hometown","My hometown is a small town with green fields and friendly people.","Quê em là một thị trấn nhỏ với cánh đồng xanh và những người thân thiện."),
+        SpeakingItemKt("spk-18","Quê hương","Tet holiday","During Tet, families gather together, cook special food and visit relatives.","Dịp Tết, các gia đình sum họp, nấu món ăn đặc biệt và thăm họ hàng."),
+        SpeakingItemKt("spk-19","Quê hương","Traffic in the city","Traffic in big cities is busy, so people should drive carefully.","Giao thông ở thành phố lớn rất đông, nên mọi người cần lái xe cẩn thận."),
+        SpeakingItemKt("spk-20","Ước mơ","My dream job","In the future, I want to become a teacher and help children love learning.","Tương lai em muốn trở thành giáo viên và giúp trẻ em yêu việc học."),
+        SpeakingItemKt("spk-21","Ước mơ","Learning English","If I speak English well, I will have more chances to study abroad.","Nếu em nói tiếng Anh tốt, em sẽ có nhiều cơ hội du học hơn."),
+        SpeakingItemKt("spk-22","Sức khỏe","Healthy habits","Eating vegetables, drinking enough water and sleeping early keep us healthy.","Ăn rau, uống đủ nước và ngủ sớm giúp chúng ta khỏe mạnh."),
+        SpeakingItemKt("spk-23","Sức khỏe","Morning exercise","I get up early and do exercise in the park every morning.","Em dậy sớm và tập thể dục ở công viên mỗi buổi sáng."),
+        SpeakingItemKt("spk-24","Du lịch","A trip to the beach","Last summer, my family travelled to the beach and swam in the clear blue sea.","Mùa hè trước, gia đình em đi biển và bơi trong làn nước xanh trong.")
+    )
+    // id, tên, điểm tối đa, 3 mục rubric tự chấm (khớp bản Windows)
+    private val essayCriteriaKt = listOf(
+        arrayOf("noi-dung", "Nội dung & luận điểm", "3",
+            "Bài trả lời đúng trọng tâm đề, không lạc đề",
+            "Có luận điểm/ý chính rõ ràng, các ý phụ bám luận điểm",
+            "Có phân tích/bình luận, không chỉ kể lại hay liệt kê"),
+        arrayOf("cau-truc", "Cấu trúc bài", "2",
+            "Mở bài giới thiệu được vấn đề/tác phẩm",
+            "Thân bài chia đoạn theo ý, đoạn nào cũng có câu chủ đề",
+            "Kết bài khẳng định lại ý chính, không cụt"),
+        arrayOf("dan-chung", "Dẫn chứng", "2",
+            "Có dẫn chứng/ví dụ cụ thể, không nói chung chung",
+            "Dẫn chứng đúng, tiêu biểu, gắn với luận điểm",
+            "Sau dẫn chứng có câu phân tích ý nghĩa"),
+        arrayOf("dien-dat", "Diễn đạt & liên kết", "2",
+            "Câu văn rõ nghĩa, không cụt/lủng củng",
+            "Có từ nối liên kết giữa các câu/đoạn (trước hết, bên cạnh đó, vì vậy…)",
+            "Không lặp đi lặp lại một từ/một kiểu câu"),
+        arrayOf("chinh-ta", "Chính tả & trình bày", "1",
+            "Hầu như không sai chính tả",
+            "Viết hoa đầu câu/tên riêng và dấu câu đúng",
+            "Chia đoạn rõ, không viết một khối dài không ngắt")
+    )
+
+    // ---- API key Gemini lưu mã hoá bằng AndroidKeyStore (AES-GCM) ----
+    private fun geminiKeyAlias() = "quangdev-onthi10-gemini"
+    private fun geminiSecretKey(): javax.crypto.SecretKey {
+        val ks = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getEntry(geminiKeyAlias(), null) as? java.security.KeyStore.SecretKeyEntry)?.let { return it.secretKey }
+        val gen = javax.crypto.KeyGenerator.getInstance(
+            android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        gen.init(android.security.keystore.KeyGenParameterSpec.Builder(geminiKeyAlias(),
+            android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
+                android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256).build())
+        return gen.generateKey()
+    }
+    private fun saveGeminiKeyKt(key: String) {
+        val prefs = getSharedPreferences("onthi10-secrets", MODE_PRIVATE)
+        if (key.isBlank()) { prefs.edit().remove("gemini_key_enc").apply(); return }
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, geminiSecretKey())
+        val enc = android.util.Base64.encodeToString(cipher.iv, android.util.Base64.NO_WRAP) + ":" +
+            android.util.Base64.encodeToString(
+                cipher.doFinal(key.toByteArray(Charsets.UTF_8)), android.util.Base64.NO_WRAP)
+        prefs.edit().putString("gemini_key_enc", enc).apply()
+    }
+    private fun loadGeminiKeyKt(): String {
+        val enc = getSharedPreferences("onthi10-secrets", MODE_PRIVATE)
+            .getString("gemini_key_enc", null) ?: return ""
+        return try {
+            val parts = enc.split(":")
+            val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, geminiSecretKey(),
+                javax.crypto.spec.GCMParameterSpec(128,
+                    android.util.Base64.decode(parts[0], android.util.Base64.NO_WRAP)))
+            String(cipher.doFinal(android.util.Base64.decode(parts[1], android.util.Base64.NO_WRAP)),
+                Charsets.UTF_8)
+        } catch (e: Exception) { "" }
+    }
+
+    private fun countMarkersKt(lower: String, markers: List<String>) =
+        markers.sumOf { lower.split(it).size - 1 }
+
+    // Chấm offline rút gọn cùng nguyên tắc bản Windows: dấu hiệu đo được
+    // trộn 40% rubric tự chấm. Trả text kết quả + tổng điểm.
+    private fun gradeEssayOfflineKt(kind: String, essay: String,
+            rubric: Map<String, List<Boolean>>): Pair<Double, String> {
+        val paras = essay.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+        val words = essay.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val lower = essay.lowercase(Locale.ROOT)
+        val targetMin = if (kind == "doan-van") 150 else 350
+        val lengthRatio = min(1.0, words.size.toDouble() / targetMin)
+        val nConn = countMarkersKt(lower, listOf("trước hết", "đầu tiên", "thứ nhất", "thứ hai",
+            "bên cạnh đó", "ngoài ra", "hơn nữa", "tuy nhiên", "mặt khác", "vì vậy", "do đó",
+            "đặc biệt", "tóm lại", "như vậy", "có thể nói", "thật vậy"))
+        val nEvidence = countMarkersKt(lower, listOf("ví dụ", "chẳng hạn", "dẫn chứng", "tiêu biểu",
+            "cụ thể là", "số liệu", "thống kê", "trong tác phẩm", "chi tiết", "hình ảnh",
+            "câu thơ", "nhân vật", "minh chứng"))
+        val nAnalysis = countMarkersKt(lower, listOf("điều đó cho thấy", "qua đó", "ý nghĩa",
+            "thể hiện", "khẳng định", "bài học", "nhận thức", "giúp em hiểu", "là minh chứng"))
+        val sentences = max(1, essay.split(Regex("[.!?…]+")).count { it.trim().split(Regex("\\s+")).size >= 2 })
+        val avgSent = words.size.toDouble() / sentences
+        val hasIntro = paras.isNotEmpty() && paras[0].split(Regex("\\s+")).size >= 25
+        val hasConclusion = paras.isNotEmpty() && countMarkersKt(paras.last().lowercase(Locale.ROOT),
+            listOf("tóm lại", "như vậy", "kết lại", "có thể khẳng định", "bản thân em", "em sẽ",
+                "chúng ta cần", "mỗi học sinh cần")) > 0
+        val repeats = words.map { it.lowercase(Locale.ROOT).trim('.', ',', ';', ':', '!', '?') }
+            .zipWithNext().count { it.first == it.second && it.first.isNotEmpty() }
+        val issues = repeats + if (essay.trim().lastOrNull() in listOf('.', '!', '?', '…')) 0 else 1
+        val wantParas = if (kind == "doan-van") 1.0 else 4.0
+        var paraRatio = min(1.0, paras.size / wantParas)
+        if (kind == "doan-van" && paras.size > 2) paraRatio = 0.6
+        val ratio = mutableMapOf(
+            "noi-dung" to 0.45 * lengthRatio + 0.3 * min(1.0, nAnalysis / 3.0) + 0.25 * min(1.0, avgSent / 14),
+            "cau-truc" to 0.5 * paraRatio + (if (hasIntro) 0.25 else 0.0) + (if (hasConclusion) 0.25 else 0.0),
+            "dan-chung" to 0.65 * min(1.0, nEvidence / 4.0) + 0.35 * min(1.0, nAnalysis / 3.0),
+            "dien-dat" to 0.6 * min(1.0, nConn / 5.0) + 0.4 * (if (avgSent in 7.0..32.0) 1.0 else 0.55),
+            "chinh-ta" to 1.0 - min(0.8, issues * 0.18))
+        val sb = StringBuilder()
+        var total = 0.0
+        for (c in essayCriteriaKt) {
+            val maxPts = c[2].toDouble()
+            var r = ratio[c[0]] ?: 0.0
+            val ticks = rubric[c[0]]
+            if (!ticks.isNullOrEmpty()) r = 0.6 * r + 0.4 * (ticks.count { it } / 3.0)
+            val score = round(r * maxPts * 100) / 100
+            total += score
+            sb.append("• ${c[1]}: $score/$maxPts")
+            if (!ticks.isNullOrEmpty()) sb.append(" (tự chấm đạt ${ticks.count { it }}/3 mục)")
+            sb.append("\n")
+        }
+        total = round(total * 100) / 100
+        sb.append("\nBài dài ${words.size} chữ, ${paras.size} đoạn, $sentences câu; " +
+            "từ nối $nConn chỗ, dấu hiệu dẫn chứng $nEvidence, phân tích $nAnalysis.\n")
+        if (words.size < targetMin) sb.append("⚠️ Bài hơi ngắn — nên viết khoảng $targetMin chữ trở lên cho dạng này.\n")
+        if (kind != "doan-van" && paras.size < 3) sb.append("⚠️ Nên có ít nhất 3 đoạn (mở – thân – kết).\n")
+        if (kind == "doan-van" && paras.size > 1) sb.append("⚠️ Đoạn văn khoảng 200 chữ thường viết thành MỘT đoạn.\n")
+        if (nEvidence == 0) sb.append("⚠️ Chưa thấy dẫn chứng/ví dụ cụ thể — bổ sung ví dụ hoặc chi tiết tác phẩm.\n")
+        if (nConn < 2) sb.append("⚠️ Ít từ nối — thêm: trước hết, bên cạnh đó, tuy nhiên, vì vậy, tóm lại…\n")
+        if (repeats > 0) sb.append("⚠️ Có $repeats chỗ lặp từ liên tiếp — kiểm tra lại.\n")
+        sb.append("\nĐiểm offline tham khảo để tự sửa bài. Có API key Gemini + mạng sẽ được " +
+            "chấm sâu từng tiêu chí, gợi ý sửa từng đoạn và bài mẫu cải thiện.")
+        return total to sb.toString()
+    }
+
+    private fun essayGeminiPromptKt(kind: String, prompt: String, essay: String): String {
+        val kindName = when (kind) {
+            "nghi-luan-van-hoc" -> "Nghị luận văn học"
+            "doan-van" -> "Đoạn văn (khoảng 200 chữ)"
+            else -> "Nghị luận xã hội"
+        }
+        val crit = essayCriteriaKt.joinToString("\n") { "- ${it[0]} (${it[1]}): tối đa ${it[2]} điểm" }
+        return "Bạn là giáo viên Ngữ văn lớp 9 tại Việt Nam, chấm bài ôn thi vào lớp 10.\n" +
+            "Dạng bài: $kindName.\nĐề bài: $prompt\n\nTiêu chí chấm (thang 10):\n$crit\n\n" +
+            "Bài làm của học sinh (giữa hai dòng ---):\n---\n$essay\n---\n\n" +
+            "Hãy chấm nghiêm túc nhưng khích lệ, chỉ dựa trên bài làm. Chỉ trả về JSON thuần " +
+            "(không markdown), đúng cấu trúc: {\"criteria\":[{\"id\":\"noi-dung\",\"score\":2.5," +
+            "\"comment\":\"nhận xét ngắn\"}, ... đủ 5 tiêu chí đúng id ở trên, score không vượt tối đa]," +
+            "\"comment\":\"nhận xét chung\",\"strengths\":[\"...\"],\"improvements\":[\"...\"]," +
+            "\"paragraph_tips\":[{\"paragraph\":1,\"tip\":\"gợi ý sửa đoạn 1\"}]," +
+            "\"improved_essay\":\"bài mẫu cải thiện viết lại từ chính ý của học sinh\"}"
+    }
+
+    // Gọi Gemini trên luồng nền; onDone nhận (tổng điểm, text kết quả) hoặc lỗi rõ ràng.
+    private fun gradeEssayGeminiKt(kind: String, prompt: String, essay: String,
+            onDone: (Double?, String) -> Unit) {
+        val key = loadGeminiKeyKt()
+        if (key.isBlank()) {
+            onDone(null, "Chưa nhập API key Gemini trong app. Bấm \"Nhập API key Gemini\" " +
+                "(key lưu mã hoá trên điện thoại này, cần mạng khi chấm), hoặc chấm offline theo rubric.")
+            return
+        }
+        Thread {
+            try {
+                val body = JSONObject()
+                    .put("contents", JSONArray().put(JSONObject().put("parts",
+                        JSONArray().put(JSONObject().put("text", essayGeminiPromptKt(kind, prompt, essay))))))
+                    .put("generationConfig", JSONObject().put("temperature", 0.4)
+                        .put("responseMimeType", "application/json"))
+                val conn = java.net.URL(
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent")
+                    .openConnection() as java.net.HttpURLConnection
+                conn.requestMethod = "POST"; conn.connectTimeout = 30000; conn.readTimeout = 90000
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("x-goog-api-key", key)
+                conn.doOutput = true
+                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                val raw = (if (code == 200) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                if (code != 200) {
+                    val msg = try { JSONObject(raw).optJSONObject("error")?.optString("message") ?: "" }
+                        catch (e: Exception) { "" }
+                    val friendly = when (code) {
+                        400, 401, 403 -> "Gemini từ chối (API key sai/hết quyền): $msg"
+                        429 -> "Gemini hết hạn mức miễn phí tạm thời (429) — chờ một lúc rồi thử lại. $msg"
+                        else -> "Gemini lỗi $code: $msg"
+                    }
+                    handler.post { onDone(null, friendly) }
+                    return@Thread
+                }
+                val text = JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)
+                    ?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)
+                    ?.optString("text") ?: ""
+                val jsonText = text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1)
+                val g = JSONObject(jsonText)
+                val byId = mutableMapOf<String, JSONObject>()
+                val critArr = g.optJSONArray("criteria") ?: JSONArray()
+                for (i in 0 until critArr.length()) {
+                    val c = critArr.optJSONObject(i) ?: continue
+                    byId[c.optString("id")] = c
+                }
+                val sb = StringBuilder(); var total = 0.0
+                for (c in essayCriteriaKt) {
+                    val maxPts = c[2].toDouble()
+                    val got = byId[c[0]]
+                    val score = if (got == null) 0.0
+                        else round(min(maxPts, max(0.0, got.optDouble("score"))) * 100) / 100
+                    total += score
+                    sb.append("• ${c[1]}: $score/$maxPts — ${got?.optString("comment") ?: "Gemini không chấm tiêu chí này"}\n")
+                }
+                total = round(total * 100) / 100
+                sb.append("\nNhận xét chung: ${g.optString("comment")}\n")
+                fun listText(name: String, title: String) {
+                    val arr = g.optJSONArray(name) ?: return
+                    if (arr.length() == 0) return
+                    sb.append("\n$title\n")
+                    for (i in 0 until arr.length()) sb.append("- ${arr.optString(i)}\n")
+                }
+                listText("strengths", "Điểm mạnh:"); listText("improvements", "Cần sửa:")
+                val tips = g.optJSONArray("paragraph_tips")
+                if (tips != null && tips.length() > 0) {
+                    sb.append("\nGợi ý sửa từng đoạn:\n")
+                    for (i in 0 until tips.length()) {
+                        val t = tips.optJSONObject(i) ?: continue
+                        sb.append("- Đoạn ${t.optInt("paragraph")}: ${t.optString("tip")}\n")
+                    }
+                }
+                val improved = g.optString("improved_essay")
+                if (improved.isNotBlank()) sb.append("\nBài mẫu cải thiện:\n$improved\n")
+                sb.append("\nĐiểm do Gemini chấm — tham khảo để sửa bài, không thay điểm của giáo viên.")
+                handler.post { onDone(total, sb.toString()) }
+            } catch (e: Exception) {
+                handler.post { onDone(null,
+                    "Không gọi được Gemini (kiểm tra mạng): ${e.message}. Hoặc chấm offline theo rubric.") }
+            }
+        }.start()
+    }
+
+    private fun showEssayHome() {
+        clear { showHome() }
+        header("✍️ Chấm bài văn theo tiêu chí",
+            "5 tiêu chí: nội dung • cấu trúc • dẫn chứng • diễn đạt • chính tả (thang 10).\n" +
+            "Gemini AI: cần API key tự nhập trong app (lưu mã hoá trên máy) + mạng.\n" +
+            "Offline: chấm theo rubric tự chấm + kiểm tra độ dài/cấu trúc, không cần key/mạng.")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        val keyCard = card()
+        keyCard.addView(tv("API key Gemini: " +
+            if (loadGeminiKeyKt().isNotBlank()) "đã nhập ✓ (lưu mã hoá AndroidKeyStore, không hiện lại)"
+            else "chưa nhập — vẫn chấm offline được", 15f, navy, true))
+        keyCard.addView(space(6))
+        keyCard.addView(btn("🔑 Nhập / xoá API key Gemini", false) {
+            val et = EditText(this)
+            et.hint = "Dán API key (để trống + Lưu = xoá key)"
+            et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            AlertDialog.Builder(this).setTitle("API key Gemini của bạn").setView(et)
+                .setMessage("Key chỉ lưu mã hoá trên điện thoại này và chỉ gửi tới Google Gemini " +
+                    "khi chấm bài. Cần mạng khi chấm bằng AI.")
+                .setPositiveButton("Lưu (mã hoá)") { _, _ ->
+                    try { saveGeminiKeyKt(et.text.toString().trim()) }
+                    catch (e: Exception) {
+                        Toast.makeText(this, "Không lưu được key: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                    showEssayHome()
+                }.setNegativeButton("Hủy", null).show()
+        })
+        root.addView(keyCard)
+        root.addView(tv("Chọn đề mẫu để viết/chấm", 17f, navy, true)); root.addView(space(8))
+        for (p in essayPromptsKt) {
+            root.addView(btn("${p.title} — ${p.words}", false) { showEssayWrite(p) })
+        }
+        root.addView(btn("✏️ Tự nhập đề khác") {
+            showEssayWrite(EssayPromptKt("", "nghi-luan-xa-hoi", "Đề tự nhập", "", "400–600 chữ"))
+        })
+        if (essayLog.length() > 0) {
+            root.addView(space(6))
+            root.addView(tv("Lịch sử bài văn đã chấm (${essayLog.length()} bài)", 17f, navy, true))
+            root.addView(space(8))
+            for (i in essayLog.length() - 1 downTo max(0, essayLog.length() - 10)) {
+                val rec = essayLog.optJSONObject(i) ?: continue
+                root.addView(btn("${rec.optDouble("total")}/10 • ${rec.optString("source")} • " +
+                    rec.optString("prompt").take(60), false) {
+                    AlertDialog.Builder(this).setTitle("Bài đã chấm: ${rec.optDouble("total")}/10")
+                        .setMessage("Đề: ${rec.optString("prompt")}\n\n${rec.optString("result")}\n\n" +
+                            "Bài làm:\n${rec.optString("essay")}")
+                        .setPositiveButton("Đóng", null).show()
+                })
+            }
+        }
+    }
+
+    private fun showEssayWrite(p: EssayPromptKt) {
+        clear { showEssayHome() }
+        header("✍️ ${p.title}", "Dạng bài gợi ý độ dài: ${p.words}")
+        root.addView(btn("⬅ Danh sách đề", false) { showEssayHome() })
+        val c = card()
+        c.addView(tv("Đề bài", 15f, navy, true)); c.addView(space(4))
+        val promptEt = EditText(this); promptEt.setText(p.text)
+        promptEt.hint = "Nhập đề bài…"; promptEt.minLines = 2; promptEt.maxLines = 4
+        promptEt.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        c.addView(promptEt); c.addView(space(8))
+        c.addView(tv("Bài làm của em (dán hoặc viết, chia đoạn bằng Enter)", 15f, navy, true))
+        c.addView(space(4))
+        val essayEt = EditText(this); essayEt.hint = "Viết bài văn tại đây…"
+        essayEt.minLines = 10; essayEt.maxLines = 20; essayEt.textSize = 16f
+        essayEt.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        essayEt.gravity = Gravity.TOP
+        c.addView(essayEt)
+        val wordTv = tv("0 chữ", 13f, muted); c.addView(wordTv)
+        essayEt.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(e: Editable?) {
+                val n = e.toString().trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+                wordTv.text = "$n chữ"
+            }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, n: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, n: Int) {}
+        })
+        c.addView(space(8))
+        c.addView(tv("Rubric tự chấm (tick trung thực — dùng cho chấm offline)", 15f, navy, true))
+        val checks = mutableMapOf<String, MutableList<CheckBox>>()
+        for (crit in essayCriteriaKt) {
+            c.addView(space(6))
+            c.addView(tv("${crit[1]} (tối đa ${crit[2]} điểm)", 15f, ink, true))
+            checks[crit[0]] = mutableListOf()
+            for (i in 3..5) {
+                val cb = CheckBox(this); cb.text = crit[i]; cb.textSize = 14f
+                checks[crit[0]]!!.add(cb); c.addView(cb)
+            }
+        }
+        val result = LinearLayout(this); result.orientation = LinearLayout.VERTICAL
+        fun showResult(total: Double, source: String, text: String) {
+            essayLog.put(JSONObject().put("kind", p.kind)
+                .put("prompt", promptEt.text.toString().trim())
+                .put("essay", essayEt.text.toString().trim())
+                .put("total", total).put("source", source).put("result", text)
+                .put("at", System.currentTimeMillis()))
+            while (essayLog.length() > 100) essayLog.remove(0)
+            saveProgress()
+            result.removeAllViews(); result.addView(space(8))
+            result.addView(tv("⭐ $total/10 — $source", 20f, navy, true)); result.addView(space(6))
+            result.addView(tv(text, 15f, ink))
+            result.addView(space(8))
+            result.addView(btn("↗️ Chia sẻ bài + kết quả", false) {
+                shareText("Bài văn — QuangDev Ôn Thi 10",
+                    "Đề: ${promptEt.text}\n\n${essayEt.text}\n\nKết quả chấm: $total/10 ($source)\n$text")
+            })
+        }
+        fun validEssay(): String? {
+            val essay = essayEt.text.toString().trim()
+            if (promptEt.text.toString().isBlank()) {
+                Toast.makeText(this, "Nhập đề bài trước nhé", Toast.LENGTH_LONG).show(); return null
+            }
+            if (essay.split(Regex("\\s+")).count { it.isNotEmpty() } < 30) {
+                Toast.makeText(this, "Bài còn quá ngắn (dưới 30 chữ) — viết thêm rồi chấm nhé",
+                    Toast.LENGTH_LONG).show(); return null
+            }
+            return essay
+        }
+        c.addView(space(8))
+        c.addView(btn("🤖 Chấm bằng Gemini AI (cần key + mạng)") {
+            val essay = validEssay() ?: return@btn
+            result.removeAllViews(); result.addView(tv("Đang gửi bài cho Gemini chấm…", 15f, muted))
+            gradeEssayGeminiKt(p.kind, promptEt.text.toString().trim(), essay) { total, text ->
+                if (total == null) {
+                    result.removeAllViews()
+                    result.addView(tv("⚠️ Chưa chấm được: $text", 15f, red, true))
+                } else showResult(total, "Gemini AI", text)
+            }
+        })
+        c.addView(btn("📋 Chấm offline theo rubric (không cần key/mạng)") {
+            val essay = validEssay() ?: return@btn
+            val rubric = checks.mapValues { (_, list) -> list.map { it.isChecked } }
+            val (total, text) = gradeEssayOfflineKt(p.kind, essay, rubric)
+            showResult(total, "Offline theo rubric", text)
+        })
+        c.addView(btn("↗️ Xuất / chia sẻ bài văn", false) {
+            shareText("Bài văn — QuangDev Ôn Thi 10",
+                "Đề: ${promptEt.text}\n\n${essayEt.text}")
+        })
+        c.addView(result)
+        root.addView(c)
+    }
+
+    // ---- Luyện nói: so khớp phát âm (LCS, khớp bản Windows) ----
+    private fun speakingWordsKt(s: String): List<String> {
+        val contractions = mapOf("don't" to "do not", "doesn't" to "does not", "didn't" to "did not",
+            "can't" to "cannot", "won't" to "will not", "isn't" to "is not", "aren't" to "are not",
+            "i'm" to "i am", "it's" to "it is", "i've" to "i have", "we're" to "we are",
+            "they're" to "they are", "i'll" to "i will", "you're" to "you are",
+            "that's" to "that is", "there's" to "there is", "let's" to "let us",
+            "couldn't" to "could not", "shouldn't" to "should not", "wouldn't" to "would not",
+            "haven't" to "have not")
+        val out = mutableListOf<String>()
+        for (w in normalizeWordsKt(s)) {
+            val t = w.trim('\'')
+            val exp = contractions[t]
+            if (exp != null) out.addAll(exp.split(" ")) else if (t.isNotEmpty()) out.add(t)
+        }
+        return out
+    }
+
+    // Trả về (phần trăm, danh sách từ mẫu kèm đúng/sai, từ cần luyện, từ thừa)
+    private fun scorePronunciationKt(target: String, heard: String):
+            Triple<Int, List<Pair<String, Boolean>>, Pair<List<String>, List<String>>> {
+        val want = speakingWordsKt(target); val got = speakingWordsKt(heard)
+        if (want.isEmpty()) return Triple(0, emptyList(), emptyList<String>() to emptyList())
+        val dp = Array(want.size + 1) { IntArray(got.size + 1) }
+        for (i in 1..want.size) for (j in 1..got.size) {
+            dp[i][j] = if (want[i - 1] == got[j - 1]) dp[i - 1][j - 1] + 1
+                else max(dp[i - 1][j], dp[i][j - 1])
+        }
+        val correct = BooleanArray(want.size); val usedGot = BooleanArray(got.size)
+        var i = want.size; var j = got.size
+        while (i > 0 && j > 0) {
+            when {
+                want[i - 1] == got[j - 1] -> { correct[i - 1] = true; usedGot[j - 1] = true; i--; j-- }
+                dp[i - 1][j] >= dp[i][j - 1] -> i--
+                else -> j--
+            }
+        }
+        val words = want.mapIndexed { idx, w -> w to correct[idx] }
+        val practice = words.filter { !it.second }.map { it.first }
+        val extra = got.filterIndexed { idx, _ -> !usedGot[idx] }
+        val percent = (correct.count { it } * 100.0 / want.size + 0.5).toInt()
+        return Triple(percent, words, practice to extra)
+    }
+
+    private var pendingSpeakItem: SpeakingItemKt? = null
+    private var pendingSpeakHeard: EditText? = null
+    private var pendingSpeakResult: LinearLayout? = null
+    private val reqSpeech = 103
+    private val reqMicPermission = 104
+
+    private fun showSpeakingHome() {
+        clear { showHome() }
+        header("🎤 Luyện nói tiếng Anh",
+            "Nghe câu mẫu (TTS), bấm Ghi âm rồi đọc theo — chấm % từng từ.\n" +
+            "Quyền micro chỉ xin khi bấm ghi. App không lưu bản ghi; giọng nói chỉ đi tới " +
+            "dịch vụ nhận dạng của điện thoại (thường cần mạng).")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+        var lastTopic = ""
+        for (it in speakingItemsKt) {
+            if (it.topic != lastTopic) {
+                lastTopic = it.topic
+                root.addView(space(6))
+                root.addView(tv("Chủ đề: ${it.topic}", 16f, navy, true)); root.addView(space(6))
+            }
+            root.addView(btn("${it.title} — ${speakingWordsKt(it.text).size} từ", false) {
+                showSpeakingItem(it)
+            })
+        }
+        if (speakingLog.length() > 0) {
+            root.addView(space(8))
+            root.addView(tv("Lịch sử luyện nói gần đây", 16f, navy, true)); root.addView(space(6))
+            for (i in speakingLog.length() - 1 downTo max(0, speakingLog.length() - 10)) {
+                val rec = speakingLog.optJSONObject(i) ?: continue
+                root.addView(tv("• ${rec.optInt("percent")}% — ${rec.optString("topic")} — " +
+                    "\"${rec.optString("heard")}\"", 14f, muted))
+            }
+        }
+    }
+
+    private fun showSpeakingItem(item: SpeakingItemKt) {
+        clear { showSpeakingHome() }
+        header("🎤 ${item.title}", "Chủ đề: ${item.topic}")
+        root.addView(btn("⬅ Danh sách câu mẫu", false) { showSpeakingHome() })
+        val c = card()
+        c.addView(tv(item.text, 19f, ink, true)); c.addView(space(6))
+        c.addView(tv(item.vi, 14f, muted)); c.addView(space(10))
+        val heardEt = EditText(this)
+        heardEt.hint = "Máy nghe được sẽ hiện tại đây (hoặc tự gõ câu đã đọc)"
+        heardEt.minLines = 2; heardEt.maxLines = 4
+        heardEt.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        val result = LinearLayout(this); result.orientation = LinearLayout.VERTICAL
+        pendingSpeakItem = item; pendingSpeakHeard = heardEt; pendingSpeakResult = result
+        c.addView(btn("🔊 Nghe chậm") { speakEn(item.text, 0.75f) })
+        c.addView(btn("🔊 Nghe tốc độ thường", false) { speakEn(item.text, 1.0f) })
+        c.addView(btn("🎤 Ghi âm & đọc theo") { startSpeechRecognition() })
+        c.addView(space(6)); c.addView(heardEt); c.addView(space(6))
+        c.addView(btn("✔ Chấm phát âm") { scoreSpeakingNow() })
+        c.addView(result)
+        root.addView(c)
+        val idx = speakingItemsKt.indexOf(item)
+        if (idx < speakingItemsKt.size - 1)
+            root.addView(btn("Câu tiếp →", false) { showSpeakingItem(speakingItemsKt[idx + 1]) })
+    }
+
+    private fun startSpeechRecognition() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), reqMicPermission)
+            return
+        }
+        launchRecognizer()
+    }
+
+    private fun launchRecognizer() {
+        val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+            putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Đọc to câu tiếng Anh mẫu…")
+        }
+        try {
+            startActivityForResult(intent, reqSpeech)
+        } catch (e: Exception) {
+            pendingSpeakResult?.let {
+                it.removeAllViews()
+                it.addView(tv("⚠️ Máy chưa có dịch vụ nhận dạng giọng nói (SpeechRecognizer). " +
+                    "Hãy cài/bật ứng dụng giọng nói của Google, hoặc luyện đọc theo TTS rồi " +
+                    "tự gõ câu đã đọc vào ô trên để chấm.", 15f, red, true))
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>,
+            grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == reqMicPermission) {
+            if (grantResults.isNotEmpty() &&
+                    grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                launchRecognizer()
+            } else {
+                Toast.makeText(this, "Chưa cấp quyền micro — vẫn nghe TTS đọc theo và " +
+                    "tự gõ câu đã đọc để chấm được.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun scoreSpeakingNow() {
+        val item = pendingSpeakItem ?: return
+        val heard = pendingSpeakHeard?.text?.toString()?.trim() ?: ""
+        val result = pendingSpeakResult ?: return
+        if (heard.isBlank()) {
+            Toast.makeText(this, "Chưa nghe được giọng nói nào — bấm Ghi âm đọc theo, " +
+                "hoặc gõ câu em đã đọc.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val (percent, words, practiceExtra) = scorePronunciationKt(item.text, heard)
+        val (practice, extra) = practiceExtra
+        speakingLog.put(JSONObject().put("item_id", item.id).put("topic", item.topic)
+            .put("percent", percent).put("heard", heard).put("at", System.currentTimeMillis()))
+        while (speakingLog.length() > 200) speakingLog.remove(0)
+        saveProgress()
+        result.removeAllViews(); result.addView(space(8))
+        result.addView(tv("⭐ $percent% — đúng ${words.count { it.second }}/${words.size} từ",
+            20f, navy, true))
+        result.addView(space(6))
+        result.addView(tv(words.joinToString("  ") { if (it.second) "✅${it.first}" else "❌${it.first}" },
+            16f, ink))
+        result.addView(space(6))
+        result.addView(tv(when {
+            percent >= 90 -> "Phát âm rất tốt! Thử câu tiếp theo nhé."
+            percent >= 70 -> "Khá tốt — luyện lại các từ ❌ bên dưới."
+            percent >= 40 -> "Đang tiến bộ — nghe TTS, đọc theo từng cụm ngắn rồi ghi âm lại."
+            else -> "Chưa khớp nhiều — nghe chậm, đọc to rõ từng từ, kiểm tra micro/tiếng ồn."
+        }, 15f, ink))
+        if (practice.isNotEmpty()) {
+            result.addView(space(6))
+            result.addView(tv("Từ cần luyện lại (bấm để nghe):", 15f, navy, true))
+            for (w in practice.distinct()) {
+                result.addView(btn("🔊 $w", false) { speakEn(w, 0.7f) })
+            }
+        }
+        if (extra.isNotEmpty()) {
+            result.addView(space(4))
+            result.addView(tv("Từ thừa máy nghe được: ${extra.joinToString(", ")}", 13f, muted))
+        }
+        result.addView(space(4))
+        result.addView(tv("Máy nghe được: \"$heard\"", 13f, muted))
+    }
 
 }
 

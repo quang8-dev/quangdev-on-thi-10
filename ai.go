@@ -90,40 +90,34 @@ func (a *App) offlineExplain(q Question) map[string]any {
 	return out
 }
 
-// geminiGenerate gọi Gemini sinh câu hỏi theo chuyên đề/mức độ.
-// Trả về danh sách câu CHƯA lưu (xem trước). Lỗi báo rõ, không lộ key.
-func geminiGenerate(apiKey, model string, topic Topic, level string, count int) ([]Question, error) {
+// geminiCallText gọi Gemini một lượt prompt, trả văn bản thuần.
+// Lỗi key/mạng/hạn mức báo rõ tiếng Việt, không lộ key. Dùng chung cho
+// sinh câu hỏi (v0.1) và chấm bài văn (v0.6).
+func geminiCallText(apiKey, model, prompt string, temperature float64) (string, error) {
 	if strings.TrimSpace(apiKey) == "" {
-		return nil, errors.New("chưa nhập API key Gemini (mục Trợ lý AI → nhập key của bạn)")
+		return "", errors.New("chưa nhập API key Gemini (mục Trợ lý AI → nhập key của bạn)")
 	}
 	if model == "" {
 		model = defaultGeminiModel
 	}
-	if count <= 0 || count > 20 {
-		count = 5
-	}
-	prompt := fmt.Sprintf(`Bạn là giáo viên ôn thi vào lớp 10 tại Việt Nam. Hãy tạo %d câu hỏi trắc nghiệm 4 lựa chọn môn %s, chuyên đề "%s", mức độ %s, bám chương trình lớp 9.
-Chỉ trả về JSON thuần (không markdown), dạng mảng, mỗi phần tử: {"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":"A","explanation":"lời giải ngắn gọn tiếng Việt"}.
-answer là một chữ cái A/B/C/D. Không trùng câu, đáp án đúng phân bố đều.`,
-		count, subjectNames[topic.Subject], topic.Name, levelNames[level])
 	body, _ := json.Marshal(map[string]any{
 		"contents":         []any{map[string]any{"parts": []any{map[string]any{"text": prompt}}}},
-		"generationConfig": map[string]any{"temperature": 0.7, "responseMimeType": "application/json"},
+		"generationConfig": map[string]any{"temperature": temperature, "responseMimeType": "application/json"},
 	})
 	url := geminiBaseURL + "/v1beta/models/" + model + ":generateContent"
 	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-goog-api-key", apiKey)
-	client := &http.Client{Timeout: 60 * time.Second}
+	client := &http.Client{Timeout: 90 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("không gọi được Gemini (kiểm tra mạng): %v", err)
+		return "", fmt.Errorf("không gọi được Gemini (kiểm tra mạng): %v", err)
 	}
 	defer resp.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if resp.StatusCode != http.StatusOK {
 		var e struct {
 			Error struct {
@@ -137,12 +131,12 @@ answer là một chữ cái A/B/C/D. Không trùng câu, đáp án đúng phân 
 			msg = resp.Status
 		}
 		switch resp.StatusCode {
-		case 400, 403:
-			return nil, fmt.Errorf("Gemini từ chối (API key sai hoặc model %q không dùng được): %s", model, msg)
+		case 400, 401, 403:
+			return "", fmt.Errorf("Gemini từ chối (API key sai/hết quyền hoặc model %q không dùng được): %s", model, msg)
 		case 429:
-			return nil, fmt.Errorf("Gemini hết hạn mức miễn phí tạm thời (429): %s — chờ một lúc rồi thử lại", msg)
+			return "", fmt.Errorf("Gemini hết hạn mức miễn phí tạm thời (429): %s — chờ một lúc rồi thử lại", msg)
 		default:
-			return nil, fmt.Errorf("Gemini lỗi %d: %s", resp.StatusCode, msg)
+			return "", fmt.Errorf("Gemini lỗi %d: %s", resp.StatusCode, msg)
 		}
 	}
 	var out struct {
@@ -155,11 +149,31 @@ answer là một chữ cái A/B/C/D. Không trùng câu, đáp án đúng phân 
 		} `json:"candidates"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil || len(out.Candidates) == 0 {
-		return nil, errors.New("Gemini trả về dữ liệu không đọc được, thử lại sau")
+		return "", errors.New("Gemini trả về dữ liệu không đọc được, thử lại sau")
 	}
 	text := ""
 	for _, p := range out.Candidates[0].Content.Parts {
 		text += p.Text
+	}
+	if strings.TrimSpace(text) == "" {
+		return "", errors.New("Gemini trả về nội dung trống, thử lại sau")
+	}
+	return text, nil
+}
+
+// geminiGenerate gọi Gemini sinh câu hỏi theo chuyên đề/mức độ.
+// Trả về danh sách câu CHƯA lưu (xem trước). Lỗi báo rõ, không lộ key.
+func geminiGenerate(apiKey, model string, topic Topic, level string, count int) ([]Question, error) {
+	if count <= 0 || count > 20 {
+		count = 5
+	}
+	prompt := fmt.Sprintf(`Bạn là giáo viên ôn thi vào lớp 10 tại Việt Nam. Hãy tạo %d câu hỏi trắc nghiệm 4 lựa chọn môn %s, chuyên đề "%s", mức độ %s, bám chương trình lớp 9.
+Chỉ trả về JSON thuần (không markdown), dạng mảng, mỗi phần tử: {"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":"A","explanation":"lời giải ngắn gọn tiếng Việt"}.
+answer là một chữ cái A/B/C/D. Không trùng câu, đáp án đúng phân bố đều.`,
+		count, subjectNames[topic.Subject], topic.Name, levelNames[level])
+	text, err := geminiCallText(apiKey, model, prompt, 0.7)
+	if err != nil {
+		return nil, err
 	}
 	text = strings.TrimSpace(strings.Trim(strings.TrimSpace(text), "`"))
 	text = strings.TrimPrefix(text, "json")

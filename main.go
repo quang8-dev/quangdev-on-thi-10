@@ -148,7 +148,7 @@ func (a *App) routes() http.Handler {
 			"flashcards": len(a.flashcards()), "vocab": len(a.study.Vocab),
 			"listening": len(a.study.Listening), "exam_sets": len(examBankSets()),
 			"classes": len(a.store.Classes), "assignments": len(a.store.Assignments),
-			"arena_scores": len(a.store.ArenaScores)})
+			"arena_scores": len(a.store.ArenaScores), "essay_prompts": len(essayPrompts), "speaking_items": len(speakingItems)})
 	})
 	mux.HandleFunc("/api/shutdown", a.shutdown)
 	mux.HandleFunc("/api/bootstrap", a.bootstrap)
@@ -215,6 +215,12 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("/api/duels/hotseat", a.hotseatCreate)
 	mux.HandleFunc("/api/duels/hotseat/submit", a.hotseatSubmit)
 	mux.HandleFunc("/api/arena/leaderboard", a.arenaLeaderboard)
+	mux.HandleFunc("/api/essay/prompts", a.essayPromptsList)
+	mux.HandleFunc("/api/essay/grade", a.essayGrade)
+	mux.HandleFunc("/api/essay/history", a.essayHistory)
+	mux.HandleFunc("/api/essay/delete", a.essayDelete)
+	mux.HandleFunc("/api/speaking/items", a.speakingList)
+	mux.HandleFunc("/api/speaking/score", a.speakingScore)
 	mux.HandleFunc("/api/backup/export", a.backupExport)
 	mux.HandleFunc("/api/backup/import", a.backupImport)
 	return mux
@@ -250,8 +256,8 @@ func (a *App) bootstrap(w http.ResponseWriter, r *http.Request) {
 		"question_counts": counts, "topics": topicMeta,
 		"flashcard_counts": a.flashCounts(""), "vocab_count": len(a.study.Vocab),
 		"listening_count": len(a.study.Listening), "exam_bank_count": len(examBankSets()),
-		"exam_bank_note": examBankDisclaimer,
-		"students":       a.store.Students, "license": a.licenseStatus(time.Now()),
+		"exam_bank_note": examBankDisclaimer, "essay_prompt_count": len(essayPrompts), "speaking_count": len(speakingItems),
+		"students": a.store.Students, "license": a.licenseStatus(time.Now()),
 		"plans": a.store.licensePlans(), "purchase_info": a.store.purchaseInfo(),
 		"gemini_set": a.store.GeminiKeyEnc != "", "gemini_model": geminiModelOf(a.store),
 		"is_default_password": a.store.AdminHash == hashSecret(defaultAdminPassword),
@@ -712,7 +718,9 @@ func (a *App) progress(w http.ResponseWriter, r *http.Request) {
 		"wrong_due": wrongDue, "wrong_due_count": len(wrongDue),
 		"badges": badgesFor(attempts, len(a.store.WrongBook[studentID])),
 		"plan":   plan, "days_left": daysLeft,
-		"reminder_due": reminderDue(st, attempts, time.Now()),
+		"reminder_due":   reminderDue(st, attempts, time.Now()),
+		"essay_count":    len(a.store.EssayLog[studentID]),
+		"speaking_count": len(a.store.SpeakingLog[studentID]),
 	})
 }
 
@@ -1125,6 +1133,8 @@ type backupData struct {
 	Classes           []Classroom                      `json:"classes,omitempty"`
 	Assignments       []Assignment                     `json:"assignments,omitempty"`
 	ArenaScores       []ArenaScore                     `json:"arena_scores,omitempty"`
+	EssayLog          map[string][]EssayRec            `json:"essay_log,omitempty"`
+	SpeakingLog       map[string][]SpeakingRec         `json:"speaking_log,omitempty"`
 }
 
 func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
@@ -1134,6 +1144,7 @@ func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
 	b := backupData{App: "quangdev-on-thi-10", Version: version, ExportedAt: time.Now(),
 		WrongBook: map[string][]WrongEntry{}, Marked: map[string][]string{},
 		FlashProgress: map[string]map[string]FlashState{}, ListeningLog: map[string][]ListeningRec{},
+		EssayLog: map[string][]EssayRec{}, SpeakingLog: map[string][]SpeakingRec{},
 		PersonalQuestions: a.store.PersonalQuestions,
 		Classes:           a.store.Classes, Assignments: a.store.Assignments,
 		ArenaScores: a.store.ArenaScores}
@@ -1144,6 +1155,8 @@ func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
 			b.Marked[s.ID] = a.store.Marked[s.ID]
 			b.FlashProgress[s.ID] = a.store.FlashProgress[s.ID]
 			b.ListeningLog[s.ID] = a.store.ListeningLog[s.ID]
+			b.EssayLog[s.ID] = a.store.EssayLog[s.ID]
+			b.SpeakingLog[s.ID] = a.store.SpeakingLog[s.ID]
 		}
 	}
 	for _, at := range a.store.Attempts {
@@ -1181,6 +1194,8 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 		a.store.Classes = in.Data.Classes
 		a.store.Assignments = in.Data.Assignments
 		a.store.ArenaScores = in.Data.ArenaScores
+		a.store.EssayLog = in.Data.EssayLog
+		a.store.SpeakingLog = in.Data.SpeakingLog
 	} else {
 		studentIDs := map[string]bool{}
 		for _, s := range a.store.Students {
@@ -1267,6 +1282,34 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 				a.store.Assignments = append(a.store.Assignments, as)
 			}
 		}
+		if a.store.EssayLog == nil {
+			a.store.EssayLog = map[string][]EssayRec{}
+		}
+		for sid, recs := range in.Data.EssayLog {
+			seen := map[string]bool{}
+			for _, r := range a.store.EssayLog[sid] {
+				seen[r.ID] = true
+			}
+			for _, r := range recs {
+				if !seen[r.ID] {
+					a.store.EssayLog[sid] = append(a.store.EssayLog[sid], r)
+				}
+			}
+		}
+		if a.store.SpeakingLog == nil {
+			a.store.SpeakingLog = map[string][]SpeakingRec{}
+		}
+		for sid, recs := range in.Data.SpeakingLog {
+			seen := map[string]bool{}
+			for _, r := range a.store.SpeakingLog[sid] {
+				seen[r.ItemID+r.At.String()] = true
+			}
+			for _, r := range recs {
+				if !seen[r.ItemID+r.At.String()] {
+					a.store.SpeakingLog[sid] = append(a.store.SpeakingLog[sid], r)
+				}
+			}
+		}
 		qIDs := map[string]bool{}
 		for _, q := range a.store.PersonalQuestions {
 			qIDs[q.ID] = true
@@ -1288,6 +1331,12 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 	}
 	if a.store.ListeningLog == nil {
 		a.store.ListeningLog = map[string][]ListeningRec{}
+	}
+	if a.store.EssayLog == nil {
+		a.store.EssayLog = map[string][]EssayRec{}
+	}
+	if a.store.SpeakingLog == nil {
+		a.store.SpeakingLog = map[string][]SpeakingRec{}
 	}
 	a.saveLocked()
 	writeJSON(w, map[string]any{"ok": true, "students": len(a.store.Students), "attempts": len(a.store.Attempts)})

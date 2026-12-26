@@ -5,6 +5,43 @@ một file `.exe` Windows chạy offline, giao diện web tiếng Việt respons
 máy tính + điện thoại, tông xanh navy, logo Thơm AI. Go thuần thư viện
 chuẩn, không phụ thuộc ngoài (thư viện QR nội bộ trong `internal/qrcode`).
 
+## Tính năng v0.6 (giai đoạn cuối lộ trình "làm hết")
+
+- **Chấm bài văn theo tiêu chí** (tab Chấm văn AI, Windows + Android):
+  học sinh dán/viết bài nghị luận xã hội/văn học hoặc đoạn văn ~200 chữ,
+  chọn 1 trong 10 đề mẫu tự biên soạn hoặc tự nhập đề; chấm thang 10 theo
+  5 tiêu chí **nội dung (3) / cấu trúc (2) / dẫn chứng (2) / diễn đạt (2) /
+  chính tả (1)**. Có **API key Gemini tự nhập** (Windows: lưu mã hoá
+  AES-GCM sẵn có ở mục Trợ lý AI; Android: nhập trong app, lưu mã hoá
+  AES-GCM bằng AndroidKeyStore) + mạng thì Gemini chấm điểm từng tiêu
+  chí + nhận xét + điểm mạnh/cần sửa + gợi ý sửa từng đoạn + bài mẫu cải
+  thiện viết lại từ ý của học sinh; lỗi key/mạng/hạn mức báo rõ, không tự
+  đổi sang offline. **Không có key**: chấm offline theo rubric tự chấm
+  (15 mục tick, trộn 40%) + kiểm tra độ dài/cấu trúc/từ nối/dấu hiệu dẫn
+  chứng/phân tích/lỗi trình bày cơ bản (lặp từ, viết hoa, dấu câu, một số
+  cụm hay sai) + khung bài mẫu cải thiện — điểm tham khảo để tự sửa bài,
+  không thay giáo viên. Lịch sử bài văn + điểm lưu vào tiến độ theo học
+  sinh (tối đa 100 bài/em), kèm sao lưu JSON (không kèm API key);
+  Android chia sẻ bài + kết quả qua intent.
+- **Luyện nói tiếng Anh** (tab Luyện nói Anh, Windows + Android): 24
+  câu/đoạn mẫu tự biên soạn theo 8 chủ đề lớp 9 (trường học, gia đình,
+  sở thích, môi trường, công nghệ, quê hương, ước mơ, sức khỏe, du lịch)
+  kèm nghĩa tiếng Việt; nghe TTS chậm/thường; **ghi âm + nhận dạng giọng
+  nói** — Windows dùng Web Speech Recognition của trình duyệt
+  (Chrome/Edge, thường cần mạng và mở tại `127.0.0.1`, có thể bị chặn qua
+  địa chỉ IP mạng nội bộ), Android dùng SpeechRecognizer của máy (thường
+  cần mạng, cần dịch vụ giọng nói). **Quyền micro chỉ xin khi bấm Ghi
+  âm; app không lưu bản ghi và không gửi bản ghi đi đâu** — giọng nói chỉ
+  đi tới dịch vụ nhận dạng của trình duyệt/Android, máy chủ chỉ nhận văn
+  bản đã nhận dạng để so khớp LCS từng từ (xử lý dạng rút gọn don't = do
+  not), chấm %, tô từ đúng/sai, liệt kê từ cần luyện lại (bấm nghe TTS)
+  và từ thừa. Không hỗ trợ nhận dạng thì hiện hướng dẫn + luyện đọc theo
+  TTS và tự gõ câu đã đọc để chấm. Lịch sử luyện nói lưu tiến độ
+  (tối đa 200 lượt/em), kèm sao lưu.
+- Tiến độ cũ giữ nguyên khi nâng cấp từ v0.5; version 0.6.0, Android
+  versionName 0.6 / versionCode 6. Đây là giai đoạn cuối của lộ trình
+  "làm hết" v0.2–v0.6 (xem các mục dưới).
+
 ## Tính năng v0.5 (giai đoạn 3 lộ trình "làm hết")
 
 - **Phòng thi trực tuyến cùng mạng** (tab Phòng thi & Thi đấu, Windows
@@ -139,7 +176,7 @@ Cần Go (máy này: `~/workspace/tools/go/bin`).
 export PATH="$HOME/workspace/tools/go/bin:$PATH"
 go vet ./... && go test ./...
 GOOS=windows GOARCH=amd64 go vet ./...
-VERSION=0.5 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.5.exe
+VERSION=0.6 bash scripts/build-setup.sh   # ra dist/QuangDevOnThi10-Setup-v0.6.exe
 ```
 
 Chạy thử trên Linux: `QUANGDEV_ON_THI_10_NO_BROWSER=1 go run .`
@@ -157,7 +194,11 @@ Menu, gỡ giữ dữ liệu.
   viết phần mềm (dạng `***-*-20**` trong tài liệu). **Trước khi bán phải**
   chạy `go run ./cmd/keysetup -password '<mật khẩu thật>' -label PRODUCTION`
   rồi build lại; key DEV sẽ hết hiệu lực. Xem `RELEASE.md`.
-- API key Gemini mã hoá bằng khóa suy ra từ mã máy: chép dữ liệu sang máy
-  khác sẽ không giải mã được, phải nhập lại key. Bot token Telegram/mật
+- API key Gemini (sinh câu hỏi + chấm bài văn v0.6) mã hoá bằng khóa suy
+  ra từ mã máy: chép dữ liệu sang máy khác sẽ không giải mã được, phải
+  nhập lại key. Trên Android key lưu mã hoá bằng AndroidKeyStore. Chấm văn
+  bằng Gemini cần mạng và gửi bài làm tới Google Gemini; chấm offline và
+  luyện nói theo TTS không cần key. Nhận dạng giọng nói dùng dịch vụ của
+  trình duyệt/Android (thường cần mạng) — app không lưu bản ghi. Bot token Telegram/mật
   khẩu SMTP cũng vậy (mã hoá AES-GCM, nhập lại khi đổi máy); app chỉ gửi
   báo cáo tới kênh phụ huynh tự cấu hình, không gửi dữ liệu nơi khác.

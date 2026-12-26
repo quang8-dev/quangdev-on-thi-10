@@ -19,7 +19,11 @@
       đặt giữ dữ liệu, cài lại còn tiến độ.
 - [ ] Ký số file exe/Setup (chứng thư code signing) để giảm cảnh báo
       SmartScreen; icon exe hiện dựa vào shortcut (chưa nhúng resource icon).
-- [ ] Kiểm chứng Gemini bằng API key thật (sinh câu, lưu ngân hàng cá nhân).
+- [ ] Kiểm chứng Gemini bằng API key thật (sinh câu, lưu ngân hàng cá
+      nhân, chấm bài văn v0.6 trên Windows + Android).
+- [ ] Kiểm chứng luyện nói v0.6 trên máy thật: Chrome/Edge tại
+      127.0.0.1 (quyền micro, nhận dạng cần mạng), Android
+      SpeechRecognizer + quyền RECORD_AUDIO, TTS giọng tiếng Anh.
 
 ## Kiểm thử mỗi bản
 

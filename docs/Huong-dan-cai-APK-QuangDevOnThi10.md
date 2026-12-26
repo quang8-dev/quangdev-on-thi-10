@@ -1,6 +1,6 @@
-# Hướng dẫn cài QuangDev Ôn Thi 10 trên điện thoại Android (v0.5)
+# Hướng dẫn cài QuangDev Ôn Thi 10 trên điện thoại Android (v0.6)
 
-File cài: **QuangDevOnThi10-v0.5.apk** — app ôn thi vào lớp 10 (Toán / Ngữ văn /
+File cài: **QuangDevOnThi10-v0.6.apk** — app ôn thi vào lớp 10 (Toán / Ngữ văn /
 Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, không cần mạng.
 
 ## Yêu cầu
@@ -10,7 +10,7 @@ Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, khô
 
 ## Cách cài (5 phút)
 
-1. Chép file `QuangDevOnThi10-v0.5.apk` vào điện thoại (qua Zalo, email, cáp USB,
+1. Chép file `QuangDevOnThi10-v0.6.apk` vào điện thoại (qua Zalo, email, cáp USB,
    Google Drive…), rồi mở file đó trong ứng dụng **Tệp / Files** hoặc ngay trong
    Zalo/email.
 2. Nếu máy báo **"Vì lý do bảo mật, điện thoại không được phép cài ứng dụng
@@ -61,8 +61,20 @@ Tiếng Anh) cho học sinh, chạy **offline**, không cần tài khoản, khô
   gửi, làm offline, xong bấm **Chia sẻ kết quả** gửi lại giáo viên.
 - **Báo cáo phụ huynh**: bấm *Báo cáo tuần cho phụ huynh* để chia sẻ qua
   Zalo/email/Telegram.
+- **Chấm bài văn theo tiêu chí (v0.6)**: chọn đề mẫu hoặc tự nhập đề,
+  viết/dán bài, tick rubric tự chấm. **Chấm offline** không cần
+  key/mạng; **chấm bằng Gemini AI** cần nhập API key của bạn trong app
+  (lưu mã hoá trên điện thoại, không hiện lại) và có mạng — bài làm gửi
+  tới Google Gemini để chấm điểm từng tiêu chí + gợi ý sửa từng đoạn +
+  bài mẫu cải thiện. Chia sẻ bài + kết quả qua Zalo/email được.
+- **Luyện nói tiếng Anh (v0.6)**: 24 câu mẫu theo chủ đề, nghe giọng
+  đọc của máy (cần giọng tiếng Anh), bấm **Ghi âm & đọc theo** — quyền
+  micro chỉ xin khi bấm ghi, app không lưu bản ghi, giọng nói đi tới
+  dịch vụ nhận dạng của điện thoại (thường cần mạng). Chấm % từng từ,
+  chỉ từ cần luyện lại. Máy chưa có dịch vụ giọng nói: luyện đọc theo
+  TTS rồi tự gõ câu đã đọc để chấm.
 - Tiến độ lưu ngay trên điện thoại; gỡ app sẽ mất tiến độ nếu chưa xuất đồng bộ.
-  Cài v0.5 đè v0.4 giữ nguyên tiến độ cũ.
+  Cài v0.6 đè bản cũ giữ nguyên tiến độ.
 
 ## Đồng bộ tiến độ với máy tính (Windows)
 
@@ -72,7 +84,7 @@ Trong app: **🔄 Đồng bộ tiến độ với máy tính**.
   `quangdev-on-thi-10-tien-do.json` rồi mang sang máy tính.
 - **Nhập**: dán chuỗi JSON hoặc chọn file `.json` xuất từ máy tính/điện thoại
   khác. Dữ liệu được **gộp thêm**, nhập lại cùng file không bị nhân đôi.
-- **Phòng thi & thi đấu 1-1 (v0.5)**: trang chính → "Phòng thi trực
+- **Phòng thi & thi đấu 1-1 (v0.6)**: trang chính → "Phòng thi trực
   tuyến & thi đấu 1-1", nhập địa chỉ máy chủ (IP:cổng giáo viên đưa) +
   mã phòng/mã thách đấu 6 ký tự, làm bài ngay trong app hoặc trình
   duyệt ngoài; quét QR của giáo viên bằng camera cũng vào thẳng.
@@ -90,5 +102,5 @@ Trong app: **🔄 Đồng bộ tiến độ với máy tính**.
 - Cài bản mới đè lên bản cũ (cùng chữ ký) sẽ giữ nguyên tiến độ.
 
 ---
-QuangDev Ôn Thi 10 v0.5 • Trợ lý Thơm AI • Bản ký debug để cài thử trực tiếp,
+QuangDev Ôn Thi 10 v0.6 • Trợ lý Thơm AI • Bản ký debug để cài thử trực tiếp,
 chưa đăng Google Play.

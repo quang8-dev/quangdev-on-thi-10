@@ -75,6 +75,8 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 <section id="tab-exam" class="hidden"></section>
 <section id="tab-flash" class="hidden"></section>
 <section id="tab-listen" class="hidden"></section>
+<section id="tab-essay" class="hidden"></section>
+<section id="tab-speak" class="hidden"></section>
 <section id="tab-print" class="hidden"></section>
 <section id="tab-bank" class="hidden"></section>
 <section id="tab-roadmap" class="hidden"></section>
@@ -92,7 +94,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 var token=localStorage.getItem('qdot-token')||'';
 var studentId=localStorage.getItem('qdot-student')||'';
 var boot=null, progress=null, session=null, timerInt=null;
-var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['print','In ấn'],['bank','Kho đề'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['arena','Phòng thi & Thi đấu'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['admin','Quản trị']];
+var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['essay','Chấm văn AI'],['speak','Luyện nói Anh'],['print','In ấn'],['bank','Kho đề'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['arena','Phòng thi & Thi đấu'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['admin','Quản trị']];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function api(path,opt){opt=opt||{};opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
  if(token)opt.headers['X-Token']=token;
@@ -141,6 +143,7 @@ function showTab(id){if(typeof arenaPoll!=='undefined'&&arenaPoll){clearInterval
  if(id==='home')renderHome(); if(id==='knowledge')renderKnowledge();
  if(id==='practice')renderPractice(); if(id==='exam')renderExamHome();
  if(id==='flash')renderFlash(); if(id==='listen')renderListen();
+ if(id==='essay')renderEssay(); if(id==='speak')renderSpeak();
  if(id==='print')renderPrint(); if(id==='bank')renderBank();
  if(id==='roadmap')renderRoadmap();
  if(id==='parent')renderParent();
@@ -1561,6 +1564,214 @@ function loadArenaLog(){
    log.slice(0,30).map(function(x){return '<tr><td>'+esc(new Date(x.at).toLocaleString('vi-VN'))+'</td><td>'+esc(x.code)+'</td><td>'+esc(x.kind)+'</td><td>'+esc(x.event)+'</td><td>'+esc(x.detail||'')+'</td></tr>'}).join('')+'</table>'
    :'<p class="mut">Chưa có phòng/trận nào.</p>';
  }).catch(function(){});
+}
+
+
+/* ---------- v0.6: Chấm bài văn theo tiêu chí (Gemini / offline) ---------- */
+var essayData=null, essayHistory=[];
+function renderEssay(){
+ var el=document.getElementById('tab-essay');
+ el.innerHTML='<div class="card"><h2>✍️ Chấm bài văn theo tiêu chí</h2>'+
+ '<div class="notice blue">Dán/viết bài nghị luận hoặc đoạn văn, chọn đề rồi chấm theo 5 tiêu chí: '+
+ '<b>nội dung, cấu trúc, dẫn chứng, diễn đạt, chính tả</b> (thang 10).<br>'+
+ '• <b>Gemini AI</b>: cần API key tự nhập (mục Trợ lý AI, lưu mã hoá trên máy) + mạng — chấm sâu từng tiêu chí, gợi ý sửa từng đoạn, bài mẫu cải thiện.<br>'+
+ '• <b>Offline</b>: không cần key/mạng — chấm theo rubric tự chấm bên dưới + kiểm tra độ dài/cấu trúc/dẫn chứng/chính tả cơ bản. Điểm tham khảo để tự sửa bài.</div>'+
+ '<div id="essayForm"><p class="mut">Đang tải đề mẫu…</p></div><div id="essayResult"></div></div>'+
+ '<div class="card"><h2>Lịch sử bài văn đã chấm</h2><div id="essayHist"><p class="mut">Đang tải…</p></div></div>';
+ api('/api/essay/prompts').then(function(r){
+  essayData=r;
+  var opts=r.prompts.map(function(p){return '<option value="'+p.id+'">'+esc(r.kinds[p.kind])+' — '+esc(p.title)+' ('+esc(p.words)+')</option>'}).join('');
+  var rubric=r.criteria.map(function(c){
+   return '<div style="margin:8px 0"><b>'+esc(c.name)+'</b> <span class="badge">tối đa '+c.max+' điểm</span> <span class="mut">'+esc(c.desc)+'</span>'+
+    c.rubric.map(function(item,i){return '<label style="display:block;font-weight:400;color:var(--ink)"><input type="checkbox" class="essayRubric" data-crit="'+c.id+'" data-idx="'+i+'" style="width:auto"> '+esc(item)+'</label>'}).join('')+'</div>'}).join('');
+  document.getElementById('essayForm').innerHTML=
+   '<p>Trạng thái Gemini: <b>'+(r.gemini_set?'Đã có API key ✓':'Chưa có API key — chấm offline được ngay, hoặc nhập key ở mục Trợ lý AI')+'</b></p>'+
+   '<label>Đề mẫu</label><select id="essayPrompt" onchange="essayPickPrompt()">'+opts+'<option value="">— Tự nhập đề khác —</option></select>'+
+   '<label>Đề bài</label><textarea id="essayPromptText" rows="2"></textarea>'+
+   '<label>Dạng bài</label><select id="essayKind">'+
+   '<option value="nghi-luan-xa-hoi">Nghị luận xã hội</option><option value="nghi-luan-van-hoc">Nghị luận văn học</option><option value="doan-van">Đoạn văn (khoảng 200 chữ)</option></select>'+
+   '<label>Bài làm của em (<span id="essayWords">0</span> chữ)</label>'+
+   '<textarea id="essayText" rows="14" placeholder="Dán hoặc viết bài văn tại đây… Chia đoạn bằng dòng trống/Enter." oninput="document.getElementById(\'essayWords\').textContent=this.value.trim()?this.value.trim().split(/\\s+/).length:0"></textarea>'+
+   '<h3>Rubric tự chấm (tick trung thực — dùng cho chấm offline)</h3>'+rubric+
+   '<p><button class="btn" onclick="gradeEssay(\'gemini\')">🤖 Chấm bằng Gemini AI</button> '+
+   '<button class="btn ok" onclick="gradeEssay(\'offline\')">📋 Chấm offline theo rubric</button></p>'+
+   '<p class="mut">Bài + điểm được lưu vào tiến độ của học sinh đang chọn. Lỗi key/mạng sẽ báo rõ, không tự đổi sang offline.</p>';
+  essayPickPrompt();
+ }).catch(function(e){document.getElementById('essayForm').innerHTML='<div class="notice">'+esc(e.message)+'</div>'});
+ loadEssayHistory();
+}
+function essayPickPrompt(){
+ if(!essayData)return;
+ var id=document.getElementById('essayPrompt').value;
+ for(var i=0;i<essayData.prompts.length;i++){var p=essayData.prompts[i];
+  if(p.id===id){document.getElementById('essayPromptText').value=p.text;
+   document.getElementById('essayKind').value=p.kind;return}}
+}
+function gradeEssay(mode){
+ if(!studentId){alert('Chọn hồ sơ học sinh ở góc trên trước nhé');return}
+ var rubric={};
+ document.querySelectorAll('.essayRubric').forEach(function(cb){
+  if(!rubric[cb.dataset.crit])rubric[cb.dataset.crit]=[];
+  rubric[cb.dataset.crit][parseInt(cb.dataset.idx)]=cb.checked});
+ var box=document.getElementById('essayResult');
+ box.innerHTML='<p class="mut">'+(mode==='gemini'?'Đang gửi bài cho Gemini chấm (cần mạng)…':'Đang chấm offline…')+'</p>';
+ post('/api/essay/grade',{student_id:studentId,kind:document.getElementById('essayKind').value,
+  prompt_id:document.getElementById('essayPrompt').value,
+  prompt:document.getElementById('essayPromptText').value,
+  essay:document.getElementById('essayText').value,mode:mode,self_rubric:rubric})
+ .then(function(r){box.innerHTML=essayGradeHTML(r.grade);loadEssayHistory();box.scrollIntoView({behavior:'smooth'})})
+ .catch(function(e){box.innerHTML='<div class="notice"><b>Chưa chấm được:</b> '+esc(e.message)+
+  (mode==='gemini'?' <button class="btn ghost" onclick="showTab(\'ai\')">Mở mục Trợ lý AI nhập key</button>':'')+'</div>'});
+}
+function essayGradeHTML(g){
+ var rows=g.criteria.map(function(c){
+  var pct=c.max?Math.round(c.score/c.max*100):0;
+  return '<tr><td><b>'+esc(c.name)+'</b><br><span class="mut">'+esc(c.comment)+'</span></td>'+
+   '<td style="white-space:nowrap"><b>'+c.score+'</b>/'+c.max+
+   '<div style="background:var(--sky);height:8px;border-radius:4px;width:110px"><div style="background:var(--blue);height:8px;border-radius:4px;width:'+pct+'%"></div></div></td></tr>'}).join('');
+ var h='<div class="notice blue" style="text-align:center"><span class="big">'+g.total10+'/10</span><br>'+
+  (g.source==='gemini'?'🤖 Gemini chấm theo tiêu chí':'📋 Chấm offline theo rubric')+
+  ' · '+g.word_count+' chữ · '+g.paragraph_count+' đoạn · '+g.sentence_count+' câu</div>'+
+  '<table><tr><th>Tiêu chí & nhận xét</th><th>Điểm</th></tr>'+rows+'</table>'+
+  '<p><b>Nhận xét chung:</b> '+esc(g.comment)+'</p>';
+ if(g.strengths&&g.strengths.length)h+='<p><b>Điểm mạnh:</b></p><ul>'+g.strengths.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
+ if(g.improvements&&g.improvements.length)h+='<p><b>Cần sửa:</b></p><ul>'+g.improvements.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
+ if(g.checks&&g.checks.length)h+='<p><b>Kiểm tra cơ bản:</b></p><ul>'+g.checks.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
+ if(g.paragraph_tips&&g.paragraph_tips.length)h+='<p><b>Gợi ý sửa từng đoạn:</b></p><ul>'+
+  g.paragraph_tips.map(function(t){return '<li><b>Đoạn '+t.paragraph+':</b> '+esc(t.tip)+'</li>'}).join('')+'</ul>';
+ if(g.improved_essay)h+='<h3>Bài mẫu cải thiện</h3><div class="passage" style="white-space:pre-wrap">'+esc(g.improved_essay)+'</div>';
+ if(g.note)h+='<p class="mut">'+esc(g.note)+'</p>';
+ return h;
+}
+function loadEssayHistory(){
+ var box=document.getElementById('essayHist');if(!box)return;
+ if(!studentId){box.innerHTML='<p class="mut">Chọn hồ sơ học sinh để xem lịch sử bài văn.</p>';return}
+ api('/api/essay/history?student_id='+encodeURIComponent(studentId)).then(function(r){
+  essayHistory=r.history||[];
+  box.innerHTML=essayHistory.length?essayHistory.map(function(rec,i){
+   return '<p><b>'+rec.grade.total10+'/10</b> '+(rec.grade.source==='gemini'?'🤖 Gemini':'📋 Offline')+
+    ' · '+esc(new Date(rec.created_at).toLocaleString('vi-VN'))+'<br><span class="mut">'+esc(rec.prompt)+'</span><br>'+
+    '<button class="btn ghost" onclick="viewEssayHistory('+i+')">Xem lại bài + nhận xét</button> '+
+    '<button class="btn danger" onclick="deleteEssayHistory(\''+rec.id+'\')">Xoá</button></p>'}).join('')
+   :'<p class="mut">Chưa có bài văn nào được chấm.</p>';
+ }).catch(function(e){box.innerHTML='<div class="notice">'+esc(e.message)+'</div>'});
+}
+function viewEssayHistory(i){
+ var rec=essayHistory[i];if(!rec)return;
+ document.getElementById('essayResult').innerHTML='<h3>Bài đã chấm: '+esc(rec.prompt)+'</h3>'+
+  '<div class="passage" style="white-space:pre-wrap">'+esc(rec.essay)+'</div>'+essayGradeHTML(rec.grade);
+ document.getElementById('essayResult').scrollIntoView({behavior:'smooth'});
+}
+function deleteEssayHistory(id){
+ if(!confirm('Xoá bài văn này khỏi lịch sử?'))return;
+ post('/api/essay/delete',{student_id:studentId,id:id}).then(loadEssayHistory).catch(function(e){alert(e.message)});
+}
+
+/* ---------- v0.6: Luyện nói tiếng Anh (TTS + nhận dạng giọng nói) ---------- */
+var speakData=null,speakRec=null,speakListening=false;
+function renderSpeak(){
+ var el=document.getElementById('tab-speak');
+ var supported=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ el.innerHTML='<div class="card"><h2>🎤 Luyện nói tiếng Anh</h2>'+
+ '<div class="notice blue">Nghe câu mẫu bằng giọng đọc (TTS), bấm <b>Ghi âm</b> rồi đọc theo — app so khớp từng từ, chấm % và chỉ từ cần luyện lại.<br>'+
+ '• Quyền <b>micro chỉ xin khi bấm Ghi âm</b>. App <b>không lưu bản ghi</b> và không gửi bản ghi đi đâu; giọng nói chỉ đi tới <b>dịch vụ nhận dạng của trình duyệt</b> (Chrome/Edge thường cần mạng), máy chủ chỉ nhận văn bản để chấm.<br>'+
+ '• Nhận dạng giọng nói thường chỉ chạy trên <b>Chrome/Edge</b> và có thể bị chặn khi mở qua địa chỉ mạng nội bộ (http://IP:8796) — hãy mở trên máy tính tại <b>http://127.0.0.1:8796</b>. Không hỗ trợ thì vẫn nghe TTS đọc theo và tự gõ lại câu đã đọc để chấm.</div>'+
+ (supported?'':'<div class="notice">Trình duyệt này chưa hỗ trợ nhận dạng giọng nói (Web Speech Recognition). Hãy dùng Chrome/Edge trên máy tính, hoặc luyện đọc theo TTS rồi gõ lại câu em vừa đọc vào ô bên dưới để chấm.</div>')+
+ '<div id="speakForm"><p class="mut">Đang tải câu mẫu…</p></div><div id="speakResult"></div></div>'+
+ '<div class="card"><h2>Lịch sử luyện nói gần đây</h2><div id="speakHist"></div></div>';
+ api('/api/speaking/items?student_id='+encodeURIComponent(studentId||'')).then(function(r){
+  speakData=r;
+  document.getElementById('speakForm').innerHTML=
+   '<div class="row"><div><label>Chủ đề</label><select id="speakTopic" onchange="speakFillItems()"><option value="">Tất cả chủ đề</option>'+
+   r.topics.map(function(t){return '<option>'+esc(t)+'</option>'}).join('')+'</select></div>'+
+   '<div><label>Câu/đoạn mẫu</label><select id="speakItem" onchange="speakShowItem()"></select></div></div>'+
+   '<div id="speakText"></div>'+
+   '<label>Hoặc tự nhập câu tiếng Anh của em</label><input id="speakCustom" placeholder="Ví dụ: I want to speak English fluently.">'+
+   '<p><button class="btn ghost" onclick="speakPlay(0.75)">🔊 Nghe chậm</button> '+
+   '<button class="btn ghost" onclick="speakPlay(1)">🔊 Nghe tốc độ thường</button> '+
+   '<button class="btn danger" id="speakRecBtn" onclick="speakRecord()">🎤 Ghi âm & đọc theo</button></p>'+
+   '<label>Máy nghe được (sửa lại nếu nhận dạng sai, hoặc tự gõ câu đã đọc)</label>'+
+   '<textarea id="speakHeard" rows="2" placeholder="Văn bản nhận dạng sẽ hiện tại đây…"></textarea>'+
+   '<p><button class="btn ok" onclick="speakScore()">✔ Chấm phát âm</button></p>';
+  speakFillItems();speakShowHistory();
+ }).catch(function(e){document.getElementById('speakForm').innerHTML='<div class="notice">'+esc(e.message)+'</div>'});
+}
+function speakFillItems(){
+ var topic=document.getElementById('speakTopic').value;
+ var items=speakData.items.filter(function(it){return !topic||it.topic===topic});
+ document.getElementById('speakItem').innerHTML=items.map(function(it){
+  return '<option value="'+it.id+'">'+esc(it.topic)+' — '+esc(it.title)+'</option>'}).join('');
+ speakShowItem();
+}
+function speakCurrentItem(){
+ var id=document.getElementById('speakItem').value;
+ for(var i=0;i<speakData.items.length;i++)if(speakData.items[i].id===id)return speakData.items[i];
+ return null;
+}
+function speakTargetText(){
+ var custom=document.getElementById('speakCustom').value.trim();
+ if(custom)return custom;
+ var it=speakCurrentItem();return it?it.text:'';
+}
+function speakShowItem(){
+ var it=speakCurrentItem();if(!it)return;
+ document.getElementById('speakText').innerHTML='<div class="passage"><b style="font-size:18px">'+esc(it.text)+'</b>'+
+  '<br><span class="mut">'+esc(it.vi)+'</span></div>';
+ document.getElementById('speakHeard').value='';
+ document.getElementById('speakResult').innerHTML='';
+}
+function speakPlay(rate){speakEN(speakTargetText(),rate)}
+function speakRecord(){
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){alert('Trình duyệt chưa hỗ trợ nhận dạng giọng nói. Dùng Chrome/Edge tại http://127.0.0.1:8796, hoặc nghe TTS đọc theo rồi gõ lại câu đã đọc để chấm.');return}
+ if(speakListening&&speakRec){speakRec.stop();return}
+ speakRec=new SR();speakRec.lang='en-US';speakRec.interimResults=true;speakRec.continuous=false;
+ var btn=document.getElementById('speakRecBtn'),heard=document.getElementById('speakHeard');
+ speakRec.onstart=function(){speakListening=true;btn.textContent='⏹ Đang nghe… bấm để dừng';heard.value=''};
+ speakRec.onresult=function(ev){
+  var txt='';for(var i=0;i<ev.results.length;i++)txt+=ev.results[i][0].transcript;
+  heard.value=txt;
+  if(ev.results[ev.results.length-1].isFinal)speakScore();
+ };
+ speakRec.onerror=function(ev){
+  var msg={'not-allowed':'Chưa được cấp quyền micro — bấm biểu tượng micro/khoá trên thanh địa chỉ để cho phép, rồi thử lại.',
+   'no-speech':'Không nghe thấy tiếng nói — đọc to, rõ, gần micro hơn rồi thử lại.',
+   'audio-capture':'Không tìm thấy micro — kiểm tra micro của máy/tai nghe.',
+   'network':'Dịch vụ nhận dạng cần mạng mà mạng đang lỗi — kiểm tra Internet rồi thử lại.',
+   'aborted':'Đã dừng ghi âm.'}[ev.error]||('Lỗi nhận dạng: '+ev.error);
+  document.getElementById('speakResult').innerHTML='<div class="notice">'+esc(msg)+'</div>';
+ };
+ speakRec.onend=function(){speakListening=false;btn.textContent='🎤 Ghi âm & đọc theo'};
+ try{speakRec.start()}catch(e){alert('Không bắt đầu ghi âm được: '+e.message)}
+}
+function speakScore(){
+ var heard=document.getElementById('speakHeard').value.trim();
+ if(!heard){alert('Chưa có văn bản nhận dạng — bấm Ghi âm đọc theo, hoặc gõ câu em đã đọc.');return}
+ var custom=document.getElementById('speakCustom').value.trim();
+ post('/api/speaking/score',{student_id:studentId,item_id:custom?'':document.getElementById('speakItem').value,
+  target:custom,heard:heard}).then(function(r){
+  var res=r.result;
+  var words=res.words.map(function(w){
+   return '<span style="display:inline-block;margin:2px;padding:3px 8px;border-radius:8px;'+
+    (w.correct?'background:#dcfce7;color:#166534':'background:#fee2e2;color:#991b1b;font-weight:700')+'">'+esc(w.word)+'</span>'}).join('');
+  var practice=res.practice_words.length?'<p><b>Từ cần luyện lại</b> (bấm để nghe): '+
+   res.practice_words.map(function(w){return '<button class="btn ghost" onclick="speakEN(\''+esc(w)+'\',0.7)">🔊 '+esc(w)+'</button>'}).join(' ')+'</p>':'';
+  document.getElementById('speakResult').innerHTML=
+   '<div class="notice blue" style="text-align:center"><span class="big">'+res.percent+'%</span><br>'+
+   'Đúng '+res.correct_words+'/'+res.total_words+' từ · '+esc(res.comment)+'</div>'+
+   '<p>'+words+'</p>'+practice+
+   (res.extra_words&&res.extra_words.length?'<p class="mut">Từ thừa máy nghe được: '+esc(res.extra_words.join(', '))+'</p>':'')+
+   '<p class="mut">Máy nghe được: “'+esc(res.heard)+'”</p>';
+  if(speakData){speakData.history.push({item_id:'',topic:'',percent:res.percent,heard:res.heard,at:new Date().toISOString()});speakShowHistory()}
+ }).catch(function(e){alert(e.message)});
+}
+function speakShowHistory(){
+ var box=document.getElementById('speakHist');if(!box||!speakData)return;
+ var h=(speakData.history||[]).slice(-10).reverse();
+ box.innerHTML=h.length?h.map(function(x){
+  return '<p><b>'+x.percent+'%</b> · '+esc(x.topic||'Câu tự nhập')+' · '+esc(new Date(x.at).toLocaleString('vi-VN'))+
+   '<br><span class="mut">“'+esc(x.heard)+'”</span></p>'}).join('')
+  :'<p class="mut">Chưa có lượt luyện nói nào (chọn hồ sơ học sinh để lưu lịch sử).</p>';
 }
 
 

@@ -1,10 +1,38 @@
-# QuangDev Ôn Thi 10 — Android v0.4
+# QuangDev Ôn Thi 10 — Android v0.6
 
 App học sinh độc lập, offline: kiến thức/công thức theo chuyên đề (Toán/Văn/Anh),
 luyện theo chuyên đề chấm ngay + giải thích, test nhanh 15 phút, thi thử bấm giờ
 chấm thang 10, sổ câu sai, câu đánh dấu, biểu đồ mạnh/yếu, tiến độ lưu trên điện
 thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấm (đạt 1 / một phần
 0,5 / chưa đạt 0).
+
+## Tính năng v0.6 (giai đoạn cuối lộ trình "làm hết")
+
+- **Chấm bài văn theo tiêu chí**: 10 đề mẫu (nghị luận xã hội/văn học,
+  đoạn văn ~200 chữ) + đề tự nhập; chấm thang 10 theo 5 tiêu chí
+  (nội dung 3/cấu trúc 2/dẫn chứng 2/diễn đạt 2/chính tả 1). Gemini:
+  API key tự nhập trong app, lưu mã hoá AES-GCM bằng AndroidKeyStore
+  (không hiện lại, không nằm trong xuất tiến độ), cần mạng, gọi thẳng
+  `generativelanguage.googleapis.com`; lỗi key/mạng/hạn mức báo rõ.
+  Offline: rubric tự chấm 15 mục (trộn 40%) + kiểm tra độ dài/cấu
+  trúc/từ nối/dẫn chứng/lỗi cơ bản. Lịch sử bài văn lưu tiến độ, chia
+  sẻ bài + kết quả qua intent.
+- **Luyện nói tiếng Anh**: 24 câu mẫu theo chủ đề + nghĩa tiếng Việt,
+  TTS chậm/thường, ghi âm bằng SpeechRecognizer (`RecognizerIntent`,
+  en-US; quyền RECORD_AUDIO chỉ xin khi bấm ghi, app không lưu bản ghi,
+  dịch vụ nhận dạng của máy thường cần mạng), so khớp LCS từng từ
+  (don't = do not), chấm %, từ đúng/sai, từ cần luyện lại bấm nghe TTS,
+  từ thừa; không có dịch vụ nhận dạng thì hướng dẫn + tự gõ câu đã đọc
+  để chấm. Lịch sử luyện nói lưu tiến độ.
+- Xuất/nhập JSON kèm `essay_log`/`speaking_log` (map theo học sinh như
+  Windows khi xuất; nhập chấp nhận cả map lẫn mảng), tiến độ cũ giữ
+  nguyên. versionName 0.6, versionCode 6.
+
+## Tính năng v0.5
+
+- **Phòng thi & thi đấu 1-1**: nhập địa chỉ máy chủ (IP:cổng) + mã 6 ký
+  tự, mở trang `/phong` trong WebView hoặc trình duyệt ngoài; cần cùng
+  Wi-Fi với máy Windows chủ phòng, điểm thưởng lưu trên máy chủ.
 
 ## Tính năng v0.4
 
@@ -78,7 +106,7 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
 - Đồng bộ JSON xuất/nhập kèm lịch ôn (`review` + `next_review`/`review_stage`
   trong `wrong_book`); nhập gộp giữ lịch đến hạn sớm hơn.
 
-- Package: `com.quangdev.onthi10`, versionName 0.4, versionCode 4, minSdk 26, targetSdk 34.
+- Package: `com.quangdev.onthi10`, versionName 0.6, versionCode 6, minSdk 26, targetSdk 34.
 - Kotlin thuần, không AndroidX/thư viện ngoài; dữ liệu nhúng từ `../data/topics.json`
   + `../data/questions.json` (cùng schema bản Windows) vào assets lúc build.
 - Đồng bộ Windows: xuất/nhập JSON (sao chép, chia sẻ, lưu/chọn file) dùng đúng
@@ -90,7 +118,7 @@ thoại (SharedPreferences). Tự luận hiện đáp án mẫu để tự chấ
 
 ```bash
 bash build-manual.sh   # aapt2 + kotlinc + d8 + apksigner, ký debug
-# -> ~/workspace/your_files/QuangDevOnThi10-v0.4.apk
+# -> ~/workspace/your_files/QuangDevOnThi10-v0.6.apk
 ```
 
 Dùng toolchain tại `~/workspace/quangdev-kids-apk-build/toolchain/` (JDK 17, SDK 34),
@@ -98,6 +126,7 @@ ghi đè bằng biến môi trường `TOOLCHAIN` nếu cần. Ký debug: cài t
 trước khi bán/phát hành chính thức cần keystore riêng của QuangDev.
 
 Kiểm chứng: APK build thật bằng `build-manual.sh` (aapt2 + kotlinc +
-d8 + apksigner), ký debug, `aapt dump badging` xác nhận versionCode/
-versionName theo bản. Chưa chạy trên thiết bị Android thật (TTS tiếng
-Anh, in ấn, thông báo nhắc học cần kiểm chứng trên máy thật).
+d8 + apksigner), ký debug, `aapt dump badging` xác nhận versionCode 6/
+versionName 0.6 và quyền RECORD_AUDIO. Chưa chạy trên thiết bị Android
+thật (TTS tiếng Anh, SpeechRecognizer/micro, Gemini bằng key thật, in
+ấn, thông báo nhắc học cần kiểm chứng trên máy thật).

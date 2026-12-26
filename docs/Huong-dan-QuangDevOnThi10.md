@@ -8,7 +8,7 @@ máy tính Windows, mở bằng trình duyệt; điện thoại cùng Wi-Fi cũn
 
 ## 1. Cài đặt
 
-1. Chạy file `QuangDevOnThi10-Setup-v0.5.exe`.
+1. Chạy file `QuangDevOnThi10-Setup-v0.6.exe`.
 2. Chọn **1. Cài đặt / nâng cấp** (không cần quyền admin).
 3. Cài xong, bấm shortcut **QuangDev Ôn Thi 10** trên Desktop hoặc Start Menu.
 4. Trình duyệt tự mở trang của phần mềm (địa chỉ `http://127.0.0.1:8796/`).
@@ -185,3 +185,44 @@ trình, app tự chuyển sang thư mục AppData của người dùng. Sao ché
   1-1**, nhập địa chỉ máy chủ giáo viên đưa (ví dụ `192.168.1.10:8796`)
   + mã 6 ký tự. Điện thoại phải cùng Wi-Fi với máy tính chủ phòng.
 - Tiến độ cũ giữ nguyên khi nâng cấp từ v0.4.
+
+## 11. Điểm mới v0.6 — Chấm bài văn AI & luyện nói tiếng Anh (giai đoạn cuối lộ trình "làm hết")
+
+- **Chấm văn AI** (tab **Chấm văn AI**): chọn đề mẫu (nghị luận xã hội,
+  nghị luận văn học, đoạn văn khoảng 200 chữ) hoặc tự nhập đề, dán/viết
+  bài làm, tick rubric tự chấm thật trung thực rồi chọn cách chấm:
+  - **Chấm bằng Gemini AI**: cần quản trị viên đã nhập API key Gemini ở
+    mục **Trợ lý AI** (key lưu mã hoá trên máy, mật khẩu quản trị mặc
+    định dạng `***-*-20**` — đổi ngay) và có **mạng**. Gemini chấm
+    thang 10 theo 5 tiêu chí (nội dung 3, cấu trúc 2, dẫn chứng 2, diễn
+    đạt 2, chính tả 1), nhận xét từng tiêu chí, điểm mạnh/cần sửa, gợi
+    ý sửa từng đoạn và bài mẫu cải thiện. Bài làm được gửi tới Google
+    Gemini để chấm. Lỗi key/mạng/hết hạn mức sẽ báo rõ.
+  - **Chấm offline theo rubric**: không cần key/mạng. App kiểm tra độ
+    dài, số đoạn/câu, từ nối, dấu hiệu dẫn chứng/phân tích và lỗi trình
+    bày cơ bản, trộn với rubric em tự tick. Điểm là tham khảo để tự sửa
+    bài, không thay điểm của giáo viên.
+  - Bài + điểm tự lưu vào **lịch sử bài văn** của học sinh đang chọn;
+    xem lại hoặc xoá bất cứ lúc nào. Sao lưu JSON kèm lịch sử bài văn
+    (không kèm API key).
+- **Luyện nói Anh** (tab **Luyện nói Anh**): chọn chủ đề/câu mẫu, bấm
+  **Nghe chậm/Nghe tốc độ thường** (giọng đọc TTS của máy, cần giọng
+  tiếng Anh), rồi bấm **Ghi âm & đọc theo**. Trình duyệt sẽ xin quyền
+  **micro chỉ khi bấm ghi**. App **không lưu bản ghi**; giọng nói chỉ
+  đi tới dịch vụ nhận dạng của trình duyệt (Chrome/Edge, thường cần
+  mạng). Kết quả chấm % từng từ: từ xanh là đúng, từ đỏ là cần luyện
+  lại (bấm vào từ để nghe đọc mẫu). Nếu trình duyệt không hỗ trợ nhận
+  dạng hoặc mở qua địa chỉ IP mạng nội bộ bị chặn micro, hãy mở app
+  trên máy tính tại `http://127.0.0.1:8796` bằng Chrome/Edge; hoặc nghe
+  TTS đọc theo rồi tự gõ câu đã đọc vào ô để chấm.
+- **Điện thoại Android v0.6**: trang chính có **Chấm bài văn theo tiêu
+  chí** (nhập API key Gemini ngay trong app — lưu mã hoá trên điện
+  thoại, cần mạng khi chấm AI; hoặc chấm offline; chia sẻ bài + kết quả
+  qua Zalo/email) và **Luyện nói tiếng Anh** (ghi âm bằng nhận dạng
+  giọng nói của điện thoại, quyền micro chỉ xin khi bấm ghi, thường cần
+  mạng; máy chưa có dịch vụ giọng nói thì luyện đọc theo TTS + tự gõ để
+  chấm).
+- Tiến độ cũ giữ nguyên khi nâng cấp từ v0.5. Lộ trình "làm hết"
+  v0.2–v0.6 đã hoàn thành: ngân hàng câu hỏi đa dạng (v0.2), flashcard/
+  nghe/in ấn/kho đề (v0.3), lộ trình/báo cáo phụ huynh/lớp học (v0.4),
+  phòng thi/thi đấu (v0.5), chấm văn AI/luyện nói (v0.6).

@@ -1,6 +1,6 @@
 package main
 
-// QuangDev Ôn Thi 10 v0.5 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
+// QuangDev Ôn Thi 10 v0.6 — ôn thi vào lớp 10 (Toán / Ngữ văn / Tiếng Anh),
 // một file .exe Windows offline, giao diện web tiếng Việt.
 // Dữ liệu chuyên đề + câu hỏi nhúng bằng go:embed (data/topics.json,
 // data/questions.json); tiến độ học sinh lưu JSON trong thư mục data
@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const version = "0.5.0"
+const version = "0.6.0"
 
 // Mật khẩu quản trị mặc định bản DEV theo quy ước năm viết phần mềm.
 // Trước khi bán phải đổi khóa chính thức bằng mật khẩu thật (xem RELEASE.md).
@@ -197,6 +197,10 @@ type Store struct {
 	// đang chạy chỉ ở bộ nhớ, tắt app là đóng; điểm thưởng lưu bền).
 	ArenaScores []ArenaScore   `json:"arena_scores,omitempty"`
 	RoomLog     []RoomLogEntry `json:"room_log,omitempty"`
+	// v0.6: lịch sử bài văn đã chấm (Gemini/offline) + luyện nói tiếng
+	// Anh theo học sinh (dữ liệu cũ không có vẫn đọc được).
+	EssayLog    map[string][]EssayRec    `json:"essay_log,omitempty"`
+	SpeakingLog map[string][]SpeakingRec `json:"speaking_log,omitempty"`
 }
 
 type App struct {
@@ -286,6 +290,12 @@ func loadApp(dir string) (*App, error) {
 	}
 	if a.store.ListeningLog == nil {
 		a.store.ListeningLog = map[string][]ListeningRec{}
+	}
+	if a.store.EssayLog == nil {
+		a.store.EssayLog = map[string][]EssayRec{}
+	}
+	if a.store.SpeakingLog == nil {
+		a.store.SpeakingLog = map[string][]SpeakingRec{}
 	}
 	if a.store.Students == nil {
 		a.store.Students = []Student{}
