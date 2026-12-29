@@ -65,6 +65,17 @@ data class Question(
     val items: List<String> = emptyList(), val rubric: List<String> = emptyList()
 )
 
+data class SpecialistQuestion(
+    val id: String, val type: String, val title: String, val prompt: String,
+    val options: List<String>, val answer: String, val explanation: String,
+    val points: Double, val rubric: List<String>
+)
+data class SpecialistExam(
+    val id: String, val subject: String, val title: String, val topic: String,
+    val difficulty: String, val timeMinutes: Int, val totalScore: Double,
+    val structure: String, val questions: List<SpecialistQuestion>
+)
+
 class MainActivity : Activity() {
     private val navy = Color.rgb(15, 42, 84)
     private val navy2 = Color.rgb(27, 66, 128)
@@ -82,6 +93,7 @@ class MainActivity : Activity() {
     private var literature: List<JSONObject> = emptyList()
     private var listeningItems: List<ListeningItem> = emptyList()
     private var guideSections: List<GuideSection> = emptyList() // v0.7.1 hướng dẫn tích hợp
+    private var specialistExams: List<SpecialistExam> = emptyList() // v0.8 đề chuyên nâng cao
     private var currentScreenTitle = ""
     private lateinit var root: LinearLayout
     private lateinit var scroll: ScrollView
@@ -97,6 +109,7 @@ class MainActivity : Activity() {
     private var listeningLog = JSONArray()      // v0.3 lịch sử nghe {item_id, mode, ratio, at}
     private var essayLog = JSONArray()          // v0.6 lịch sử bài văn đã chấm
     private var speakingLog = JSONArray()       // v0.6 lịch sử luyện nói
+    private var specialistLog = JSONArray()    // v0.8 tiến độ đề chuyên
     private var studentName = ""
     // v0.4: hồ sơ lộ trình (tiến độ cũ chưa có: mặc định trống/8 điểm)
     private var examDate = ""
@@ -233,6 +246,26 @@ class MainActivity : Activity() {
                     o.optString("icon"), o.optString("keywords"), o.optString("body"))
             }
         } catch (e: Exception) { guideSections = emptyList() }
+        try {
+            val sp = JSONObject(readAsset("specialist.json"))
+            val ea = sp.optJSONArray("exams") ?: JSONArray()
+            specialistExams = (0 until ea.length()).map {
+                val o = ea.getJSONObject(it)
+                val qa = o.optJSONArray("questions") ?: JSONArray()
+                SpecialistExam(o.optString("id"), o.optString("subject"),
+                    o.optString("title"), o.optString("topic"), o.optString("difficulty"),
+                    o.optInt("time_minutes"), o.optDouble("total_score"), o.optString("structure"),
+                    (0 until qa.length()).map { qi ->
+                        val q = qa.getJSONObject(qi)
+                        SpecialistQuestion(q.optString("id"), q.optString("type"),
+                            q.optString("title"), q.optString("prompt"),
+                            q.optJSONArray("options")?.strings() ?: emptyList(),
+                            q.optString("answer"), q.optString("explanation"),
+                            q.optDouble("points"),
+                            q.optJSONArray("rubric")?.strings() ?: emptyList())
+                    })
+            }
+        } catch (e: Exception) { specialistExams = emptyList() }
     }
 
     private fun loadProgress() {
@@ -247,6 +280,7 @@ class MainActivity : Activity() {
             listeningLog = o.optJSONArray("listening") ?: JSONArray()      // v0.3, cũ chưa có: trống
             essayLog = o.optJSONArray("essay_log") ?: JSONArray()          // v0.6, cũ chưa có: trống
             speakingLog = o.optJSONArray("speaking_log") ?: JSONArray()    // v0.6, cũ chưa có: trống
+            specialistLog = o.optJSONArray("specialist_log") ?: JSONArray() // v0.8, cũ chưa có: trống
             studentName = o.optString("student_name")
             examDate = o.optString("exam_date")
             targetToan = o.optDouble("target_toan"); targetVan = o.optDouble("target_van")
@@ -265,6 +299,7 @@ class MainActivity : Activity() {
         o.put("review", review)
         o.put("flash", flashProgress); o.put("listening", listeningLog)
         o.put("essay_log", essayLog); o.put("speaking_log", speakingLog)
+        o.put("specialist_log", specialistLog)
         o.put("exam_date", examDate)
         o.put("target_toan", targetToan); o.put("target_van", targetVan); o.put("target_anh", targetAnh)
         o.put("daily_goal_min", dailyGoalMin); o.put("reminder_at", reminderAt)
@@ -430,6 +465,7 @@ class MainActivity : Activity() {
         root.addView(tv("Kiểm tra", 17f, navy, true)); root.addView(space(8))
         root.addView(btn("⚡ Test nhanh 15 phút (15 câu)") { showQuickPick() })
         root.addView(btn("📝 Thi thử bấm giờ — cấu trúc tham khảo Chung/Hà Nội/TP.HCM/Đà Nẵng", false) { showExamPick() })
+        root.addView(btn("🎓 Đề chuyên nâng cao — 60 đề/môn Toán, Văn, Anh cho học sinh thi chuyên") { showSpecialist() })
         root.addView(btn("🗂 Kho đề mẫu tỉnh/năm — Hà Nội/TP.HCM/Đà Nẵng (tự biên soạn theo cấu trúc tham khảo)", false) { showExamBank() })
         root.addView(space(4))
         root.addView(tv("Học thuộc & nghe", 17f, navy, true)); root.addView(space(8))
@@ -456,7 +492,7 @@ class MainActivity : Activity() {
         root.addView(btn("🔄 Đồng bộ tiến độ với máy tính (Windows)", false) { showSync() })
         root.addView(btn("👤 Tên học sinh" + if (studentName.isNotBlank()) ": $studentName" else "", false) { editName() })
         root.addView(space(6))
-        root.addView(tv("QuangDev Ôn Thi 10 v0.7.1 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
+        root.addView(tv("QuangDev Ôn Thi 10 v0.8.0 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
             12f, muted))
     }
 
@@ -466,6 +502,217 @@ class MainActivity : Activity() {
             .setPositiveButton("Lưu") { _, _ ->
                 studentName = et.text.toString().trim(); saveProgress(); showHome()
             }.setNegativeButton("Hủy", null).show()
+    }
+
+    // ================= v0.8: Đề chuyên nâng cao =================
+    private fun specAuto(type: String) =
+        type == "trac-nghiem" || type == "dien-dap-an" || type == "viet-lai-cau"
+
+    private fun specBest(examId: String): Pair<Int, Double> {
+        var n = 0; var best = 0.0
+        for (i in 0 until specialistLog.length()) {
+            val r = specialistLog.optJSONObject(i) ?: continue
+            if (r.optString("exam_id") == examId) {
+                n++; best = max(best, r.optDouble("score10"))
+            }
+        }
+        return n to best
+    }
+
+    private fun showSpecialist(subject: String = "", query: String = "") {
+        clear { showHome() }
+        val counts = listOf("toan", "van", "anh").associateWith { s ->
+            specialistExams.count { it.subject == s } }
+        header("🎓 Đề chuyên nâng cao",
+            "60 đề/môn cho học sinh thi chuyên • Toán ${counts["toan"]} • Văn ${counts["van"]} • Anh ${counts["anh"]}\n" +
+            "Đề luyện tập gốc tự biên soạn, không phải đề thi chính thức. Đáp án + giải thích chỉ hiện sau khi nộp.")
+        val search = EditText(this)
+        search.hint = "Tìm theo chủ đề / tên đề (ví dụ: bất đẳng thức, nghị luận, reading)"
+        search.setText(query)
+        root.addView(search)
+        root.addView(btn("🔎 Tìm đề") { showSpecialist(subject, search.text.toString()) })
+        root.addView(btn("Tất cả 3 môn (${specialistExams.size} đề)", subject.isEmpty()) {
+            showSpecialist("", query) })
+        for (s in listOf("toan", "van", "anh")) {
+            root.addView(btn("${subjectIcon(s)} ${subjectName(s)} — ${counts[s]} đề chuyên",
+                subject == s) { showSpecialist(s, query) })
+        }
+        val q = normalize(query)
+        val list = specialistExams.filter {
+            (subject.isEmpty() || it.subject == subject) &&
+            (q.isEmpty() || normalize(it.title + " " + it.topic + " " + it.structure).contains(q))
+        }
+        root.addView(tv("Đang hiện ${list.size} đề", 15f, muted, true)); root.addView(space(8))
+        for (e in list) {
+            val (n, best) = specBest(e.id)
+            val c = card()
+            c.addView(tv("${subjectIcon(e.subject)} ${e.title}", 17f, navy, true))
+            c.addView(tv("Chủ đề: ${e.topic} • Mức độ: ${e.difficulty}\n" +
+                "${e.questions.size} câu • ${e.timeMinutes} phút • thang ${fmtScore(e.totalScore)} điểm\n${e.structure}" +
+                if (n > 0) "\n✅ Đã làm $n lần • cao nhất ${fmtScore(best)}/10" else "", 14f, muted))
+            c.addView(space(6))
+            c.addView(btn("Làm đề") { startSpecialist(e) })
+            c.addView(btn("🖨 In / chia sẻ đề (không kèm đáp án)", false) {
+                shareText(e.title, specialistPrintText(e, false)) })
+            c.addView(btn("Đáp án + giải thích (in/chia sẻ riêng)", false) {
+                AlertDialog.Builder(this).setTitle("Xem đáp án?")
+                    .setMessage("Đáp án chỉ nên mở sau khi làm xong đề. Em chắc chắn muốn in/chia sẻ đáp án?")
+                    .setPositiveButton("Mở đáp án") { _, _ ->
+                        shareText("Đáp án " + e.title, specialistPrintText(e, true)) }
+                    .setNegativeButton("Chưa", null).show()
+            })
+            root.addView(c)
+        }
+        if (list.isEmpty()) root.addView(tv("Không có đề khớp tìm kiếm.", 15f, muted))
+    }
+
+    private fun specialistPrintText(e: SpecialistExam, withAnswers: Boolean): String {
+        val sb = StringBuilder()
+        sb.append("QUANGDEV ÔN THI 10 — ĐỀ CHUYÊN NÂNG CAO\n${e.title}\n")
+        sb.append("Môn: ${subjectName(e.subject)} • Chủ đề: ${e.topic} • Mức độ: ${e.difficulty}\n")
+        sb.append("Thời gian: ${e.timeMinutes} phút • Thang điểm: ${fmtScore(e.totalScore)} • ${e.structure}\n")
+        sb.append("Đề luyện tập gốc tự biên soạn, không phải đề thi chính thức.\n")
+        e.questions.forEachIndexed { i, qq ->
+            sb.append("\nCâu ${i + 1}. ${qq.title} (${fmtScore(qq.points)} điểm)\n${qq.prompt}\n")
+            qq.options.forEachIndexed { j, opt ->
+                sb.append("${"ABCD"[j]}. ${stripLetter(opt)}\n") }
+        }
+        if (withAnswers) {
+            sb.append("\n\n===== ĐÁP ÁN & GIẢI THÍCH CHI TIẾT =====\n")
+            e.questions.forEachIndexed { i, qq ->
+                sb.append("\nCâu ${i + 1}. ${qq.title} (${fmtScore(qq.points)} điểm)\n")
+                sb.append("Đáp án: ${qq.answer}\nGiải thích: ${qq.explanation}\n")
+                if (qq.rubric.isNotEmpty())
+                    sb.append("Tiêu chí chấm:\n" + qq.rubric.joinToString("\n") { "- $it" } + "\n")
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun startSpecialist(e: SpecialistExam) {
+        clear { showSpecialist(e.subject) }
+        header("🎓 ${e.title}",
+            "${subjectName(e.subject)} • ${e.topic} • ${e.difficulty} • ${e.timeMinutes} phút • thang ${fmtScore(e.totalScore)}\n" +
+            "Đáp án chỉ hiện sau khi nộp. Câu tự luận viết bài vào ô trống, nộp xong tự chấm theo tiêu chí.")
+        val given = HashMap<String, String>()
+        val startedAt = System.currentTimeMillis()
+        e.questions.forEachIndexed { i, qq ->
+            val c = card()
+            c.addView(tv("Câu ${i + 1}. ${qq.title} (${fmtScore(qq.points)} điểm)" +
+                if (specAuto(qq.type)) " • chấm tự động" else " • tự luận, tự chấm sau khi nộp",
+                16f, navy, true))
+            c.addView(space(4)); c.addView(tv(qq.prompt, 15f, ink)); c.addView(space(6))
+            if (qq.type == "trac-nghiem" && qq.options.isNotEmpty()) {
+                val optBtns = mutableListOf<Button>()
+                qq.options.forEachIndexed { j, opt ->
+                    val letter = "ABCD"[j].toString()
+                    val b = btn("$letter. ${stripLetter(opt)}", false) {
+                        given[qq.id] = letter
+                        optBtns.forEachIndexed { k, ob ->
+                            ob.background = bgRound(
+                                if (k == j) Color.rgb(191, 219, 254) else Color.rgb(221, 228, 240), 12)
+                        }
+                    }
+                    optBtns.add(b); c.addView(b)
+                }
+            } else {
+                val et = EditText(this)
+                et.hint = if (specAuto(qq.type)) "Nhập đáp án của em…"
+                    else "Viết bài làm của em tại đây…"
+                et.minLines = if (specAuto(qq.type)) 1 else 6
+                et.gravity = Gravity.TOP
+                et.addTextChangedListener(object : TextWatcher {
+                    override fun afterTextChanged(s: Editable?) { given[qq.id] = s.toString() }
+                    override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c2: Int) {}
+                    override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c2: Int) {}
+                })
+                c.addView(et)
+            }
+            root.addView(c)
+        }
+        root.addView(btn("Nộp bài — xem đáp án & giải thích") {
+            val dur = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+            showSpecialistReview(e, given, dur)
+        })
+        root.addView(btn("Thoát đề (không lưu)", false) { showSpecialist(e.subject) })
+    }
+
+    private fun gradeSpecialistAuto(qq: SpecialistQuestion, given: String): Double {
+        val g = given.trim()
+        if (g.isEmpty()) return 0.0
+        if (qq.type == "trac-nghiem")
+            return if (g.uppercase() == qq.answer.trim().uppercase()) qq.points else 0.0
+        val ng = normalize(g.trimEnd('.', '!', '?'))
+        for (alt in qq.answer.split("|")) {
+            if (ng == normalize(alt.trim().trimEnd('.', '!', '?'))) return qq.points
+        }
+        return 0.0
+    }
+
+    private fun showSpecialistReview(e: SpecialistExam, given: Map<String, String>, durSec: Int) {
+        clear { showSpecialist(e.subject) }
+        var auto = 0.0; var maxAuto = 0.0; var maxSelf = 0.0
+        for (qq in e.questions) {
+            if (specAuto(qq.type)) { auto += gradeSpecialistAuto(qq, given[qq.id] ?: ""); maxAuto += qq.points }
+            else maxSelf += qq.points
+        }
+        header("Kết quả: ${e.title}",
+            "Chấm tự động: ${fmtScore(auto)}/${fmtScore(maxAuto)}" +
+            if (maxSelf > 0) " • Tự luận tối đa ${fmtScore(maxSelf)} điểm: đọc đáp án mẫu + tiêu chí, tự cho điểm rồi lưu."
+            else " • Bấm Lưu kết quả để ghi vào tiến độ.")
+        val selfInputs = HashMap<String, EditText>()
+        e.questions.forEachIndexed { i, qq ->
+            val c = card()
+            val isAuto = specAuto(qq.type)
+            val earned = if (isAuto) gradeSpecialistAuto(qq, given[qq.id] ?: "") else 0.0
+            c.addView(tv("Câu ${i + 1}. ${qq.title} (${fmtScore(qq.points)} điểm)" +
+                if (isAuto) (if (earned >= qq.points) " ✅ Đúng" else " ❌ Chưa đúng") else " ✍️ Tự luận",
+                16f, navy, true))
+            c.addView(space(4)); c.addView(tv(qq.prompt, 15f, ink))
+            qq.options.forEachIndexed { j, opt ->
+                val mark = if ("ABCD"[j].toString() == qq.answer.trim().uppercase()) " ✅" else ""
+                c.addView(tv("${"ABCD"[j]}. ${stripLetter(opt)}$mark", 15f, ink))
+            }
+            c.addView(space(4))
+            c.addView(tv("Bài làm của em: ${given[qq.id]?.ifBlank { "(bỏ trống)" } ?: "(bỏ trống)"}", 14f, muted))
+            c.addView(tv("Đáp án: ${qq.answer}", 15f, green, true))
+            c.addView(tv("Giải thích chi tiết:\n${qq.explanation}", 15f, ink))
+            if (qq.rubric.isNotEmpty())
+                c.addView(tv("Tiêu chí chấm:\n" + qq.rubric.joinToString("\n") { "- $it" }, 14f, navy2))
+            if (!isAuto) {
+                val et = EditText(this)
+                et.hint = "Tự chấm câu này (0 – ${fmtScore(qq.points)} điểm)"
+                et.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                selfInputs[qq.id] = et; c.addView(et)
+            }
+            root.addView(c)
+        }
+        root.addView(btn("💾 Lưu kết quả vào tiến độ") {
+            var self = 0.0
+            for ((qid, et) in selfInputs) {
+                val qq = e.questions.first { it.id == qid }
+                val v = et.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+                self += min(max(v, 0.0), qq.points)
+            }
+            val total = auto + self
+            val score10 = if (e.totalScore > 0) round(total / e.totalScore * 100) / 10 else 0.0
+            specialistLog.put(JSONObject()
+                .put("exam_id", e.id).put("subject", e.subject)
+                .put("score10", score10).put("auto_score", auto).put("self_score", self)
+                .put("duration_sec", durSec).put("at", isoTime(System.currentTimeMillis())))
+            while (specialistLog.length() > 500) specialistLog.remove(0)
+            attempts.put(JSONObject()
+                .put("kind", "de-chuyen").put("subject", e.subject).put("topic", e.title)
+                .put("score10", score10).put("total", e.questions.size)
+                .put("duration_sec", durSec).put("at", isoTime(System.currentTimeMillis())))
+            saveProgress()
+            Toast.makeText(this, "Đã lưu: ${fmtScore(score10)}/10", Toast.LENGTH_LONG).show()
+            showSpecialist(e.subject)
+        })
+        root.addView(btn("Làm lại đề này", false) { startSpecialist(e) })
+        root.addView(btn("🖨 In / chia sẻ đáp án + giải thích", false) {
+            shareText("Đáp án " + e.title, specialistPrintText(e, true)) })
+        root.addView(btn("Danh sách đề chuyên", false) { showSpecialist(e.subject) })
     }
 
     // ================= chuyên đề =================

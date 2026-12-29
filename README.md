@@ -5,6 +5,25 @@ một file `.exe` Windows chạy offline, giao diện web tiếng Việt respons
 máy tính + điện thoại, tông xanh navy, logo Thơm AI. Go thuần thư viện
 chuẩn, không phụ thuộc ngoài (thư viện QR nội bộ trong `internal/qrcode`).
 
+## Điểm mới v0.8.0 — Đề chuyên nâng cao (180 đề)
+
+- Chuyên mục riêng **🎓 Đề chuyên** trên Windows + Android: **60 đề Toán**
+  (5 bài khó/đề, 150 phút: đại số, hình học, số học, bất đẳng thức, tổ hợp),
+  **60 đề Ngữ văn** (đọc hiểu/cảm thụ + nghị luận xã hội + nghị luận văn học,
+  120 phút, dàn ý + bài tham khảo + tiêu chí chấm), **60 đề Tiếng Anh**
+  (24 câu/đề, 90 phút: ngữ pháp nâng cao, word form, collocation, đọc hiểu,
+  viết lại câu, viết đoạn). Tổng **180 đề, 1.920 câu**, mức Khó/Rất khó/
+  Chuyên sâu, lọc môn/mức độ, tìm kiếm chủ đề.
+- **Đề luyện tập gốc tự biên soạn** theo cấu trúc tham khảo thi chuyên vào
+  lớp 10, không sao chép đề thi chính thức. Đáp án + giải thích chi tiết
+  chỉ hiện sau khi nộp; câu tự động chấm ngay, câu tự luận tự chấm theo
+  rubric rồi lưu tiến độ (điểm cao nhất/số lần làm theo hồ sơ học sinh).
+- In/PDF phiếu đề riêng và đáp án + giải thích riêng (Windows:
+  `/print/specialist`; Android: in/chia sẻ văn bản).
+- Dữ liệu `data/specialist.json` sinh từ `data/generate_specialist_*.py` +
+  `scripts/merge-specialist.py` (kiểm tra 60 đề/môn, tổng điểm, trùng lặp,
+  đáp án MCQ); hướng dẫn trong app thêm mục Đề chuyên (28 mục).
+
 ## Điểm mới v0.7.1 — Hướng dẫn sử dụng chi tiết tích hợp trong app
 
 - Mục **📖 Hướng dẫn** trong cả Windows + Android: 27 mục từng bước cho mọi tính năng (cài đặt, hồ sơ, kiến thức, luyện 13 dạng bài, test nhanh, thi thử, sổ câu sai, flashcard, nghe, in ấn, kho đề, lộ trình, phụ huynh, lớp học, phòng thi, thi đấu, chấm văn, luyện nói, AI key riêng, máy chủ AI/mã lớp, bản quyền, sao lưu/đồng bộ, xử lý lỗi, hỏi đáp), mục lục theo nhóm, tìm kiếm không dấu, đánh dấu đã đọc, nút **❓ Trợ giúp** mở đúng mục theo màn hình đang dùng, tour giới thiệu lần đầu mở app, in/xuất PDF từng mục hoặc toàn bộ.

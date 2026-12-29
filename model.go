@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const version = "0.7.1"
+const version = "0.8.0"
 
 // Mật khẩu quản trị mặc định bản DEV theo quy ước năm viết phần mềm.
 // Trước khi bán phải đổi khóa chính thức bằng mật khẩu thật (xem RELEASE.md).
@@ -206,6 +206,8 @@ type Store struct {
 	// Anh theo học sinh (dữ liệu cũ không có vẫn đọc được).
 	EssayLog    map[string][]EssayRec    `json:"essay_log,omitempty"`
 	SpeakingLog map[string][]SpeakingRec `json:"speaking_log,omitempty"`
+	// v0.8: tiến độ chuyên mục Đề chuyên nâng cao theo học sinh.
+	SpecialistLog map[string][]SpecialistRec `json:"specialist_log,omitempty"`
 }
 
 type App struct {

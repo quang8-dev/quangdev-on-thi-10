@@ -87,6 +87,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 <section id="tab-speak" class="hidden"></section>
 <section id="tab-print" class="hidden"></section>
 <section id="tab-bank" class="hidden"></section>
+<section id="tab-specialist" class="hidden"></section>
 <section id="tab-roadmap" class="hidden"></section>
 <section id="tab-progress" class="hidden"></section>
 <section id="tab-wrong" class="hidden"></section>
@@ -103,7 +104,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 var token=localStorage.getItem('qdot-token')||'';
 var studentId=localStorage.getItem('qdot-student')||'';
 var boot=null, progress=null, session=null, timerInt=null;
-var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['essay','Chấm văn AI'],['speak','Luyện nói Anh'],['print','In ấn'],['bank','Kho đề'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['arena','Phòng thi & Thi đấu'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['guide','📖 Hướng dẫn'],['admin','Quản trị']];
+var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['essay','Chấm văn AI'],['speak','Luyện nói Anh'],['print','In ấn'],['bank','Kho đề'],['specialist','🎓 Đề chuyên'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['arena','Phòng thi & Thi đấu'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['guide','📖 Hướng dẫn'],['admin','Quản trị']];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function api(path,opt){opt=opt||{};opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
  if(token)opt.headers['X-Token']=token;
@@ -155,6 +156,7 @@ function showTab(id){currentTab=id;if(typeof arenaPoll!=='undefined'&&arenaPoll)
  if(id==='flash')renderFlash(); if(id==='listen')renderListen();
  if(id==='essay')renderEssay(); if(id==='speak')renderSpeak();
  if(id==='print')renderPrint(); if(id==='bank')renderBank();
+ if(id==='specialist')renderSpecialist();
  if(id==='roadmap')renderRoadmap();
  if(id==='parent')renderParent();
  if(id==='class')renderClass();
@@ -209,6 +211,7 @@ function renderHome(){
   '<button class="btn ghost" onclick="showTab(\'flash\')">Flashcard</button>'+
   '<button class="btn ghost" onclick="showTab(\'listen\')">Nghe tiếng Anh</button>'+
   '<button class="btn ghost" onclick="showTab(\'bank\')">Kho đề tỉnh/năm</button>'+
+  '<button class="btn" onclick="showTab(\'specialist\')">🎓 Đề chuyên nâng cao (180 đề)</button>'+
   '<button class="btn ghost" onclick="showTab(\'print\')">In phiếu bài tập</button>'+
   '<button class="btn ghost" onclick="showTab(\'roadmap\')">Lộ trình cá nhân</button>'+
   '<button class="btn ghost" onclick="showTab(\'class\')">Lớp học / bài giao</button></div></div>';
@@ -1009,6 +1012,148 @@ function renderBank(){
 }
 function startExamSet(id){if(needStudent())return;startSession({kind:'de-mau',exam_set_id:id})}
 
+/* ---------- v0.8: Đề chuyên nâng cao ---------- */
+var specState={subject:'',difficulty:'',q:'',exam:null,answers:{},started:0,timer:null,review:null};
+function renderSpecialist(){
+ var el=document.getElementById('tab-specialist');
+ var url='/api/specialist?student_id='+encodeURIComponent(studentId||'')+
+  '&subject='+encodeURIComponent(specState.subject)+
+  '&difficulty='+encodeURIComponent(specState.difficulty)+
+  '&q='+encodeURIComponent(specState.q);
+ el.innerHTML='<div class="card"><h2>🎓 Đề chuyên nâng cao</h2><p class="mut">Đang tải 180 đề…</p></div>';
+ api(url).then(function(r){
+  var counts=r.counts||{};
+  var html='<div class="card"><h2>🎓 Đề chuyên nâng cao — dành cho học sinh thi chuyên</h2>'+
+  '<div class="notice"><b>'+esc(r.note||'')+'</b> Mỗi môn <b>60 đề</b> (Toán '+(counts.toan||0)+
+  ' · Ngữ văn '+(counts.van||0)+' · Tiếng Anh '+(counts.anh||0)+'), bài khó, có đáp án và giải thích chi tiết dễ hiểu '+
+  'chỉ hiện sau khi nộp bài. Câu tự luận: xem đáp án mẫu + tiêu chí rồi tự chấm điểm trung thực.</div>'+
+  '<div class="row"><div><label>Môn</label><select id="specSubject" onchange="specFilter()">'+
+  '<option value="">Tất cả 3 môn</option>'+
+  ['toan','van','anh'].map(function(s){return '<option value="'+s+'"'+(specState.subject===s?' selected':'')+'>'+subjectName(s)+' ('+(counts[s]||0)+' đề)</option>'}).join('')+
+  '</select></div><div><label>Mức độ</label><select id="specDiff" onchange="specFilter()">'+
+  '<option value="">Mọi mức độ</option>'+
+  ['Khó','Rất khó','Chuyên sâu'].map(function(d){return '<option'+(specState.difficulty===d?' selected':'')+'>'+d+'</option>'}).join('')+
+  '</select></div><div><label>Tìm theo chủ đề / tên đề</label>'+
+  '<input id="specQ" placeholder="Ví dụ: bất đẳng thức, nghị luận, reading…" value="'+esc(specState.q)+'" oninput="specSearch(this.value)"></div></div>'+
+  '<p class="mut">Đang hiện <b>'+r.exams.length+' đề</b>. Điểm cao nhất và số lần làm hiện theo hồ sơ học sinh đang chọn.</p></div>';
+  html+='<div class="grid">'+r.exams.map(function(e){
+   return '<div class="card"><span class="badge">'+subjectName(e.subject)+'</span>'+
+   '<span class="badge warn">'+esc(e.difficulty)+'</span>'+
+   (e.attempts?'<span class="badge ok">Đã làm '+e.attempts+' lần · cao nhất '+e.best_score+'/10</span>':'')+
+   '<h3>'+esc(e.title)+'</h3><p class="mut">Chủ đề: '+esc(e.topic)+'<br>'+e.questions+' câu · '+
+   e.time_minutes+' phút · thang '+e.total_score+' điểm<br>'+esc(e.structure)+'</p>'+
+   '<div class="row"><button class="btn fix" onclick="startSpecialist(\''+e.id+'\')">Làm đề</button>'+
+   '<button class="btn ghost fix" onclick="window.open(\'/print/specialist?id='+e.id+'\',\'_blank\')">🖨 In đề</button>'+
+   '<button class="btn ghost fix" onclick="window.open(\'/print/specialist?id='+e.id+'&answers=1\',\'_blank\')">Đáp án PDF</button></div></div>';
+  }).join('')+'</div>';
+  el.innerHTML=html;
+ }).catch(function(e){el.innerHTML='<div class="card"><h2>🎓 Đề chuyên nâng cao</h2><p>'+esc(e.message)+'</p></div>'});
+}
+function specFilter(){specState.subject=document.getElementById('specSubject').value;
+ specState.difficulty=document.getElementById('specDiff').value;renderSpecialist()}
+var specSearchTimer=null;
+function specSearch(v){clearTimeout(specSearchTimer);
+ specSearchTimer=setTimeout(function(){specState.q=v;renderSpecialist();
+  var i=document.getElementById('specQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)}
+function startSpecialist(id){
+ if(needStudent())return;
+ api('/api/specialist/exam?id='+encodeURIComponent(id)).then(function(e){
+  specState.exam=e;specState.answers={};specState.review=null;specState.started=Date.now();
+  var el=document.getElementById('tab-specialist');
+  var html='<div class="card"><span class="badge">'+subjectName(e.subject)+'</span>'+
+  '<span class="badge warn">'+esc(e.difficulty)+'</span>'+
+  '<h2>'+esc(e.title)+'</h2><p class="mut">Chủ đề: '+esc(e.topic)+' · '+e.time_minutes+
+  ' phút · thang '+e.total_score+' điểm · '+esc(e.structure)+'</p>'+
+  '<div class="row"><div class="timer" id="specTimer">⏱ '+e.time_minutes+':00</div>'+
+  '<button class="btn ghost fix" onclick="renderSpecialist()">← Danh sách đề</button></div>'+
+  '<p class="mut">Đáp án và giải thích chỉ hiện sau khi nộp. Câu tự luận viết bài làm vào ô trống, nộp xong đối chiếu đáp án mẫu và tự chấm theo tiêu chí.</p></div>';
+  html+=e.questions.map(function(q,i){
+   var h='<div class="card"><h3>Câu '+(i+1)+'. '+esc(q.title)+' <span class="badge">'+q.points+' điểm</span>'+
+   (q.auto?'<span class="badge ok">Chấm tự động</span>':'<span class="badge warn">Tự luận — tự chấm sau khi nộp</span>')+'</h3>'+
+   '<pre>'+esc(q.prompt)+'</pre>';
+   if(q.type==='trac-nghiem'&&q.options&&q.options.length){
+    h+=q.options.map(function(opt,j){var letter='ABCD'.charAt(j);
+     return '<button class="opt" id="spec-opt-'+q.id+'-'+j+'" onclick="specPick(\''+q.id+'\',\''+letter+'\','+j+')">'+
+     letter+'. '+esc(String(opt).replace(/^[A-D][.)]\s*/,''))+'</button>'}).join('');
+   }else{
+    var rows=q.auto?2:10;
+    h+='<textarea id="spec-ans-'+q.id+'" rows="'+rows+'" placeholder="'+
+     (q.auto?'Nhập đáp án của em…':'Viết bài làm của em tại đây…')+
+     '" oninput="specState.answers[\''+q.id+'\']=this.value"></textarea>';
+   }
+   return h+'</div>';
+  }).join('');
+  html+='<div class="card"><button class="btn ok" onclick="submitSpecialist(false)">Nộp bài — xem đáp án & giải thích</button> '+
+  '<button class="btn ghost" onclick="if(confirm(\'Thoát đề này? Bài chưa nộp sẽ không lưu.\'))renderSpecialist()">Thoát</button></div>';
+  el.innerHTML=html;window.scrollTo(0,0);
+  clearInterval(specState.timer);
+  var remain=e.time_minutes*60;
+  specState.timer=setInterval(function(){remain--;
+   var t=document.getElementById('specTimer');if(!t){clearInterval(specState.timer);return}
+   t.textContent='⏱ '+Math.floor(Math.max(0,remain)/60)+':'+String(Math.max(0,remain)%60).padStart(2,'0');
+   if(remain<=300)t.classList.add('low');
+   if(remain<=0){clearInterval(specState.timer);alert('Hết giờ! Bài được nộp tự động.');submitSpecialist(false)}
+  },1000);
+ }).catch(function(err){alert(err.message)});
+}
+function specPick(qid,letter,idx){specState.answers[qid]=letter;
+ var e=specState.exam;for(var i=0;i<e.questions.length;i++){var q=e.questions[i];
+  if(q.id===qid){(q.options||[]).forEach(function(_,j){
+   var b=document.getElementById('spec-opt-'+qid+'-'+j);
+   if(b)b.classList.toggle('sel',j===idx)})}}}
+function submitSpecialist(save){
+ var e=specState.exam;if(!e)return;
+ clearInterval(specState.timer);
+ var selfScores={};
+ if(save&&specState.review){
+  specState.review.review.forEach(function(row){
+   if(!row.auto){var inp=document.getElementById('spec-self-'+row.id);
+    selfScores[row.id]=inp?parseFloat(inp.value)||0:0}});
+ }
+ post('/api/specialist/submit',{student_id:studentId,exam_id:e.id,
+  answers:specState.answers,self_scores:selfScores,
+  duration_sec:Math.round((Date.now()-specState.started)/1000),save:!!save})
+ .then(function(r){specState.review=r;renderSpecialistReview(r,save)})
+ .catch(function(err){alert(err.message)});
+}
+function renderSpecialistReview(r,saved){
+ var e=specState.exam,el=document.getElementById('tab-specialist');
+ var html='<div class="card"><h2>Kết quả: '+esc(r.title)+'</h2>'+
+ '<div class="big">'+r.score10+'/10</div>'+
+ '<p>Chấm tự động: <b>'+r.auto_score+'/'+r.max_auto+'</b>'+
+ (r.max_self?' · Tự luận tự chấm: <b>'+r.self_score+'/'+r.max_self+'</b>':'')+
+ ' · Tổng <b>'+r.total+'/'+r.total_score+'</b></p>'+
+ (saved?'<div class="notice blue">Đã lưu vào tiến độ của học sinh.</div>':
+  (r.max_self?'<div class="notice">Đọc đáp án mẫu + tiêu chí từng câu tự luận, tự cho điểm trung thực vào ô điểm rồi bấm <b>Lưu kết quả</b>.</div>':
+   '<div class="notice">Bấm <b>Lưu kết quả</b> để ghi vào tiến độ.</div>'))+
+ '<div class="row"><button class="btn ok fix" onclick="submitSpecialist(true)">Lưu kết quả</button>'+
+ '<button class="btn ghost fix" onclick="startSpecialist(\''+e.id+'\')">Làm lại đề</button>'+
+ '<button class="btn ghost fix" onclick="renderSpecialist()">Danh sách đề chuyên</button>'+
+ '<button class="btn ghost fix" onclick="window.open(\'/print/specialist?id='+e.id+'&answers=1\',\'_blank\')">🖨 In đáp án + giải thích</button></div></div>';
+ html+=r.review.map(function(row,i){
+  var badge=row.auto?(row.correct?'<span class="badge ok">Đúng · '+row.earned+'/'+row.points+'</span>':
+   '<span class="badge bad">Chưa đúng · '+row.earned+'/'+row.points+'</span>'):
+   '<span class="badge warn">Tự luận · tối đa '+row.points+' điểm</span>';
+  var h='<div class="card"><h3>Câu '+(i+1)+'. '+esc(row.title)+' '+badge+'</h3>'+
+  '<pre>'+esc(row.prompt)+'</pre>';
+  if(row.options&&row.options.length)h+=row.options.map(function(opt,j){
+   return '<div class="opt'+('ABCD'.charAt(j)===String(row.answer).trim().toUpperCase()?' right':'')+'">'+
+   'ABCD'.charAt(j)+'. '+esc(String(opt).replace(/^[A-D][.)]\s*/,''))+'</div>'}).join('');
+  h+='<p><b>Bài làm của em:</b></p><pre>'+esc(row.given||'(bỏ trống)')+'</pre>'+
+  '<div class="rubric"><b>Đáp án:</b><pre>'+esc(row.answer)+'</pre></div>'+
+  '<p><b>Giải thích chi tiết:</b></p><pre>'+esc(row.explanation)+'</pre>';
+  if(row.rubric&&row.rubric.length)h+='<div class="rubric"><b>Tiêu chí chấm:</b><ul>'+
+   row.rubric.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
+  if(!row.auto)h+='<label>Tự chấm câu này (0 – '+row.points+' điểm)</label>'+
+   '<input id="spec-self-'+row.id+'" type="number" step="0.25" min="0" max="'+row.points+
+   '" value="'+(row.earned||0)+'">';
+  return h+'</div>';
+ }).join('');
+ html+='<div class="card"><button class="btn ok" onclick="submitSpecialist(true)">Lưu kết quả</button> '+
+ '<button class="btn ghost" onclick="renderSpecialist()">Danh sách đề chuyên</button></div>';
+ el.innerHTML=html;window.scrollTo(0,0);
+}
+
 /* ---------- v0.4: Lộ trình cá nhân hoá ---------- */
 function planItemBtn(it){
  if(it.kind==='review-due')return '<button class="btn ghost fix" onclick="onDueWrong()">Ôn ngay</button>';
@@ -1806,7 +1951,7 @@ function speakShowHistory(){
 var guideDoc=null, guideOpenId='';
 var GUIDE_MAP={home:'hồ sơ học sinh',knowledge:'kiến thức công thức',practice:'luyện theo chuyên đề',
  exam:'thi thử',flash:'flashcard',listen:'nghe tiếng anh',essay:'chấm bài văn',speak:'luyện nói',
- print:'in ấn phiếu',bank:'kho đề',roadmap:'lộ trình',progress:'tiến độ',wrong:'sổ tay câu sai',
+ print:'in ấn phiếu',bank:'kho đề',specialist:'đề chuyên nâng cao',roadmap:'lộ trình',progress:'tiến độ',wrong:'sổ tay câu sai',
  class:'quản lý lớp',arena:'phòng thi trực tuyến',parent:'báo cáo phụ huynh',ai:'trợ lý ai',
  license:'bản quyền',admin:'xử lý lỗi',guide:''};
 function noAccent(s){return String(s||'').toLowerCase().normalize('NFD')

@@ -148,7 +148,8 @@ func (a *App) routes() http.Handler {
 			"flashcards": len(a.flashcards()), "vocab": len(a.study.Vocab),
 			"listening": len(a.study.Listening), "exam_sets": len(examBankSets()),
 			"classes": len(a.store.Classes), "assignments": len(a.store.Assignments),
-			"arena_scores": len(a.store.ArenaScores), "essay_prompts": len(essayPrompts), "speaking_items": len(speakingItems)})
+			"arena_scores": len(a.store.ArenaScores), "essay_prompts": len(essayPrompts), "speaking_items": len(speakingItems),
+			"specialist_exams": len(specialistData.Exams)})
 	})
 	mux.HandleFunc("/api/shutdown", a.shutdown)
 	mux.HandleFunc("/api/bootstrap", a.bootstrap)
@@ -183,6 +184,10 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("/api/listening/text", a.listeningText)
 	mux.HandleFunc("/api/listening/check", a.listeningCheck)
 	mux.HandleFunc("/api/exam-bank", a.examBankList)
+	mux.HandleFunc("/api/specialist", a.specialistList)
+	mux.HandleFunc("/api/specialist/exam", a.specialistExam)
+	mux.HandleFunc("/api/specialist/submit", a.specialistSubmit)
+	mux.HandleFunc("/print/specialist", a.printSpecialist)
 	mux.HandleFunc("/print/formulas", a.printFormulas)
 	mux.HandleFunc("/print/worksheet", a.printWorksheet)
 	mux.HandleFunc("/print/exam-set", a.printExamSet)

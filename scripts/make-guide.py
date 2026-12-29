@@ -16,7 +16,7 @@ import sys
 import textwrap
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-VERSION = "0.7.1"
+VERSION = "0.8.0"
 
 parts = sorted(glob.glob(os.path.join(ROOT, "data/guide-parts/part*.json")))
 sections = []
