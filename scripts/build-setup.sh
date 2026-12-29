@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/workspace/tools/go/bin:$PATH"
-VERSION="${VERSION:-0.8.0}"
+VERSION="${VERSION:-0.9.0}"
 mkdir -p dist cmd/setup/payload
 cp docs/Huong-dan-QuangDevOnThi10-chi-tiet.md cmd/setup/payload/Huong-dan-QuangDevOnThi10.md
 cp assets/icon.ico cmd/setup/payload/

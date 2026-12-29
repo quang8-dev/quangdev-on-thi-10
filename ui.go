@@ -96,6 +96,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 <section id="tab-class" class="hidden"></section>
 <section id="tab-arena" class="hidden"></section>
 <section id="tab-license" class="hidden"></section>
+<section id="tab-v09" class="hidden"></section>
 <section id="tab-guide" class="hidden"></section>
 <section id="tab-admin" class="hidden"></section>
 <div id="runner"></div>
@@ -104,7 +105,7 @@ pre{white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px;font
 var token=localStorage.getItem('qdot-token')||'';
 var studentId=localStorage.getItem('qdot-student')||'';
 var boot=null, progress=null, session=null, timerInt=null;
-var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['essay','Chấm văn AI'],['speak','Luyện nói Anh'],['print','In ấn'],['bank','Kho đề'],['specialist','🎓 Đề chuyên'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['arena','Phòng thi & Thi đấu'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['guide','📖 Hướng dẫn'],['admin','Quản trị']];
+var TABS=[['home','Trang chủ'],['knowledge','Kiến thức'],['practice','Luyện tập'],['exam','Thi thử'],['flash','Flashcard'],['listen','Nghe Anh'],['essay','Chấm văn AI'],['speak','Luyện nói Anh'],['print','In ấn'],['bank','Kho đề'],['specialist','🎓 Đề chuyên'],['roadmap','Lộ trình'],['progress','Tiến độ'],['wrong','Sổ tay câu sai'],['class','Lớp học'],['arena','Phòng thi & Thi đấu'],['parent','Phụ huynh'],['ai','Trợ lý AI'],['license','Bản quyền'],['v09','🚀 Nâng cấp v0.9'],['guide','📖 Hướng dẫn'],['admin','Quản trị']];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function api(path,opt){opt=opt||{};opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
  if(token)opt.headers['X-Token']=token;
@@ -162,6 +163,7 @@ function showTab(id){currentTab=id;if(typeof arenaPoll!=='undefined'&&arenaPoll)
  if(id==='class')renderClass();
  if(id==='arena')renderArena();
  if(id==='progress'||id==='wrong')loadProgress(id);
+ if(id==='v09')renderV09();
  if(id==='guide')renderGuide();
  if(id==='ai')renderAI(); if(id==='license')renderLicense(); if(id==='admin')renderAdmin();
  window.scrollTo(0,0);
@@ -2071,6 +2073,88 @@ function showTour(){
 }
 function closeTour(){var ov=document.getElementById('tourOverlay');if(ov)ov.remove()}
 function endTour(){localStorage.setItem('qdot-tour-done','1');closeTour()}
+
+
+/* ---------- v0.9: 10 nâng cấp ---------- */
+function v09Out(id,obj){var el=document.getElementById(id);if(!el)return;
+ el.innerHTML='<pre style="white-space:pre-wrap;word-break:break-word;background:#f6f8ff;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:420px;overflow:auto">'+esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2))+'</pre>'}
+function v09Err(id,e){v09Out(id,'⚠️ '+e.message)}
+function v09Sid(){return studentId||''}
+function renderV09(){
+ var el=document.getElementById('tab-v09');
+ el.innerHTML=
+ '<div class="card"><h2>🚀 Nâng cấp v0.9 — 10 tính năng mới</h2><p class="mut">Đề theo tỉnh, AI gia sư, chấm ảnh viết tay, lộ trình 30/60/90 ngày, câu sai đúng 3 lần liên tiếp, phòng thi chống gian lận, nghe/nói/hội thoại Anh, báo cáo nâng cao, giáo viên nhập đề, gói bản quyền + cập nhật đề hằng tháng. AI dùng key/proxy bạn tự nhập ở mục Trợ lý AI — app không nhúng key.</p><div id="v09Status"></div></div>'
+ +'<div class="card"><h2>1️⃣ Đề thi thử theo tỉnh + điểm dự đoán</h2><div class="row"><select id="v09Prov"></select><select id="v09ProvSub"><option value="toan">Toán</option><option value="van">Ngữ văn</option><option value="anh">Tiếng Anh</option></select><input id="v09Seed" placeholder="Seed (để trống = ngẫu nhiên)" style="max-width:180px"><button class="btn" onclick="v09ProvinceExam()">Tạo đề theo tỉnh</button><button class="btn ghost" onclick="v09Predict()">📈 Điểm dự đoán</button></div><p class="mut">Cấu trúc mô phỏng tham khảo, không phải cấu trúc chính thức của Sở GD&amp;ĐT.</p><div id="v09ProvOut"></div></div>'
+ +'<div class="card"><h2>2️⃣ AI gia sư từng câu</h2><div class="row"><input id="v09Qid" placeholder="Mã câu hỏi (xem trong Sổ câu sai/luyện tập)" style="min-width:220px"><input id="v09Given" placeholder="Bài làm của em" style="min-width:180px"></div><div class="row"><button class="btn ghost" onclick="v09Hint(1)">Gợi ý mức 1</button><button class="btn ghost" onclick="v09Hint(2)">Mức 2</button><button class="btn" onclick="v09Hint(3)">Mức 3 (lộ đáp án)</button><button class="btn ghost" onclick="v09Similar()">Bài tương tự</button></div><div id="v09TutorOut"></div></div>'
+ +'<div class="card"><h2>3️⃣ Chấm bài viết tay bằng ảnh (Toán/Văn)</h2><div class="row"><select id="v09HwSub"><option value="toan">Toán</option><option value="van">Ngữ văn</option></select><input id="v09HwPrompt" placeholder="Đề bài" style="min-width:240px"><input type="file" id="v09HwFile" accept="image/jpeg,image/png,image/webp"><button class="btn" onclick="v09Handwriting()">Chấm ảnh</button></div><p class="mut">Ảnh chỉ xử lý trong bộ nhớ, không lưu. Có key Gemini riêng thì AI vision chấm; chưa có key sẽ hiện rubric tự chấm + hướng dẫn chụp.</p><div id="v09HwOut"></div></div>'
+ +'<div class="card"><h2>4️⃣ Lộ trình 30/60/90 ngày</h2><div class="row"><select id="v09Days"><option>30</option><option selected>60</option><option>90</option></select><button class="btn" onclick="v09Roadmap()">Tạo lộ trình</button></div><div id="v09RoadOut"></div></div>'
+ +'<div class="card"><h2>5️⃣ Ngân hàng câu sai — đúng 3 lần liên tiếp mới tốt nghiệp</h2><div class="row"><button class="btn" onclick="v09Wrong()">Xem hàng đợi ôn</button></div><div id="v09WrongOut"></div></div>'
+ +'<div class="card"><h2>6️⃣ Phòng thi thật chống gian lận</h2><p class="mut">Trang phòng thi của học sinh tự ghi sự kiện chuyển tab/mất focus/thoát toàn màn hình/copy/dán/chuột phải; vượt ngưỡng sẽ tự nộp. Không khóa được hệ điều hành hay điện thoại thứ hai. Giáo viên nhập mã phòng để xem nhật ký/xếp hạng (cần đăng nhập quản trị hoặc token chủ phòng).</p><div class="row"><input id="v09RoomCode" placeholder="Mã phòng 6 ký tự" style="max-width:160px"><button class="btn ghost" onclick="v09Proctor(\'log\')">Nhật ký vi phạm</button><button class="btn ghost" onclick="v09Proctor(\'ranking\')">Xếp hạng lớp</button><button class="btn ghost" onclick="v09Proctor(\'status\')">Trạng thái</button></div><div id="v09ProctorOut"></div></div>'
+ +'<div class="card"><h2>7️⃣ Nghe/nói/hội thoại tiếng Anh nâng cao</h2><div class="row"><select id="v09Speed"><option>0.6</option><option>0.8</option><option selected>1.0</option><option>1.25</option></select><button class="btn ghost" onclick="v09Listening()">Bài nghe + tốc độ</button></div><div class="row"><input id="v09SpeakTarget" placeholder="Câu mẫu tiếng Anh" style="min-width:240px"><input id="v09SpeakHeard" placeholder="Câu máy nghe được / em gõ lại" style="min-width:240px"><button class="btn ghost" onclick="v09Speaking()">Chấm phát âm từng từ</button></div><div class="row"><select id="v09ConvTopic"></select><input id="v09ConvMsg" placeholder="Trả lời bằng tiếng Anh…" style="min-width:260px"><button class="btn" onclick="v09Conversation()">Hội thoại AI</button></div><div id="v09EngOut"></div></div>'
+ +'<div class="card"><h2>8️⃣ Báo cáo phụ huynh/giáo viên nâng cao</h2><div class="row"><button class="btn ghost" onclick="v09Report()">Báo cáo học sinh</button><select id="v09ReportCh"><option value="email">Email</option><option value="telegram">Telegram</option><option value="zalo">Zalo (link chia sẻ)</option><option value="all">Tất cả kênh đang bật</option></select><button class="btn" onclick="v09ReportSend()">Gửi báo cáo</button></div><p class="mut">Gửi email/Telegram cần cấu hình ở mục Phụ huynh + đăng nhập quản trị. Zalo tạo nội dung/link chia sẻ thủ công.</p><div id="v09ReportOut"></div></div>'
+ +'<div class="card"><h2>9️⃣ Giáo viên nhập đề Word/Excel/PDF/CSV/text</h2><div class="row"><input type="file" id="v09TeachFile" accept=".docx,.xlsx,.pdf,.csv,.txt,.md"><label><input type="checkbox" id="v09TeachSave"> Lưu vào ngân hàng giáo viên</label><button class="btn" onclick="v09TeacherImport()">Nhập &amp; tách câu hỏi</button><button class="btn ghost" onclick="v09TeacherList()">Ngân hàng giáo viên</button></div><div class="row"><select id="v09MixSub"><option value="toan">Toán</option><option value="van">Ngữ văn</option><option value="anh">Tiếng Anh</option></select><input id="v09MixCount" type="number" value="20" min="1" max="100" style="max-width:90px"><button class="btn ghost" onclick="v09TeacherMix()">Trộn đề</button><a class="btn ghost" target="_blank" href="/print/v09/teacher-exam?subject=toan&count=20">🖨 In phiếu đề</a><a class="btn ghost" target="_blank" href="/print/v09/teacher-exam?subject=toan&count=20&answers=1">🖨 In đáp án riêng</a></div><p class="mut">Mẫu tách câu: “Câu 1. …” rồi lựa chọn A. B. C. D. và dòng “Đáp án: B”. Cần đăng nhập quản trị để lưu.</p><div id="v09TeachOut"></div></div>'
+ +'<div class="card"><h2>🔟 Gói bản quyền + cập nhật đề hằng tháng</h2><div class="row"><button class="btn ghost" onclick="v09Plans()">Xem gói học sinh/giáo viên/trung tâm</button><button class="btn ghost" onclick="v09Packs()">Gói đề đã nhập</button></div><div class="row"><input type="file" id="v09PackFile" accept=".json"><button class="btn" onclick="v09PackImport()">Nhập gói đề tháng (JSON + checksum)</button></div><p class="mut">Giá là giá gợi ý chờ chốt. Bản DEV dùng khóa thử — bắt buộc đổi khóa chính thức + mật khẩu thật trước khi bán.</p><div id="v09PlanOut"></div></div>';
+ api('/api/v09/status').then(function(r){v09Out('v09Status',r)}).catch(function(e){v09Err('v09Status',e)});
+ api('/api/v09/provinces').then(function(r){var list=r.provinces||r.items||r||[];
+  document.getElementById('v09Prov').innerHTML=list.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>'}).join('')}).catch(function(e){v09Err('v09ProvOut',e)});
+ api('/api/v09/conversation/topics').then(function(r){var list=r.topics||r.items||r||[];
+  document.getElementById('v09ConvTopic').innerHTML=list.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name||t.title||t.id)+'</option>'}).join('')}).catch(function(){});
+}
+function v09ProvinceExam(){var seed=document.getElementById('v09Seed').value.trim();
+ post('/api/v09/province-exam',{province_id:document.getElementById('v09Prov').value,subject:document.getElementById('v09ProvSub').value,seed:seed?parseInt(seed,10):0,student_id:v09Sid()})
+ .then(function(r){v09Out('v09ProvOut',r)}).catch(function(e){v09Err('v09ProvOut',e)})}
+function v09Predict(){api('/api/v09/score-prediction?student_id='+encodeURIComponent(v09Sid()))
+ .then(function(r){v09Out('v09ProvOut',r)}).catch(function(e){v09Err('v09ProvOut',e)})}
+function v09Hint(lv){post('/api/v09/tutor/hint',{question_id:document.getElementById('v09Qid').value.trim(),student_answer:document.getElementById('v09Given').value,hint_level:lv,student_id:v09Sid()})
+ .then(function(r){v09Out('v09TutorOut',r)}).catch(function(e){v09Err('v09TutorOut',e)})}
+function v09Similar(){api('/api/v09/tutor/similar?question_id='+encodeURIComponent(document.getElementById('v09Qid').value.trim())+'&count=5')
+ .then(function(r){v09Out('v09TutorOut',r)}).catch(function(e){v09Err('v09TutorOut',e)})}
+function v09FileB64(input){return new Promise(function(res,rej){var f=input.files&&input.files[0];
+ if(!f){rej(new Error('Chưa chọn file'));return}var rd=new FileReader();
+ rd.onload=function(){res({name:f.name,type:f.type,b64:String(rd.result).split(',')[1]||''})};
+ rd.onerror=function(){rej(new Error('Không đọc được file'))};rd.readAsDataURL(f)})}
+function v09Handwriting(){v09FileB64(document.getElementById('v09HwFile')).then(function(f){
+ return post('/api/v09/handwriting/grade',{subject:document.getElementById('v09HwSub').value,prompt:document.getElementById('v09HwPrompt').value,image_base64:f.b64,mime_type:f.type,student_id:v09Sid()})})
+ .then(function(r){v09Out('v09HwOut',r)}).catch(function(e){v09Err('v09HwOut',e)})}
+function v09Roadmap(){api('/api/v09/roadmap?student_id='+encodeURIComponent(v09Sid())+'&days='+document.getElementById('v09Days').value)
+ .then(function(r){v09Out('v09RoadOut',r)}).catch(function(e){v09Err('v09RoadOut',e)})}
+function v09Wrong(){api('/api/v09/wrong-advanced?student_id='+encodeURIComponent(v09Sid())).then(function(r){
+ var items=r.items||r.queue||r.entries||[];
+ var h=items.length?items.map(function(it){var q=it.question||it;var qid=it.question_id||q.id||'';
+  return '<div class="card"><b>'+esc(qid)+'</b> '+esc(q.question||it.question_text||'')+'<br><span class="mut">Chuỗi đúng liên tiếp: '+(it.streak||0)+'/3 · sai '+(it.wrong_count||it.wrong_reviews||0)+' lần</span><div class="row"><input id="v09Ans-'+esc(qid)+'" placeholder="Đáp án của em"><button class="btn" onclick="v09WrongReview(\''+esc(qid)+'\')">Nộp ôn</button><button class="btn ghost" onclick="document.getElementById(\'v09Qid\').value=\''+esc(qid)+'\';window.scrollTo(0,0)">AI gia sư câu này</button></div></div>'}).join('')
+  :'<p class="mut">Chưa có câu sai nào trong hàng đợi. Làm bài luyện/thi thử, câu sai sẽ tự vào đây.</p>';
+ document.getElementById('v09WrongOut').innerHTML=h}).catch(function(e){v09Err('v09WrongOut',e)})}
+function v09WrongReview(qid){var inp=document.getElementById('v09Ans-'+qid);
+ post('/api/v09/wrong-advanced/review',{student_id:v09Sid(),question_id:qid,given:inp?inp.value:''})
+ .then(function(r){alert(JSON.stringify(r));v09Wrong()}).catch(function(e){alert(e.message)})}
+function v09Proctor(kind){var code=document.getElementById('v09RoomCode').value.trim().toUpperCase();
+ api('/api/v09/proctor/'+kind+'?code='+encodeURIComponent(code))
+ .then(function(r){v09Out('v09ProctorOut',r)}).catch(function(e){v09Err('v09ProctorOut',e)})}
+function v09Listening(){api('/api/v09/listening').then(function(r){r.selected_speed=parseFloat(document.getElementById('v09Speed').value);v09Out('v09EngOut',r)}).catch(function(e){v09Err('v09EngOut',e)})}
+function v09Speaking(){post('/api/v09/speaking/score',{target:document.getElementById('v09SpeakTarget').value,heard:document.getElementById('v09SpeakHeard').value,student_id:v09Sid()})
+ .then(function(r){v09Out('v09EngOut',r)}).catch(function(e){v09Err('v09EngOut',e)})}
+function v09Conversation(){post('/api/v09/conversation/turn',{student_id:v09Sid(),topic_id:document.getElementById('v09ConvTopic').value,message:document.getElementById('v09ConvMsg').value})
+ .then(function(r){v09Out('v09EngOut',r)}).catch(function(e){v09Err('v09EngOut',e)})}
+function v09Report(){api('/api/v09/report/student?student_id='+encodeURIComponent(v09Sid()))
+ .then(function(r){v09Out('v09ReportOut',r)}).catch(function(e){v09Err('v09ReportOut',e)})}
+function v09ReportSend(){post('/api/v09/report/send',{student_id:v09Sid(),channel:document.getElementById('v09ReportCh').value,days:7})
+ .then(function(r){v09Out('v09ReportOut',r)}).catch(function(e){v09Err('v09ReportOut',e)})}
+function v09TeacherImport(){var inp=document.getElementById('v09TeachFile');var f=inp.files&&inp.files[0];
+ if(!f){v09Err('v09TeachOut',new Error('Chưa chọn file'));return}
+ var fd=new FormData();fd.append('file',f);fd.append('save',document.getElementById('v09TeachSave').checked?'1':'0');
+ var headers={};if(token)headers['X-Token']=token;
+ fetch('/api/v09/teacher/import',{method:'POST',headers:headers,body:fd})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||('Lỗi '+r.status));return j})})
+ .then(function(r){v09Out('v09TeachOut',r)}).catch(function(e){v09Err('v09TeachOut',e)})}
+function v09TeacherList(){api('/api/v09/teacher/questions').then(function(r){v09Out('v09TeachOut',r)}).catch(function(e){v09Err('v09TeachOut',e)})}
+function v09TeacherMix(){post('/api/v09/teacher/mix',{subject:document.getElementById('v09MixSub').value,count:parseInt(document.getElementById('v09MixCount').value,10)||20})
+ .then(function(r){v09Out('v09TeachOut',r)}).catch(function(e){v09Err('v09TeachOut',e)})}
+function v09Plans(){api('/api/v09/plans').then(function(r){v09Out('v09PlanOut',r)}).catch(function(e){v09Err('v09PlanOut',e)})}
+function v09Packs(){api('/api/v09/question-packs').then(function(r){v09Out('v09PlanOut',r)}).catch(function(e){v09Err('v09PlanOut',e)})}
+function v09PackImport(){var inp=document.getElementById('v09PackFile');var f=inp.files&&inp.files[0];
+ if(!f){v09Err('v09PlanOut',new Error('Chưa chọn file JSON gói đề'));return}
+ f.text().then(function(t){return post('/api/v09/question-packs/import',JSON.parse(t))})
+ .then(function(r){v09Out('v09PlanOut',r)}).catch(function(e){v09Err('v09PlanOut',e)})}
 
 
 buildTabs();

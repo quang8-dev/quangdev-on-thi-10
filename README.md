@@ -5,6 +5,43 @@ một file `.exe` Windows chạy offline, giao diện web tiếng Việt respons
 máy tính + điện thoại, tông xanh navy, logo Thơm AI. Go thuần thư viện
 chuẩn, không phụ thuộc ngoài (thư viện QR nội bộ trong `internal/qrcode`).
 
+## Điểm mới v0.9.0 — Làm hết 10 gợi ý nâng cấp
+
+Mục **🚀 Nâng cấp v0.9** (Windows) / nút cùng tên (Android) gom đủ 10 tính năng:
+
+1. **Đề thi thử theo tỉnh/cấu trúc** (Chung, Hà Nội, TP.HCM, Đà Nẵng, Cần Thơ,
+   Hải Phòng, Nghệ An, Thanh Hóa, Đồng Nai, Khánh Hòa — mô phỏng tham khảo,
+   không phải cấu trúc chính thức) + **điểm dự đoán** theo môn từ lịch sử,
+   khoảng dao động, xu hướng, độ tin cậy.
+2. **AI gia sư từng câu**: gợi ý mức 1/2 không lộ đáp án, mức 3 mới lộ đáp án
+   + giải thích; bài tương tự cùng chuyên đề/dạng. Gemini/proxy bằng key/mã
+   lớp người dùng tự nhập, offline fallback từ lý thuyết/lỗi thường gặp/mẹo;
+   app không nhúng API key.
+3. **Chấm bài viết tay bằng ảnh Toán/Văn**: key Gemini riêng thì AI vision
+   chấm điểm/lỗi từng bước/gợi ý sửa; ảnh chỉ ở bộ nhớ, không lưu; chưa có
+   key/proxy text-only thì rubric tự chấm + checklist trình bày + hướng dẫn chụp.
+4. **Lộ trình 30/60/90 ngày**: đếm ngược ngày thi, chuyên đề yếu, giai đoạn
+   xây nền → tăng tốc → nước rút → tuần cuối, kiểm tra định kỳ, nhắc học.
+5. **Ngân hàng câu sai nâng cao**: gom theo chuyên đề/dạng, chuỗi đúng liên
+   tiếp, đủ **3 lần đúng liên tiếp** mới tốt nghiệp, sai reset chuỗi.
+6. **Phòng thi chống gian lận cơ bản**: trang thi ghi chuyển tab/mất focus/
+   thoát toàn màn hình/copy/dán/chuột phải, ngưỡng cảnh báo/tự nộp, nhật ký
+   vi phạm, xếp hạng lớp. Không khóa được hệ điều hành/điện thoại thứ hai.
+7. **Nghe/nói/hội thoại Anh**: nghe 0.6×/0.8×/1.0×/1.25×, chấm phát âm từng
+   từ + gợi ý âm, hội thoại 9 chủ đề AI hoặc kịch bản offline.
+8. **Báo cáo phụ huynh/giáo viên nâng cao**: điểm môn/chuyên đề, thời gian
+   học, xu hướng, cảnh báo tụt phong độ; gửi email/Telegram theo cấu hình,
+   Zalo bằng nội dung/link chia sẻ thủ công.
+9. **Giáo viên nhập đề Word/Excel/PDF/CSV/text** (Windows; Android dán text):
+   tách câu theo mẫu Câu 1 + A–D + Đáp án, xem trước/báo lỗi, trộn đề,
+   in phiếu đề + đáp án riêng.
+10. **Gói bản quyền học sinh/giáo viên/trung tâm** (giá gợi ý chờ chốt) +
+    **cập nhật gói đề hằng tháng** JSON checksum SHA256. Giữ khóa DEV;
+    bắt buộc đổi khóa chính thức + mật khẩu thật + keystore riêng trước khi bán.
+    Mật khẩu trong hướng dẫn chỉ hiện `***-*-20**`.
+
+Hướng dẫn trong app thêm mục Nâng cấp v0.9 (29 mục, PDF 60 trang).
+
 ## Điểm mới v0.8.0 — Đề chuyên nâng cao (180 đề)
 
 - Chuyên mục riêng **🎓 Đề chuyên** trên Windows + Android: **60 đề Toán**

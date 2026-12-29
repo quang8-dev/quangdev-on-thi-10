@@ -232,6 +232,9 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("/api/guide", a.guideAPI)
 	mux.HandleFunc("/api/guide.md", a.guideMarkdownDownload)
 	mux.HandleFunc("/print/guide", a.guidePrint)
+	a.registerV09Core(mux)
+	a.registerV09AI(mux)
+	a.registerV09Teacher(mux)
 	return mux
 }
 

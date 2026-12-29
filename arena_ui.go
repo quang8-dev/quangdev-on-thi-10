@@ -315,4 +315,15 @@ if(sess&&sess.mode===mode&&code){
   }).catch(function(){renderJoin('Không thấy mã này trên máy chủ (có thể đã hết hạn) — kiểm tra lại mã hoặc địa chỉ máy chủ.')});
  }
 }
+
+function v09ProctorEvent(kind){try{if(!sess||!room||room.status!=='dang-thi'||submitted)return;
+ post('/api/v09/proctor/event',{code:sess.code,participant_id:sess.id,token:sess.token,type:kind}).then(function(r){
+  if(r&&(r.auto_submitted||r.action==='auto-submit'||r.action==='tu-nop')){alert('Vượt ngưỡng vi phạm phòng thi — bài sẽ tự nộp.');submitRoom(true)}
+  else if(r&&r.warning&&r.message)alert(r.message)}).catch(function(){})}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.hidden)v09ProctorEvent('tab-switch')});
+window.addEventListener('blur',function(){v09ProctorEvent('blur')});
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)v09ProctorEvent('fullscreen-exit')});
+document.addEventListener('copy',function(){v09ProctorEvent('copy')});
+document.addEventListener('paste',function(){v09ProctorEvent('paste')});
+document.addEventListener('contextmenu',function(e){if(room&&room.status==='dang-thi'&&!submitted){e.preventDefault();v09ProctorEvent('context-menu')}});
 </script></body></html>`

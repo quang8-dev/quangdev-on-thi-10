@@ -465,6 +465,7 @@ class MainActivity : Activity() {
         root.addView(tv("Kiểm tra", 17f, navy, true)); root.addView(space(8))
         root.addView(btn("⚡ Test nhanh 15 phút (15 câu)") { showQuickPick() })
         root.addView(btn("📝 Thi thử bấm giờ — cấu trúc tham khảo Chung/Hà Nội/TP.HCM/Đà Nẵng", false) { showExamPick() })
+        root.addView(btn("🚀 Nâng cấp v0.9 — đề theo tỉnh, AI gia sư, chấm ảnh, lộ trình 30/60/90, hội thoại Anh") { showV09() })
         root.addView(btn("🎓 Đề chuyên nâng cao — 60 đề/môn Toán, Văn, Anh cho học sinh thi chuyên") { showSpecialist() })
         root.addView(btn("🗂 Kho đề mẫu tỉnh/năm — Hà Nội/TP.HCM/Đà Nẵng (tự biên soạn theo cấu trúc tham khảo)", false) { showExamBank() })
         root.addView(space(4))
@@ -492,9 +493,396 @@ class MainActivity : Activity() {
         root.addView(btn("🔄 Đồng bộ tiến độ với máy tính (Windows)", false) { showSync() })
         root.addView(btn("👤 Tên học sinh" + if (studentName.isNotBlank()) ": $studentName" else "", false) { editName() })
         root.addView(space(6))
-        root.addView(tv("QuangDev Ôn Thi 10 v0.8.0 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
+        root.addView(tv("QuangDev Ôn Thi 10 v0.9.0 • Trợ lý Thơm AI • Dữ liệu lưu ngay trên điện thoại, không cần mạng.",
             12f, muted))
     }
+
+    // ================= v0.9: 10 nâng cấp =================
+    private var v09HwSubject = "toan"
+    private var v09HwPrompt = ""
+    private var v09HwResult: LinearLayout? = null
+    private val reqV09Image = 9009
+
+    private fun v09Card(title: String, body: String): LinearLayout {
+        val c = card(); c.addView(tv(title, 17f, navy, true)); c.addView(space(6))
+        if (body.isNotBlank()) { c.addView(tv(body)); c.addView(space(6)) }
+        root.addView(c); return c
+    }
+
+    private fun v09PredictionText(): String {
+        val bySubj = mutableMapOf<String, MutableList<Double>>()
+        for (i in 0 until attempts.length()) {
+            val a = attempts.optJSONObject(i) ?: continue
+            val s = a.optString("subject"); if (s.isBlank()) continue
+            bySubj.getOrPut(s) { mutableListOf() }.add(a.optDouble("score10"))
+        }
+        if (bySubj.isEmpty()) return "Chưa có lượt thi thử/làm bài để dự đoán điểm. Làm vài đề thi thử trước nhé."
+        val sb = StringBuilder()
+        for (s in listOf("toan", "van", "anh")) {
+            val list = bySubj[s] ?: continue
+            var wsum = 0.0; var w = 0.0
+            list.forEachIndexed { idx, v -> val weight = idx + 1.0; wsum += v * weight; w += weight }
+            val pred = wsum / w
+            val margin = if (list.size >= 5) 0.7 else if (list.size >= 3) 1.0 else 1.5
+            sb.append("${subjectName(s)}: dự đoán ${fmtScore(pred)}/10 " +
+                "(khoảng ${fmtScore(max(0.0, pred - margin))}–${fmtScore(min(10.0, pred + margin))}, " +
+                "từ ${list.size} lượt, ưu tiên bài gần đây)\n")
+        }
+        sb.append("Điểm dự đoán chỉ để tham khảo ôn tập, không phải cam kết kết quả thi thật.")
+        return sb.toString()
+    }
+
+    private fun showV09() {
+        clear { showHome() }
+        header("🚀 Nâng cấp v0.9", "10 tính năng mới cho học sinh, phụ huynh và giáo viên.\n" +
+            "AI dùng key/proxy tự nhập trong mục Chấm văn; app không nhúng API key.")
+        root.addView(btn("⬅ Về trang chính", false) { showHome() })
+
+        val c1 = v09Card("1️⃣ Đề thi thử theo tỉnh + điểm dự đoán",
+            v09PredictionText() + "\n\nCấu trúc mô phỏng tham khảo, không phải cấu trúc chính thức của Sở GD&ĐT.")
+        val provinces = listOf(
+            ExamStructure("Cần Thơ", "Mô phỏng tham khảo", mapOf("toan" to 25, "van" to 12, "anh" to 40), mapOf("toan" to 120, "van" to 120, "anh" to 60)),
+            ExamStructure("Hải Phòng", "Mô phỏng tham khảo", mapOf("toan" to 25, "van" to 12, "anh" to 40), mapOf("toan" to 120, "van" to 120, "anh" to 60)),
+            ExamStructure("Nghệ An", "Mô phỏng tham khảo", mapOf("toan" to 25, "van" to 12, "anh" to 40), mapOf("toan" to 120, "van" to 120, "anh" to 60)),
+            ExamStructure("Thanh Hóa", "Mô phỏng tham khảo", mapOf("toan" to 25, "van" to 12, "anh" to 40), mapOf("toan" to 120, "van" to 120, "anh" to 60)),
+            ExamStructure("Đồng Nai", "Mô phỏng tham khảo", mapOf("toan" to 25, "van" to 12, "anh" to 40), mapOf("toan" to 120, "van" to 120, "anh" to 60)),
+            ExamStructure("Khánh Hòa", "Mô phỏng tham khảo", mapOf("toan" to 25, "van" to 12, "anh" to 40), mapOf("toan" to 120, "van" to 120, "anh" to 60)))
+        c1.addView(btn("📝 Thi thử theo tỉnh (Chung/Hà Nội/TP.HCM/Đà Nẵng + tỉnh khác)") {
+            clear { showV09() }; header("📝 Đề theo tỉnh", "Chọn tỉnh/cấu trúc tham khảo rồi chọn môn.")
+            root.addView(btn("⬅ Nâng cấp v0.9", false) { showV09() })
+            for (st in examStructures + provinces) {
+                val cc = card(); cc.addView(tv("Cấu trúc tham khảo: ${st.name}", 17f, navy, true)); cc.addView(space(4))
+                cc.addView(tv(listOf("toan", "van", "anh").joinToString("  •  ") {
+                    "${subjectName(it)} ${st.counts[it]} câu/${st.minutes[it]}′" }))
+                cc.addView(space(6)); cc.addView(btn("Chọn ${st.name}") { showExamSubjects(st) })
+                root.addView(cc)
+            }
+        })
+
+        val wrongQs = questions.filter { wrong.has(it.id) }.sortedByDescending { wrong.optInt(it.id) }
+        val c2 = v09Card("2️⃣ AI gia sư từng câu + bài tương tự",
+            if (wrongQs.isEmpty()) "Chưa có câu sai. Làm bài luyện/thi thử, câu sai sẽ hiện ở đây để hỏi gia sư."
+            else "Chọn một câu sai: gợi ý mức 1/2 không lộ đáp án, mức 3 mới xem lời giải; kèm bài tương tự cùng chuyên đề/dạng.")
+        for (q in wrongQs.take(8)) {
+            c2.addView(tv("• ${subjectName(q.subject)} — ${topicName(q.topic)}: ${q.question.take(120)}"))
+            c2.addView(btn("🧑‍🏫 Gia sư câu này", false) { showV09Tutor(q) })
+            c2.addView(space(4))
+        }
+
+        val c3 = v09Card("3️⃣ Chấm bài viết tay bằng ảnh (Toán/Văn)",
+            "Chụp rõ nét, đủ sáng, thẳng trang giấy. Ảnh chỉ xử lý trong bộ nhớ, không lưu vào app. " +
+            "Có key Gemini riêng thì AI vision chấm; chưa có key sẽ hiện rubric tự chấm.")
+        val hwPrompt = EditText(this); hwPrompt.hint = "Đề bài (ví dụ: Giải phương trình… / Nghị luận về…)"; hwPrompt.textSize = 16f
+        c3.addView(hwPrompt); c3.addView(space(6))
+        val hwResult = LinearLayout(this); hwResult.orientation = LinearLayout.VERTICAL
+        for (s in listOf("toan", "van")) {
+            c3.addView(btn("📷 Chọn ảnh bài ${subjectName(s)} để chấm", s == "toan") {
+                v09HwSubject = s; v09HwPrompt = hwPrompt.text.toString(); v09HwResult = hwResult
+                val i = Intent(Intent.ACTION_GET_CONTENT); i.type = "image/*"
+                try { startActivityForResult(i, reqV09Image) }
+                catch (e: Exception) { Toast.makeText(this, "Máy không mở được thư viện ảnh.", Toast.LENGTH_LONG).show() }
+            })
+        }
+        c3.addView(hwResult)
+
+        val c4 = v09Card("4️⃣ Lộ trình 30/60/90 ngày",
+            "Đếm ngược ngày thi, ưu tiên chuyên đề yếu + câu sai đến hạn, kiểm tra định kỳ mỗi tuần, nhắc học theo giờ đã đặt.")
+        for (d in listOf(30, 60, 90)) {
+            c4.addView(btn("📅 Lộ trình $d ngày", d == 60) { showV09Plan(d) })
+        }
+        c4.addView(btn("🗺 Lộ trình cá nhân hoá + hồ sơ mục tiêu", false) { showRoadmap() })
+
+        val c5 = v09Card("5️⃣ Ngân hàng câu sai — đúng 3 lần liên tiếp",
+            "Câu sai gom theo chuyên đề/dạng bài. Ôn đúng tăng chuỗi, sai reset về 0; đủ 3 lần đúng liên tiếp mới tốt nghiệp khỏi hàng đợi.")
+        c5.addView(btn("🔁 Mở hàng đợi ôn câu sai (${wrongQs.size} câu)") { showV09WrongStreak() })
+
+        val c6 = v09Card("6️⃣ Phòng thi thật chống gian lận",
+            "Vào phòng thi qua máy chủ Windows: trang thi tự ghi chuyển tab/mất focus/thoát toàn màn hình/copy/dán/chuột phải, " +
+            "vượt ngưỡng tự nộp, giáo viên xem nhật ký + xếp hạng lớp. Không khóa được hệ điều hành hay điện thoại thứ hai.")
+        c6.addView(btn("🏫 Vào phòng thi trực tuyến") { showArena() })
+
+        val c7 = v09Card("7️⃣ Nghe/nói/hội thoại tiếng Anh nâng cao",
+            "Nghe nhiều tốc độ 0.6×–1.25×, chấm phát âm từng từ, hội thoại theo chủ đề (AI khi có key/proxy, kịch bản offline khi chưa có).")
+        c7.addView(btn("🎧 Nghe tiếng Anh nhiều tốc độ") { showListeningHome() })
+        c7.addView(btn("🎤 Luyện nói + chấm từng từ", false) { showSpeakingHome() })
+        c7.addView(btn("💬 Hội thoại tiếng Anh theo chủ đề", false) { showV09Conversation() })
+
+        val c8 = v09Card("8️⃣ Báo cáo phụ huynh/giáo viên nâng cao",
+            parentReportText() + "\n\nGửi qua Zalo/email bằng nút chia sẻ; bản Windows gửi tự động email/Telegram theo cấu hình.")
+        c8.addView(btn("📨 Chia sẻ báo cáo (Zalo/email)") { shareText("Báo cáo ôn thi lớp 10", parentReportText()) })
+
+        val c9 = v09Card("9️⃣ Giáo viên nhập đề + trộn đề + in phiếu",
+            "Dán nội dung đề dạng text/CSV (Câu 1. … A. B. C. D. Đáp án: B) để tách câu hỏi, trộn đề và chia sẻ/in phiếu + đáp án riêng. " +
+            "Nhập Word/Excel/PDF đầy đủ ở bản Windows mục Nâng cấp v0.9.")
+        c9.addView(btn("🧑‍🏫 Nhập đề giáo viên (dán text)") { showV09Teacher() })
+
+        val c10 = v09Card("🔟 Gói bản quyền + cập nhật đề hằng tháng",
+            "• Gói học sinh: 1 học sinh, luyện/thi thử/lộ trình — giá gợi ý 99.000đ/năm (chờ chốt)\n" +
+            "• Gói giáo viên: lớp học, phòng thi, nhập đề, báo cáo — giá gợi ý 299.000đ/năm (chờ chốt)\n" +
+            "• Gói trung tâm: nhiều giáo viên/lớp, máy chủ AI, cập nhật đề hằng tháng — giá gợi ý 999.000đ/năm (chờ chốt)\n" +
+            "Bản DEV dùng khóa thử; bắt buộc đổi khóa chính thức + keystore riêng trước khi bán. " +
+            "Gói đề tháng nhập ở bản Windows (JSON + checksum SHA256) rồi đồng bộ tiến độ/câu hỏi sang điện thoại.")
+        c10.addView(btn("🔄 Đồng bộ với máy tính (Windows)", false) { showSync() })
+    }
+
+    private fun showV09Tutor(q: Question) {
+        clear { showV09() }
+        val t = topics.firstOrNull { it.id == q.topic }
+        header("🧑‍🏫 AI gia sư", "${subjectName(q.subject)} — ${topicName(q.topic)} • ${typeName(q.type)}")
+        root.addView(btn("⬅ Nâng cấp v0.9", false) { showV09() })
+        val c = card(); c.addView(tv(q.question, 17f, ink, true)); c.addView(space(6))
+        q.options.forEachIndexed { i, o -> c.addView(tv("${'A' + i}. ${stripLetter(o)}")) }
+        root.addView(c)
+        val out = LinearLayout(this); out.orientation = LinearLayout.VERTICAL; root.addView(out)
+        fun show(level: Int) {
+            out.removeAllViews(); val cc = card()
+            cc.addView(tv("Gợi ý mức $level", 17f, navy, true)); cc.addView(space(6))
+            when (level) {
+                1 -> {
+                    cc.addView(tv("Định hướng: xác định dạng bài ${typeName(q.type)}, gạch dữ kiện đã cho và điều cần tìm."))
+                    t?.errors?.take(3)?.forEach { cc.addView(tv("• Lỗi thường gặp: $it")) }
+                    cc.addView(tv("Chưa lộ đáp án — em thử làm lại rồi xem mức 2 nếu vẫn bí."))
+                }
+                2 -> {
+                    cc.addView(tv(t?.theory?.take(900) ?: "Ôn lại lý thuyết chuyên đề ${topicName(q.topic)}."))
+                    t?.formulas?.take(5)?.forEach { cc.addView(tv("• $it")) }
+                    t?.tips?.take(3)?.forEach { cc.addView(tv("💡 $it")) }
+                }
+                else -> {
+                    cc.addView(tv("Đáp án: ${answerDisplay(q)}", 17f, green, true)); cc.addView(space(6))
+                    cc.addView(tv(q.explanation.ifBlank { "Xem lại lý thuyết chuyên đề và làm bài tương tự bên dưới." }))
+                }
+            }
+            out.addView(cc)
+        }
+        root.addView(btn("Gợi ý mức 1 (không lộ đáp án)", false) { show(1) })
+        root.addView(btn("Gợi ý mức 2 (lý thuyết/công thức)", false) { show(2) })
+        root.addView(btn("Mức 3 — xem đáp án + giải thích") { show(3) })
+        val similar = questions.filter { it.id != q.id && it.subject == q.subject &&
+            (it.topic == q.topic || it.type == q.type) }
+            .sortedByDescending { (if (it.topic == q.topic) 2 else 0) + (if (it.type == q.type) 1 else 0) }
+            .take(10)
+        if (similar.isNotEmpty())
+            root.addView(btn("✏️ Luyện ${similar.size} bài tương tự") {
+                startSession(Session("luyen", "Bài tương tự: ${topicName(q.topic)}", q.subject, q.topic, similar, true, 0))
+            })
+    }
+
+    private fun v09Streaks(): JSONObject {
+        val raw = getSharedPreferences("onthi10", MODE_PRIVATE).getString("v09_streak", "{}") ?: "{}"
+        return try { JSONObject(raw) } catch (e: Exception) { JSONObject() }
+    }
+    private fun saveV09Streaks(o: JSONObject) {
+        getSharedPreferences("onthi10", MODE_PRIVATE).edit().putString("v09_streak", o.toString()).apply()
+    }
+
+    private fun showV09WrongStreak() {
+        clear { showV09() }
+        header("🔁 Câu sai — đúng 3 lần liên tiếp", "Trả lời đúng tăng chuỗi; sai reset. Đủ 3/3 thì câu tốt nghiệp khỏi hàng đợi.")
+        root.addView(btn("⬅ Nâng cấp v0.9", false) { showV09() })
+        val streaks = v09Streaks()
+        val qs = questions.filter { wrong.has(it.id) }.sortedByDescending { wrong.optInt(it.id) }
+        if (qs.isEmpty()) {
+            val c = card(); c.addView(tv("Chưa có câu sai nào. Làm bài luyện/thi thử trước nhé!")); root.addView(c); return
+        }
+        for (q in qs.take(30)) {
+            val c = card()
+            c.addView(tv("${subjectName(q.subject)} — ${topicName(q.topic)} • chuỗi đúng ${streaks.optInt(q.id)}/3 • sai ${wrong.optInt(q.id)} lần",
+                14f, muted, true)); c.addView(space(4))
+            c.addView(tv(q.question, 16f, ink, true)); c.addView(space(6))
+            val input = EditText(this)
+            input.hint = if (q.options.isNotEmpty()) "Gõ A/B/C/D" else "Gõ đáp án của em"; input.textSize = 16f
+            c.addView(input); c.addView(space(6))
+            val result = LinearLayout(this); result.orientation = LinearLayout.VERTICAL
+            c.addView(btn("✔ Nộp ôn") {
+                val given = input.text.toString().trim()
+                val ok = if (q.options.isNotEmpty())
+                    given.uppercase(Locale.ROOT) == correctLetter(q) || normalize(given) == normalize(q.answer)
+                else gradeObjective(q, given) >= 0.99
+                val st = v09Streaks()
+                if (ok) {
+                    val n = st.optInt(q.id) + 1
+                    if (n >= 3) { st.remove(q.id); wrong.remove(q.id) } else st.put(q.id, n)
+                    saveV09Streaks(st); saveProgress()
+                    result.removeAllViews()
+                    result.addView(tv(if (n >= 3) "🎓 Đúng 3 lần liên tiếp — câu này đã tốt nghiệp!"
+                        else "✅ Đúng! Chuỗi $n/3 — ôn tiếp lần sau nhé.", 16f, green, true))
+                } else {
+                    st.put(q.id, 0); saveV09Streaks(st)
+                    result.removeAllViews()
+                    result.addView(tv("❌ Chưa đúng, chuỗi reset về 0/3. Đáp án: ${answerDisplay(q)}\n${q.explanation}",
+                        16f, red, true))
+                }
+            })
+            c.addView(result); root.addView(c)
+        }
+    }
+
+    private fun showV09Plan(days: Int) {
+        clear { showV09() }
+        val left = daysLeftExam()
+        header("📅 Lộ trình $days ngày",
+            (if (left >= 0) "Còn $left ngày đến ngày thi ($examDate). " else "Chưa đặt ngày thi — lộ trình tính từ hôm nay. ") +
+            "Mỗi ngày khoảng ${if (dailyGoalMin > 0) dailyGoalMin else 60} phút" +
+            if (reminderAt.isNotBlank()) ", nhắc học lúc $reminderAt." else ".")
+        root.addView(btn("⬅ Nâng cấp v0.9", false) { showV09() })
+        val weak = weakestTopicsKt().filter { it.third }.take(6)
+        val c = card(); c.addView(tv("🎯 Ưu tiên chuyên đề yếu", 17f, navy, true)); c.addView(space(6))
+        if (weak.isEmpty()) c.addView(tv("Chưa đủ dữ liệu điểm yếu — luyện đều 3 môn, làm test nhanh để app đánh giá."))
+        for ((t, st, _) in weak) c.addView(tv("• ${subjectName(t.subject)} — ${t.name}: ${st.correct}/${st.total} đúng"))
+        root.addView(c)
+        val weeks = (days + 6) / 7
+        for (w in 1..weeks) {
+            val phase = when {
+                w == weeks -> "Tuần cuối: thi thử + rà câu sai, ngủ đủ giấc"
+                w > weeks * 2 / 3 -> "Nước rút: đề theo tỉnh + chuyên đề yếu"
+                w > weeks / 3 -> "Tăng tốc: luyện dạng bài + flashcard + nghe/nói"
+                else -> "Xây nền: kiến thức + luyện theo chuyên đề"
+            }
+            val cc = card()
+            cc.addView(tv("Tuần $w — $phase", 16f, navy, true)); cc.addView(space(4))
+            cc.addView(tv("• 5 ngày học chuyên đề yếu + câu sai đến hạn\n" +
+                "• 1 ngày kiểm tra định kỳ (test nhanh/thi thử 1 môn)\n" +
+                "• 1 ngày ôn flashcard, nghe/nói Anh, nghỉ nhẹ"))
+            root.addView(cc)
+        }
+        root.addView(btn("🗺 Kế hoạch 7 ngày chi tiết + hồ sơ mục tiêu") { showRoadmap() })
+    }
+
+    private fun showV09Conversation() {
+        clear { showV09() }
+        header("💬 Hội thoại tiếng Anh", "Trả lời bằng tiếng Anh. Có key/proxy AI thì chấm văn AI dùng cùng cấu hình; " +
+            "ở đây là kịch bản offline + gợi ý trả lời để luyện mọi lúc.")
+        root.addView(btn("⬅ Nâng cấp v0.9", false) { showV09() })
+        val topicsConv = listOf(
+            Triple("School", "What is your favourite subject at school?", "My favourite subject is English because it is useful."),
+            Triple("Family", "How many people are there in your family?", "There are four people in my family."),
+            Triple("Hobbies", "What do you do in your free time?", "In my free time, I like reading books and playing football."),
+            Triple("Environment", "How can we protect the environment?", "We can plant trees and save water."),
+            Triple("Technology", "How do you use the Internet for studying?", "I use the Internet to look up words and watch lessons."),
+            Triple("Hometown", "What is your hometown famous for?", "My hometown is famous for its beautiful river."),
+            Triple("Dream job", "What job do you want in the future?", "I want to be a teacher in the future."),
+            Triple("Health", "What do you do to stay healthy?", "I exercise every day and eat vegetables."),
+            Triple("Travel", "Where would you like to travel?", "I would like to travel to Da Lat with my family."))
+        for ((name, q, sample) in topicsConv) {
+            val c = card(); c.addView(tv("$name", 17f, navy, true)); c.addView(space(4))
+            c.addView(tv("🤖 $q", 16f, ink, true)); c.addView(space(6))
+            val input = EditText(this); input.hint = "Trả lời bằng tiếng Anh…"; input.textSize = 16f
+            c.addView(input); c.addView(space(6))
+            val out = LinearLayout(this); out.orientation = LinearLayout.VERTICAL
+            c.addView(btn("🔊 Nghe câu hỏi", false) { speakEn(q, 0.9f) })
+            c.addView(btn("✔ Gửi trả lời") {
+                val msg = input.text.toString().trim()
+                out.removeAllViews()
+                val tips = mutableListOf<String>()
+                if (msg.isBlank()) tips.add("Em chưa trả lời — thử câu mẫu bên dưới nhé.")
+                else {
+                    if (!msg[0].isUpperCase()) tips.add("Nhớ viết hoa chữ đầu câu.")
+                    if (!msg.endsWith(".") && !msg.endsWith("!") && !msg.endsWith("?")) tips.add("Nhớ dấu chấm cuối câu.")
+                    if (msg.split(Regex("\\s+")).size < 4) tips.add("Trả lời dài hơn một chút (thêm because…).")
+                    if (tips.isEmpty()) tips.add("Tốt lắm! Câu rõ ràng, đúng cấu trúc cơ bản.")
+                }
+                out.addView(tv(tips.joinToString("\n") + "\n\nCâu mẫu: $sample", 16f, navy))
+                c.addView(btn("🔊 Nghe câu mẫu", false) { speakEn(sample, 0.9f) })
+            })
+            c.addView(out); root.addView(c)
+        }
+    }
+
+    private fun showV09Teacher() {
+        clear { showV09() }
+        header("🧑‍🏫 Giáo viên nhập đề", "Dán đề dạng text/CSV: mỗi câu bắt đầu “Câu 1.”, lựa chọn A. B. C. D., dòng “Đáp án: B”.\n" +
+            "Word/Excel/PDF nhập đầy đủ ở bản Windows.")
+        root.addView(btn("⬅ Nâng cấp v0.9", false) { showV09() })
+        val c = card()
+        val input = EditText(this); input.hint = "Câu 1. 2 + 2 = ?\nA. 3\nB. 4\nC. 5\nD. 6\nĐáp án: B"
+        input.minLines = 8; input.maxLines = 16; input.textSize = 15f
+        c.addView(input); c.addView(space(8))
+        val out = LinearLayout(this); out.orientation = LinearLayout.VERTICAL
+        c.addView(btn("✂️ Tách câu hỏi + trộn đề") {
+            val raw = input.text.toString()
+            val blocks = raw.split(Regex("(?im)^\\s*(?:Câu|Cau|Question)\\s*\\d+\\s*[.):-]\\s*"))
+                .map { it.trim() }.filter { it.isNotBlank() }
+            out.removeAllViews()
+            if (blocks.isEmpty()) {
+                out.addView(tv("Chưa tách được câu nào — kiểm tra mẫu “Câu 1.” ở đầu mỗi câu.", 16f, red, true))
+            } else {
+                val sb = StringBuilder("PHIẾU ĐỀ — QuangDev Ôn Thi 10\n\n")
+                val ans = StringBuilder("ĐÁP ÁN RIÊNG\n\n")
+                blocks.shuffled().forEachIndexed { i, b ->
+                    val answerLine = Regex("(?im)^\\s*(?:Đáp án|Dap an|Answer)\\s*[:.-]\\s*(.+)$").find(b)
+                    val body = b.replace(Regex("(?im)^\\s*(?:Đáp án|Dap an|Answer)\\s*[:.-].*$"), "").trim()
+                    sb.append("Câu ${i + 1}. $body\n\n")
+                    ans.append("Câu ${i + 1}: ${answerLine?.groupValues?.get(1)?.trim() ?: "(chưa có đáp án)"}\n")
+                }
+                out.addView(tv("✅ Tách được ${blocks.size} câu, đã trộn thứ tự.", 16f, green, true)); out.addView(space(6))
+                out.addView(btn("📨 Chia sẻ/in phiếu đề") { shareText("Phiếu đề QuangDev Ôn Thi 10", sb.toString()) })
+                out.addView(btn("🔑 Chia sẻ đáp án riêng", false) { shareText("Đáp án QuangDev Ôn Thi 10", ans.toString()) })
+            }
+        })
+        c.addView(out); root.addView(c)
+    }
+
+    private fun gradeHandwritingImage(uri: Uri) {
+        val result = v09HwResult
+        fun show(text: String, color: Int = ink) {
+            handler.post {
+                result?.removeAllViews(); result?.addView(space(6))
+                result?.addView(tv(text, 16f, color))
+            }
+        }
+        val rubric = if (v09HwSubject == "van")
+            "Rubric tự chấm Văn (/10): nội dung 3 • cấu trúc 2 • dẫn chứng 2 • diễn đạt 2 • chính tả 1.\n" +
+            "Checklist: mở/thân/kết rõ, luận điểm + dẫn chứng, chữ dễ đọc, dấu câu, không tẩy xóa nhiều."
+        else
+            "Rubric tự chấm Toán (/10): hiểu đề/phương pháp 3 • biến đổi/tính toán 3 • trình bày từng bước 2 • kết luận/đơn vị 2.\n" +
+            "Checklist: ghi điều kiện, mỗi bước một dòng, kiểm tra dấu/đơn vị, khoanh đáp số cuối."
+        val key = loadGeminiKeyKt()
+        if (key.isBlank() || aiModeKt() == "proxy") {
+            show("Chưa có key Gemini riêng (proxy chỉ hỗ trợ văn bản) nên chưa chấm ảnh bằng AI được.\n" +
+                "Nhập key trong mục Chấm văn rồi thử lại, hoặc tự chấm theo rubric:\n\n$rubric\n\n" +
+                "Ảnh không được lưu vào app.", navy)
+            return
+        }
+        show("Đang gửi ảnh cho Gemini vision chấm… (ảnh không lưu vào app)", navy)
+        Thread {
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw Exception("Không đọc được ảnh")
+                if (bytes.size > 6 * 1024 * 1024) throw Exception("Ảnh quá 6 MB — chụp lại nhỏ hơn nhé")
+                val mime = contentResolver.getType(uri) ?: "image/jpeg"
+                if (mime !in listOf("image/jpeg", "image/png", "image/webp"))
+                    throw Exception("Chỉ hỗ trợ ảnh JPEG/PNG/WebP")
+                val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                val prompt = "Bạn là giáo viên ${subjectName(v09HwSubject)} lớp 9 Việt Nam. Chấm bài viết tay trong ảnh. " +
+                    "Đề bài: ${v09HwPrompt.ifBlank { "(đọc đề trong ảnh nếu có)" }}. " +
+                    "Trả lời tiếng Việt: điểm /10, nhận xét, lỗi từng bước, gợi ý sửa, checklist trình bày. " +
+                    "Ghi rõ đây là điểm AI tham khảo."
+                val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts",
+                    JSONArray()
+                        .put(JSONObject().put("text", prompt))
+                        .put(JSONObject().put("inline_data", JSONObject()
+                            .put("mime_type", mime).put("data", b64))))))
+                val conn = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/" +
+                    geminiModelKt() + ":generateContent").openConnection() as java.net.HttpURLConnection
+                conn.requestMethod = "POST"; conn.connectTimeout = 30000; conn.readTimeout = 90000
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("x-goog-api-key", key); conn.doOutput = true
+                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                val raw = (if (code == 200) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                if (code != 200) throw Exception("Gemini lỗi $code — kiểm tra key/mạng/hạn mức")
+                val text = JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)
+                    ?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)
+                    ?.optString("text") ?: ""
+                show(text.ifBlank { "Gemini không trả kết quả — chụp rõ nét hơn rồi thử lại." }, navy)
+            } catch (e: Exception) {
+                show("⚠️ ${e.message}\n\nTự chấm tạm theo rubric:\n$rubric", red)
+            }
+        }.start()
+    }
+
 
     private fun editName() {
         val et = EditText(this); et.setText(studentName); et.hint = "Ví dụ: Nguyễn Văn A"
@@ -1879,6 +2267,12 @@ class MainActivity : Activity() {
                     Toast.LENGTH_LONG).show()
             } else Toast.makeText(this, "Đã hủy ghi âm hoặc máy không nhận dạng được " +
                 "(dịch vụ nhận dạng thường cần mạng).", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (requestCode == reqV09Image) {
+            val imgUri = data?.data
+            if (resultCode == RESULT_OK && imgUri != null) gradeHandwritingImage(imgUri)
+            else Toast.makeText(this, "Đã hủy chọn ảnh.", Toast.LENGTH_SHORT).show()
             return
         }
         if (resultCode != RESULT_OK) return

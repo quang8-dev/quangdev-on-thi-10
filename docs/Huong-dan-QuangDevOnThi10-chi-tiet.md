@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng QuangDev Ôn Thi 10
 
-Phiên bản hướng dẫn: 0.8.0 · QuangDev Ôn Thi 10 — ôn thi vào lớp 10: Toán, Ngữ văn, Tiếng Anh.
+Phiên bản hướng dẫn: 0.9.0 · QuangDev Ôn Thi 10 — ôn thi vào lớp 10: Toán, Ngữ văn, Tiếng Anh.
 
 ## Mục lục
 
@@ -86,6 +86,10 @@ Phiên bản hướng dẫn: 0.8.0 · QuangDev Ôn Thi 10 — ôn thi vào lớp
 **Thi cử và thi đấu**
 
 28. 🎓 Đề chuyên nâng cao: 180 đề Toán, Văn, Anh cho học sinh thi chuyên
+
+**Tính năng mới v0.9**
+
+29. 🚀 Nâng cấp v0.9 — 10 tính năng mới
 
 ## Hình minh hoạ mô phỏng giao diện
 
@@ -1426,3 +1430,30 @@ Mỗi thẻ đề có nút **In đề** để in hoặc lưu PDF phiếu đề k
 
 ## Lưu ý
 Điểm tự chấm chỉ là tham khảo, không thay điểm chấm của giáo viên. Nếu em chưa vững kiến thức cơ bản, hãy luyện chuyên đề và thi thử thường trước rồi mới vào đề chuyên. Mật khẩu quản trị trong hướng dẫn chỉ hiện dạng ***-*-20**, không chia sẻ mật khẩu thật cho học sinh.
+
+
+---
+
+# 29. 🚀 Nâng cấp v0.9 — 10 tính năng mới
+
+Bản v0.9.0 thêm mục 🚀 Nâng cấp v0.9 trên Windows và nút cùng tên trên trang chủ Android, gom mười tính năng mới vào một nơi để học sinh, phụ huynh và giáo viên dùng ngay mà không phải tìm khắp các tab cũ.
+
+1. Đề thi thử theo tỉnh và điểm dự đoán: chọn tỉnh hoặc cấu trúc tham khảo, chọn môn, app ghép đề đúng số câu và thời gian luyện tập, chấm thang 10. Cấu trúc là mô phỏng tham khảo, không phải cấu trúc chính thức của Sở Giáo dục và Đào tạo, vì đề thật thay đổi theo năm và địa phương. Điểm dự đoán tính từ lịch sử làm bài, ưu tiên bài gần đây, kèm khoảng dao động và độ tin cậy; chỉ để tham khảo ôn tập.
+
+2. AI gia sư từng câu: nhập mã câu hỏi hoặc chọn câu sai, xin gợi ý mức 1 để định hướng, mức 2 xem lý thuyết và công thức, mức 3 mới lộ đáp án và giải thích. Có key Gemini hoặc máy chủ QuangDev do người dùng tự nhập thì AI hỗ trợ; chưa có thì app dùng lý thuyết, lỗi thường gặp và mẹo trong chuyên đề. Nút bài tương tự luyện thêm câu cùng chuyên đề và dạng bài.
+
+3. Chấm bài viết tay bằng ảnh: chụp bài Toán hoặc Ngữ văn rõ nét, đủ sáng, thẳng trang giấy, chọn ảnh và nhập đề bài. Có key Gemini riêng thì AI vision chấm điểm, chỉ lỗi từng bước và gợi ý sửa; ảnh chỉ xử lý trong bộ nhớ, không lưu vào app. Chưa có key, app hiện rubric tự chấm và checklist trình bày. Điểm AI là tham khảo, không thay giáo viên.
+
+4. Lộ trình 30, 60 hoặc 90 ngày: app đếm ngược ngày thi, ưu tiên chuyên đề yếu, câu sai đến hạn, chia giai đoạn xây nền, tăng tốc, nước rút và tuần cuối, có kiểm tra định kỳ mỗi tuần và nhắc học theo giờ đã đặt trong hồ sơ.
+
+5. Ngân hàng câu sai nâng cao: câu sai gom theo chuyên đề và dạng bài. Ôn đúng tăng chuỗi đúng liên tiếp, ôn sai chuỗi về 0; đủ ba lần đúng liên tiếp câu mới tốt nghiệp khỏi hàng đợi, giúp chắc kiến thức thay vì đúng may mắn một lần.
+
+6. Phòng thi thật chống gian lận cơ bản: học sinh vào phòng bằng mã trên máy chủ Windows, trang thi ghi sự kiện chuyển tab, mất tiêu điểm, thoát toàn màn hình, sao chép, dán và chuột phải; vượt ngưỡng bài tự nộp, giáo viên xem nhật ký vi phạm và xếp hạng lớp. Tính năng không khóa được hệ điều hành hay điện thoại thứ hai nên giáo viên vẫn cần giám sát thật.
+
+7. Nghe, nói và hội thoại tiếng Anh: nghe nhiều tốc độ từ chậm đến nhanh, chấm phát âm từng từ và gợi ý âm cần luyện, hội thoại theo chín chủ đề quen thuộc. Có AI thì hội thoại linh hoạt hơn; chưa có thì dùng kịch bản và câu mẫu offline.
+
+8. Báo cáo phụ huynh và giáo viên: xem điểm theo môn, chuyên đề, thời gian học, xu hướng và cảnh báo tụt phong độ; gửi email hoặc Telegram khi đã cấu hình, Zalo bằng nội dung chia sẻ thủ công.
+
+9. Giáo viên nhập đề: bản Windows nhập Word, Excel, PDF, CSV và text, tách câu hỏi theo mẫu Câu 1, lựa chọn A đến D và dòng đáp án, xem trước lỗi, trộn đề, in phiếu đề và đáp án riêng. Android dán text để tách và chia sẻ nhanh.
+
+10. Gói bản quyền và cập nhật đề hằng tháng: gói học sinh, giáo viên và trung tâm với giới hạn tính năng rõ ràng, giá hiện là giá gợi ý chờ chốt. Gói đề tháng nhập bằng JSON có mã kiểm tra SHA256 để chống file hỏng hoặc sửa lén. Bản thử dùng khóa DEV, mật khẩu quản trị trong hướng dẫn chỉ hiện ***-*-20**; trước khi bán bắt buộc đổi khóa chính thức, mật khẩu thật và keystore Android riêng.

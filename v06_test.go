@@ -282,7 +282,7 @@ func TestEssaySpeakingAPIAndBackup(t *testing.T) {
 	}
 	// Health version 0.6 + số câu mẫu.
 	_, raw = getTok(t, srv.URL+"/api/health", "")
-	if !strings.Contains(string(raw), `"version":"0.8.0"`) || !strings.Contains(string(raw), `"speaking_items"`) {
+	if !strings.Contains(string(raw), `"version":"0.9.0"`) || !strings.Contains(string(raw), `"speaking_items"`) {
 		t.Fatalf("health v0.6 sai: %s", raw)
 	}
 }
